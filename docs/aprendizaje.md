@@ -38,5 +38,34 @@ código, por eso aquí va lo importante, como contar vueltas o dar monedas.
 jugador). Cuando un jugador entra, Roblox le copia estos scripts. Manejan los controles,
 la cámara y la interfaz.
 
+**Stud**: la unidad de distancia de Roblox, parecida a un ladrillo de LEGO. Un
+personaje mide unos 5 studs de alto. Las velocidades se miden en studs por segundo.
+
+**ModuleScript**: un script que no corre solo. Guarda algo (datos o funciones) y lo
+entrega con `return` a quien lo pida. Rojo convierte los archivos `.luau` en
+ModuleScripts. Los que terminan en `.server.luau` o `.client.luau` se convierten en
+scripts normales.
+
 **ReplicatedStorage**: un lugar que ven tanto el servidor como los clientes. Aquí va el
 código y los datos que los dos necesitan compartir, como los módulos de configuración.
+
+## Luau
+
+**--!strict**: va en la primera línea. Le pide a Luau que revise los tipos con rigor,
+por ejemplo que no sumes un número con un texto. Así los errores aparecen al escribir
+el código y no en medio de una carrera.
+
+**Comentarios (`--`)**: todo lo que sigue a `--` en una línea es una nota para
+personas. Luau lo ignora.
+
+**Tabla**: la estructura de datos de Luau. Guarda pares `nombre = valor`, por ejemplo
+`VelocidadEnBola = 40`, y se lee con un punto: `ConfiguracionMulita.VelocidadEnBola`.
+
+**local**: crea una variable que solo existe dentro de este archivo o bloque. En Luau
+casi siempre se usa `local`, para que distintos scripts no se pisen entre sí.
+
+**return (en un módulo)**: lo que el módulo entrega a quien lo usa. Otro script lo
+recibe con `require(...)`.
+
+**table.freeze**: congela una tabla para que nadie pueda modificarla después. Si
+alguien lo intenta, sale un error.
