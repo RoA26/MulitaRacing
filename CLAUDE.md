@@ -1,0 +1,36 @@
+# Mulita Racing — reglas para Claude
+
+Juego de carreras arcade en Roblox: mulitas (armadillos) que corren y se enrollan en bola
+para rodar más rápido. Luau + Rojo. MVP en 12 semanas: 3 pistas, 4 mulitas, carreras de
+hasta 8 jugadores con IA que llena lugares vacíos. Monetización solo cosmética.
+
+El usuario está empezando a programar: Claude escribe el código, el usuario lo lee,
+lo cuestiona y sugiere cambios.
+
+## Cómo enseñar
+- Explica siempre en español, como a alguien que empieza a programar.
+- Trabaja en pasos chicos: un script o una función a la vez, y espera el OK del usuario
+  antes de seguir.
+- Después de escribir un script, da un resumen bloque por bloque y 2 o 3 preguntas
+  para comprobar que lo entendió.
+- Cada concepto nuevo de Roblox o Luau que aparezca, anótalo en `docs/aprendizaje.md`
+  con una explicación corta.
+- Cuando el usuario sugiera un cambio, di honestamente si es buena idea y por qué;
+  luego aplícalo si sigue queriéndolo.
+
+## Cómo escribir código
+- Luau con `--!strict` en la primera línea de cada script.
+- Nombres de variables, funciones y módulos en español.
+- Comentarios en español que expliquen el PORQUÉ, no solo el qué.
+- Valores ajustables (velocidades, tiempos, precios…) en módulos de configuración,
+  nunca sueltos dentro de la lógica.
+- El servidor valida todo lo importante (vueltas, llegadas, monedas) para evitar
+  trampas: nunca confiar en lo que diga el cliente.
+
+## Estructura (Rojo, ver `default.project.json`)
+- `src/server` → ServerScriptService.Servidor (solo corre en el servidor)
+- `src/client` → StarterPlayer.StarterPlayerScripts.Cliente (corre en cada jugador)
+- `src/shared` → ReplicatedStorage.Compartido (lo ven servidor y clientes)
+
+## Herramientas
+- Rojo se gestiona con Rokit (`rokit.toml`). Sincronizar con `rojo serve`.

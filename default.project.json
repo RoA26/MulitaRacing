@@ -1,0 +1,26 @@
+{
+  "name": "MulitaRacing",
+  "tree": {
+    "$className": "DataModel",
+
+    "ServerScriptService": {
+      "Servidor": {
+        "$path": "src/server"
+      }
+    },
+
+    "StarterPlayer": {
+      "StarterPlayerScripts": {
+        "Cliente": {
+          "$path": "src/client"
+        }
+      }
+    },
+
+    "ReplicatedStorage": {
+      "Compartido": {
+        "$path": "src/shared"
+      }
+    }
+  }
+}

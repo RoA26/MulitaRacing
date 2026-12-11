@@ -1,0 +1,32 @@
+# --- Archivos de lugar/modelo de Roblox ---
+# Con Rojo, el código vive en src/ como texto. Los .rbxl/.rbxlx son binarios
+# o XML enormes que cambian con cada guardado y ensucian el historial.
+*.rbxl
+*.rbxlx
+*.rbxm
+*.rbxmx
+*.rbxl.lock
+*.rbxlx.lock
+
+# Excepción: los modelos (assets) que hagamos en Studio y queramos versionar
+# irán en esta carpeta a propósito.
+!assets/**/*.rbxm
+!assets/**/*.rbxmx
+
+# --- Generados por herramientas ---
+# sourcemap.json lo genera Rojo para el editor; se puede regenerar siempre.
+sourcemap.json
+# Paquetes descargados por Wally (si algún día lo usamos).
+Packages/
+ServerPackages/
+DevPackages/
+
+# --- Editor y sistema operativo ---
+.vscode/*
+!.vscode/settings.json
+!.vscode/extensions.json
+.idea/
+Thumbs.db
+Desktop.ini
+.DS_Store
+*.log
