@@ -34,3 +34,9 @@ lo cuestiona y sugiere cambios.
 
 ## Herramientas
 - Rojo se gestiona con Rokit (`rokit.toml`). Sincronizar con `rojo serve`.
+
+## Git
+- Nunca agregues líneas `Co-Authored-By` ni otras menciones a Claude en los mensajes
+  de commit ni en los PR. Los commits son de Aatenea.
+- Nunca hagas `git push` (ni `--force`). El push lo hace siempre Aatenea. Cuando haya
+  algo listo para subir, avísale y dile qué comando ejecutar.
