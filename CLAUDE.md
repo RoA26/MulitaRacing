@@ -20,6 +20,15 @@ lo cuestiona y sugiere cambios.
 - Cuando el usuario sugiera un cambio, di honestamente si es buena idea y por qué;
   luego aplícalo si sigue queriéndolo.
 
+## Quién escribe los archivos de código
+- Claude NO crea ni edita archivos de código del juego (`.luau` en `src/`).
+- Claude muestra el código en el chat, bloque por bloque y explicado, y Aatenea lo
+  transcribe en el archivo `.luau`.
+- Cuando Aatenea diga "listo", Claude lee el archivo, lo revisa y señala los errores
+  (qué está mal, por qué y cómo corregirlo), pero no lo corrige él mismo.
+- Claude sí puede editar documentación y configuración del proyecto (`docs/`,
+  `CLAUDE.md`, `default.project.json`, `.gitignore`, etc.).
+
 ## Cómo escribir código
 - Luau con `--!strict` en la primera línea de cada script.
 - Nombres de variables, funciones y módulos en español.

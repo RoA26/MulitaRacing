@@ -69,3 +69,45 @@ recibe con `require(...)`.
 
 **table.freeze**: congela una tabla para que nadie pueda modificarla después. Si
 alguien lo intenta, sale un error.
+
+**function**: un bloque de código con nombre que se puede ejecutar muchas veces.
+`(personaje: Model)` es lo que recibe; `: Model` dice de qué tipo es (gracias a `--!strict`).
+
+**require**: abre un ModuleScript y devuelve lo que ese módulo entrega con `return`.
+
+**::** (conversión de tipo): le asegura a Luau que un valor es de cierto tipo, por
+ejemplo `:: Humanoid`. Úsalo solo cuando estés seguro, porque Luau te cree sin revisar.
+
+**if ... then ... end**: ejecuta un bloque solo si se cumple una condición.
+
+**for _, x in lista do ... end**: repite un bloque una vez por cada elemento de una
+lista. El `_` es la posición del elemento, que aquí no usamos.
+
+## Roblox (scripts)
+
+**game:GetService("...")**: la forma correcta de pedir un servicio del juego, como
+`Players` o `ReplicatedStorage`.
+
+**Script de servidor (`.server.luau`)**: Rojo lo convierte en un `Script` que corre
+solo en el servidor.
+
+**Players**: el servicio que lista a los jugadores conectados.
+`Players:GetPlayers()` da la lista de los que están ahora.
+
+**Eventos y :Connect**: un evento avisa cuando pasa algo, por ejemplo
+`PlayerAdded` (entró un jugador) o `CharacterAdded` (apareció su personaje).
+`:Connect(funcion)` dice qué función ejecutar cada vez que el evento ocurra.
+
+**Character**: el modelo 3D del jugador en el mundo. Se destruye y se crea de nuevo
+cada vez que el jugador reaparece.
+
+**Humanoid**: el objeto dentro del personaje que controla cómo se mueve: velocidad,
+salto, vida, etc.
+
+**WalkSpeed**: propiedad del Humanoid; la velocidad al caminar, en studs por segundo.
+
+**WaitForChild("...")**: espera a que exista un hijo con ese nombre antes de seguir.
+Sirve para objetos que pueden tardar en cargarse.
+
+**: vs .**: con `.` lees algo (`jugador.Character`); con `:` llamas a una función
+del propio objeto (`personaje:WaitForChild(...)`).
