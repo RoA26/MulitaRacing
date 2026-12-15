@@ -244,3 +244,67 @@ RemoteEvent. El cliente lo recibe con `.OnClientEvent`.
 redondear hacia abajo.
 
 **-=**: `estamina -= 35` es lo mismo que `estamina = estamina - 35`.
+
+## Fase 1 — Manejo (cliente)
+
+**Players.LocalPlayer**: en un script de cliente, el jugador de ESTA computadora.
+
+**ModuleScript del cliente**: un `.luau` sin `.client` dentro de `src/client`. Los
+scripts de al lado lo cargan con `require(script.Parent.MiMulita)`. `script` es el
+propio script y `.Parent` es la carpeta donde está.
+
+**Tipo de función** (`(BasePart) -> ()`): describe una función que recibe una pieza y
+no devuelve nada. Sirve para recibir funciones como parámetro.
+
+**ChildAdded**: evento de una carpeta (u otro objeto) que avisa cuando entra un hijo
+nuevo.
+
+**UserInputService:IsKeyDown(tecla)**: dice si una tecla está apretada AHORA. Lo
+preguntamos en cada cuadro para el manejo.
+
+**GetFocusedTextBox()**: devuelve la caja de texto donde el jugador está escribiendo
+(como el chat), o nil. La usamos para no mover la mulita mientras chatea.
+
+**RunService.PreSimulation**: se dispara en cada cuadro, justo antes de calcular la
+física. Es el momento de decirle a una pieza qué velocidad tener.
+
+**AssemblyLinearVelocity**: la velocidad de una pieza (y de lo que está pegado a ella),
+en studs por segundo. Se puede leer y también cambiar.
+
+**Raycast (rayo)**: `Workspace:Raycast(origen, direccion, parametros)` lanza una línea
+invisible y dice qué toca primero. Lo usamos para encontrar el suelo debajo de la
+mulita. `RaycastParams` dice qué ignorar.
+
+**Normal**: la flecha perpendicular a una superficie. En suelo plano apunta hacia
+arriba; en una rampa se inclina.
+
+**Producto punto (`a:Dot(b)`)**: dice cuánto de la flecha `a` va en la dirección de
+`b`. Positivo = mismo lado, cero = de costado, negativo = al revés.
+
+**Producto cruz (`a:Cross(b)`)**: da una flecha perpendicular a las dos. Lo usamos para
+calcular la flecha "derecha" a partir de "adelante" y "arriba".
+
+**Magnitude / Unit**: el largo de un Vector3, y el mismo vector con largo 1 (solo la
+dirección).
+
+**Lerp**: mezcla dos valores. `a:Lerp(b, 0.25)` queda a un cuarto del camino de `a` a `b`.
+
+**Radianes, math.rad, math.sin, math.cos, math.atan2**: Luau mide los ángulos en
+radianes (una vuelta = 2π ≈ 6,28). `math.rad` convierte grados a radianes. `sin` y
+`cos` pasan de ángulo a dirección; `atan2` hace lo contrario.
+
+**math.exp para suavizar**: `1 - math.exp(-k * dt)` da la fracción de camino que hay
+que recorrer en un cuadro para que el movimiento sea igual de suave a cualquier
+cantidad de cuadros por segundo.
+
+**math.clamp(x, min, max)**: deja `x` dentro de un rango.
+
+**if ... then ... else como valor**: `local s = if r < 0 then -1 else 1` elige un
+valor en una sola línea.
+
+**typeof(x) == "number"**: comprueba el tipo de un valor mientras el juego corre. Los
+atributos pueden no existir todavía, así que lo comprobamos antes de usarlos.
+
+**Workspace.Gravity**: la gravedad del juego, en studs/s² (196,2 por defecto).
+
+**CFrame.fromMatrix**: arma una rotación a partir de las flechas "derecha" y "arriba".

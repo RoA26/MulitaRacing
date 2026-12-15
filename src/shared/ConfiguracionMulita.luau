@@ -58,6 +58,18 @@ local Manejo = {
 	-- Cuánto la empujan las bajadas (y la frenan las subidas).
 	-- 0 = las pendientes no afectan; 1 = las siente con toda la fuerza.
 	EmpujePendientes = 0.5,
+
+	-- Cuántos studs por debajo de las patas buscamos el suelo.
+	-- Si no hay suelo a esa distancia, la mulita está en el aire y no se puede
+	-- acelerar ni girar (no hay de dónde empujar).
+	DistanciaSuelo = 1.5,
+
+	-- Para decidir si va hacia adelante o marcha atrás, miramos qué parte de su
+	-- velocidad va en la dirección en que apunta. Si esa parte es menor que esta
+	-- proporción (0,5 = la mitad), está yendo de costado (derrapando) y mantenemos
+	-- el sentido que traía. Sin esto, un derrape fuerte podía confundirse con
+	-- marcha atrás y dar vuelta la mulita de golpe.
+	ProporcionCambioSentido = 0.5,
 }
 
 -- ── Estamina ────────────────────────────────────────────────────────────────
