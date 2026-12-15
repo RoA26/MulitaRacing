@@ -217,3 +217,30 @@ Lo usamos para saber cuándo una mulita se cayó del mapa y fue borrada.
 **Declarar antes de definir**: si dos funciones se necesitan entre sí, se escribe
 primero `local crearMulita: (jugador: Player) -> ()` (solo el nombre y su tipo) y más
 abajo se le asigna la función.
+
+## Fase 1 — Galope (servidor)
+
+**Atributos (SetAttribute / GetAttribute)**: datos con nombre que se pegan a un objeto,
+por ejemplo `mulita:SetAttribute("Estamina", 80)`. Lo que el servidor escribe viaja
+solo a todos los clientes. Lo usamos para mostrar la estamina y el turbo sin crear
+más RemoteEvents.
+
+**Workspace:GetServerTimeNow()**: un reloj que marca la misma hora en el servidor y en
+todos los clientes. Sirve para decir "el turbo dura hasta tal hora" y que todos lo
+entiendan igual.
+
+**RunService.Heartbeat**: un evento que se dispara en cada cuadro (unas 60 veces por
+segundo). Recibe `dt`, los segundos desde el cuadro anterior.
+
+**Multiplicar por dt**: `recarga * dt` hace que algo avance lo mismo por segundo,
+aunque el juego vaya a más o menos cuadros por segundo.
+
+**FireClient(jugador, ...)**: el servidor manda un mensaje a UN cliente por un
+RemoteEvent. El cliente lo recibe con `.OnClientEvent`.
+
+**continue**: dentro de un bucle, salta a la siguiente vuelta sin ejecutar el resto.
+
+**math.abs / math.min / math.floor**: valor sin signo, el menor de dos números y
+redondear hacia abajo.
+
+**-=**: `estamina -= 35` es lo mismo que `estamina = estamina - 35`.

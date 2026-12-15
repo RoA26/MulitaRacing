@@ -28,6 +28,9 @@
         },
         "ConfirmarGalope": {
           "$className": "RemoteEvent"
+        },
+        "ResultadoGalope": {
+          "$className": "RemoteEvent"
         }
       }
     }
