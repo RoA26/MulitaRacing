@@ -1,33 +1,145 @@
 --!strict
 -- ConfiguracionMulita
--- Aquí viven todos los números que deciden cómo se mueve una mulita.
+-- Aquí viven todos los números que deciden cómo se mueve una mulita y cómo
+-- funciona su galope.
 -- ¿Por qué en un archivo aparte? Para ajustar el juego cambiando un número aquí,
 -- sin tener que buscar y tocar la lógica (donde es fácil romper algo).
--- Está en "shared" porque lo necesitan el servidor (para validar) y el cliente
--- (para los controles).
+-- Está en "shared" porque lo necesitan el servidor (para crear las mulitas y
+-- validar el galope) y el cliente (para los controles y la pantalla).
 
-local ConfiguracionMulita = {
-	-- Velocidad caminando, en studs por segundo.
-	-- 16 es la velocidad por defecto de los personajes de Roblox: así caminar se
-	-- siente "normal" y lo especial es la bola.
-	VelocidadCaminando = 16,
-
-	-- Velocidad máxima enrollada en bola, en studs por segundo.
-	-- Mucho más alta que caminando porque es la recompensa por ir en bola,
-	-- que será más difícil de controlar.
-	VelocidadEnBola = 40,
-
-	-- Segundos que tarda en enrollarse.
-	-- No es instantáneo a propósito: si lo fuera, siempre convendría ir en bola
-	-- y elegir cuándo enrollarse dejaría de importar.
-	TiempoParaEnrollarse = 0.4,
-
-	-- Segundos de espera, después de desenrollarse, antes de poder enrollarse otra vez.
-	-- Evita que alguien apriete el botón sin parar para tener lo mejor de los dos modos.
-	EsperaEntreEnrollados = 1,
+-- Un "tipo" es un molde: dice qué campos debe tener una tabla y de qué clase es
+-- cada uno. Lo usamos porque hay dos turbos (perfecto y débil) que deben tener
+-- exactamente los mismos campos. Si a uno le falta un campo o tiene un nombre mal
+-- escrito, --!strict lo marca en rojo antes de jugar.
+type Turbo = {
+	-- Studs por segundo que se suman a la velocidad máxima mientras dura.
+	VelocidadExtra: number,
+	-- Segundos que dura el turbo.
+	Duracion: number,
 }
 
--- table.freeze "congela" la tabla: ningún otro script puede cambiar estos valores
--- mientras el juego corre. Así, si algún script intenta modificarlos por error,
--- Roblox muestra un error en vez de cambiar la velocidad de todos en silencio.
+-- ── Manejo ──────────────────────────────────────────────────────────────────
+-- Manejo arcade: no simulamos patas ni ruedas. Calculamos directamente qué
+-- velocidad debería tener la mulita, porque así se siente ágil y predecible.
+local Manejo = {
+	-- Velocidad máxima hacia adelante, en studs por segundo.
+	VelocidadMaxima = 45,
+
+	-- Velocidad máxima marcha atrás. Baja a propósito: retroceder sirve para
+	-- salir de un choque, no para correr.
+	VelocidadMaximaReversa = 15,
+
+	-- Cuánta velocidad gana por segundo con W apretada (studs/s²).
+	-- Con 30 tarda un segundo y medio en llegar a la velocidad máxima.
+	Aceleracion = 30,
+
+	-- Cuánta velocidad pierde por segundo al apretar S mientras va hacia adelante.
+	-- Es más alto que Aceleracion porque frenar tiene que sentirse firme.
+	Frenado = 60,
+
+	-- Cuánta velocidad pierde por segundo sin apretar nada (el "roce" con el suelo).
+	-- Sin esto la mulita seguiría deslizando para siempre al soltar W.
+	Friccion = 12,
+
+	-- Grados por segundo que gira con A/D a buena velocidad.
+	-- 120 = media vuelta en un segundo y medio.
+	VelocidadGiro = 120,
+
+	-- Debajo de esta velocidad la mulita gira menos, y quieta no gira.
+	-- Así no puede dar vueltas en el lugar como un trompo.
+	VelocidadParaGiroCompleto = 10,
+
+	-- Qué tan rápido la mulita deja de deslizar y vuelve a ir hacia donde apunta.
+	-- Número alto = casi no derrapa; número bajo = derrapa mucho.
+	-- Con 5, el derrape de una curva se va en poco más de medio segundo: se nota,
+	-- pero no te saca de la pista.
+	Agarre = 5,
+
+	-- Cuánto la empujan las bajadas (y la frenan las subidas).
+	-- 0 = las pendientes no afectan; 1 = las siente con toda la fuerza.
+	EmpujePendientes = 0.5,
+}
+
+-- ── Estamina ────────────────────────────────────────────────────────────────
+-- La estamina es lo que "paga" el galope. Existe para que el turbo sea una
+-- decisión (¿lo uso en esta recta o lo guardo?) y no algo que se aprieta sin parar.
+local Estamina = {
+	-- Estamina con la barra llena.
+	Maxima = 100,
+
+	-- Cuánta se recarga por segundo. Con 12, la barra vacía se llena en unos
+	-- 8 segundos: alcanza para 2 o 3 galopes por vuelta, no para uno en cada recta.
+	RecargaPorSegundo = 12,
+
+	-- Cuánto cuesta cada galope. Se cobra al EMPEZAR (al aparecer el anillo), no
+	-- al terminar: si no, alguien podría abrir el anillo y cancelarlo gratis para
+	-- practicar el ritmo en medio de la carrera.
+	CostoGalope = 35,
+}
+
+-- ── Galope ──────────────────────────────────────────────────────────────────
+-- Los turbos se escriben como variables con ": Turbo" para que --!strict revise
+-- que tengan todos los campos del molde.
+
+-- Turbo al apretar justo a tiempo: la gran recompensa.
+local TurboPerfecto: Turbo = {
+	VelocidadExtra = 30,
+	Duracion = 1.5,
+}
+
+-- Turbo al adelantarte o atrasarte: ayuda, pero bastante menos.
+-- Debe valer la pena igual; si no, nadie se arriesgaría a galopar.
+local TurboDebil: Turbo = {
+	VelocidadExtra = 12,
+	Duracion = 1,
+}
+
+local Galope = {
+	-- Segundos que tarda el anillo en cerrarse sobre el círculo.
+	-- El momento "perfecto" es justo cuando termina de cerrarse.
+	DuracionAnillo = 1,
+
+	-- Cuánto te puedes adelantar o atrasar (en segundos) y que igual cuente como
+	-- perfecto. Es generoso a propósito: el servidor mide el tiempo entre dos
+	-- mensajes que viajan por internet, y el lag lo puede mover un poco.
+	VentanaPerfecta = 0.1,
+
+	-- Después de que el anillo se cierra, cuántos segundos más tienes para apretar.
+	-- Si apretas en ese rato sale un turbo débil; si no aprietas, el galope se pierde
+	-- (y la estamina ya se gastó). Así dejar pasar el momento tiene un costo.
+	TiempoMaximoAtraso = 0.4,
+
+	-- Segundos de espera desde que termina un turbo hasta poder empezar otro galope.
+	-- Evita encadenar turbos uno detrás de otro si tienes mucha estamina.
+	EsperaEntreGalopes = 1.5,
+
+	-- Qué tan rápido sube la velocidad al activarse el turbo (studs/s²).
+	-- Mucho más alta que la aceleración normal para que el empujón se sienta.
+	AceleracionTurbo = 90,
+
+	-- Los dos turbos están definidos arriba.
+	Perfecto = table.freeze(TurboPerfecto),
+	Debil = table.freeze(TurboDebil),
+}
+
+-- ── Apariencia ──────────────────────────────────────────────────────────────
+-- Provisional: un bloque marrón hasta que tengamos el modelo de la mula.
+local Apariencia = {
+	-- Vector3 guarda tres números: ancho, alto y largo (en studs).
+	-- Más largo que ancho para que se note hacia dónde mira.
+	Tamano = Vector3.new(3, 4, 6),
+
+	-- Color3 guarda un color. Este es un marrón como el pelo de una mula.
+	Color = Color3.fromRGB(120, 80, 50),
+}
+
+-- table.freeze solo congela la tabla de afuera, no las de adentro.
+-- Por eso congelamos también cada sección por separado.
+local ConfiguracionMulita = {
+	Manejo = table.freeze(Manejo),
+	Estamina = table.freeze(Estamina),
+	Galope = table.freeze(Galope),
+	Apariencia = table.freeze(Apariencia),
+}
+
 return table.freeze(ConfiguracionMulita)

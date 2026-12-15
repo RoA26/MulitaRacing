@@ -59,7 +59,7 @@ el código y no en medio de una carrera.
 personas. Luau lo ignora.
 
 **Tabla**: la estructura de datos de Luau. Guarda pares `nombre = valor`, por ejemplo
-`VelocidadEnBola = 40`, y se lee con un punto: `ConfiguracionMulita.VelocidadEnBola`.
+`VelocidadMaxima = 45`, y se lee con un punto: `Manejo.VelocidadMaxima`.
 
 **local**: crea una variable que solo existe dentro de este archivo o bloque. En Luau
 casi siempre se usa `local`, para que distintos scripts no se pisen entre sí.
@@ -111,3 +111,46 @@ Sirve para objetos que pueden tardar en cargarse.
 
 **: vs .**: con `.` lees algo (`jugador.Character`); con `:` llamas a una función
 del propio objeto (`personaje:WaitForChild(...)`).
+
+## Comunicación cliente ↔ servidor
+
+**RemoteEvent**: un "buzón" para mandar mensajes entre el cliente y el servidor.
+El cliente envía con `:FireServer()` y el servidor escucha con `.OnServerEvent`.
+Regla de oro: el servidor nunca confía a ciegas en lo que llega. Lo trata como un
+*pedido* y decide él si corresponde.
+
+**Script de cliente (`.client.luau`)**: Rojo lo convierte en un `LocalScript`, que
+corre en la computadora de cada jugador. Los que están en StarterPlayerScripts corren
+una vez cuando el jugador entra, y siguen funcionando aunque el personaje reaparezca.
+
+**ContextActionService**: servicio para asociar una *acción* (por ejemplo
+"Galopar") a teclas o botones. Con `:BindAction` una sola línea sirve para
+teclado, control y, en celular, crea un botón en pantalla.
+
+**Enum**: una lista fija de opciones con nombre que trae Roblox. Por ejemplo
+`Enum.KeyCode.E` (la tecla E) o `Enum.UserInputState.Begin` (se empezó a apretar).
+Evita errores de escribir textos a mano.
+
+## Luau (tipos y tablas)
+
+**type**: crea un "molde" con nombre que dice qué campos tiene una tabla y de qué tipo
+es cada uno, por ejemplo `type Turbo = { VelocidadExtra: number, Duracion: number }`.
+Si una variable dice ser de ese tipo (`local TurboPerfecto: Turbo = {...}`) y a la
+tabla le falta un campo o uno está mal escrito, `--!strict` lo marca como error.
+Ojo: con `{...} :: Turbo` NO lo revisa, porque `::` le pide a Luau que te crea.
+
+**number**: el tipo de los números en Luau, con o sin decimales (`40`, `0.3`).
+
+**Tablas dentro de tablas**: una tabla puede guardar otras tablas, por ejemplo
+`ConfiguracionMulita.Galope.Perfecto.Duracion`. Se lee con un punto por cada nivel.
+
+**table.freeze es superficial**: congela solo la tabla que le pasas, no las tablas que
+tiene adentro. Para congelar todo hay que congelar cada tabla interior por separado.
+
+## Roblox (valores)
+
+**Vector3**: tres números juntos (X, Y, Z). Sirve para posiciones, tamaños y
+direcciones. Se crea con `Vector3.new(4, 3, 6)`.
+
+**Color3**: un color. `Color3.fromRGB(139, 90, 43)` lo arma con rojo, verde y azul,
+cada uno de 0 a 255.

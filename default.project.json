@@ -20,6 +20,15 @@
     "ReplicatedStorage": {
       "Compartido": {
         "$path": "src/shared"
+      },
+      "Remotos": {
+        "$className": "Folder",
+        "IniciarGalope": {
+          "$className": "RemoteEvent"
+        },
+        "ConfirmarGalope": {
+          "$className": "RemoteEvent"
+        }
       }
     }
   }
