@@ -133,6 +133,32 @@ local Apariencia = {
 	Color = Color3.fromRGB(120, 80, 50),
 }
 
+-- ── Física ──────────────────────────────────────────────────────────────────
+local Fisica = {
+	-- Qué tan pesada es la mulita por cada stud cúbico (el agua es 1).
+	-- Algo liviana para que los choques entre mulitas la desvíen sin frenarla en seco.
+	Densidad = 0.7,
+
+	-- Qué tan rápido la mulita gira su cuerpo hacia donde le indicamos.
+	-- Alto = responde al instante; bajo = se siente pesada y tarda en girar.
+	RespuestaOrientacion = 60,
+}
+
+-- ── Aparición ───────────────────────────────────────────────────────────────
+local Aparicion = {
+	-- Dónde aparece la primera mulita. Unos studs sobre el suelo para que caiga
+	-- suave y no aparezca enterrada.
+	Posicion = Vector3.new(0, 5, 0),
+
+	-- Distancia entre mulitas al aparecer, hacia los costados.
+	-- Más que el ancho de una mulita para que dos jugadores no aparezcan uno dentro
+	-- del otro (la física los haría salir disparados).
+	Separacion = 8,
+
+	-- Segundos que tarda en volver a aparecer una mulita que se cayó del mapa.
+	EsperaReaparicion = 2,
+}
+
 -- table.freeze solo congela la tabla de afuera, no las de adentro.
 -- Por eso congelamos también cada sección por separado.
 local ConfiguracionMulita = {
@@ -140,6 +166,8 @@ local ConfiguracionMulita = {
 	Estamina = table.freeze(Estamina),
 	Galope = table.freeze(Galope),
 	Apariencia = table.freeze(Apariencia),
+	Fisica = table.freeze(Fisica),
+	Aparicion = table.freeze(Aparicion),
 }
 
 return table.freeze(ConfiguracionMulita)

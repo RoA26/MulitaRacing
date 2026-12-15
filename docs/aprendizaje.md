@@ -154,3 +154,66 @@ direcciones. Se crea con `Vector3.new(4, 3, 6)`.
 
 **Color3**: un color. `Color3.fromRGB(139, 90, 43)` lo arma con rojo, verde y azul,
 cada uno de 0 a 255.
+
+## Fase 1 — Crear la mulita (servidor)
+
+**CharacterAutoLoads**: propiedad de `Players`. En `false`, Roblox deja de crear el
+muñeco de siempre para cada jugador, y nosotros ponemos nuestra mulita en su lugar.
+
+**Instance.new("...")**: crea un objeto nuevo (una pieza, una carpeta…). No aparece en
+el mundo hasta que le pones `.Parent` (su "padre" en el árbol del juego).
+
+**Folder**: una carpeta para ordenar objetos. No hace nada por sí sola.
+
+**Part / BasePart**: una pieza física (un bloque). `BasePart` es la "familia" de todas
+las piezas: sirve para decir "cualquier pieza" en los tipos.
+
+**CFrame**: posición y rotación juntas. `CFrame.new(posicion)` da una posición sin
+rotación. En Roblox, "adelante" es hacia -Z.
+
+**PhysicalProperties**: densidad, fricción y rebote de una pieza. A la mulita le
+ponemos fricción 0 porque el manejo lo calcula nuestro script.
+
+**Attachment**: un punto de agarre dentro de una pieza, donde se enganchan las
+restricciones físicas.
+
+**AlignOrientation**: una restricción física que gira una pieza hacia la orientación
+que le indiquemos. La usamos para que la mulita no se vuelque y mire hacia donde
+dice el cliente.
+
+**SetNetworkOwner (dueño de la física)**: decide qué computadora calcula la física de
+una pieza. Si se la damos al jugador, su mulita responde sin retraso. A cambio, ese
+jugador podría hacer trampa con el movimiento, y por eso lo importante (vueltas,
+galope) lo sigue validando el servidor.
+
+**ReplicationFocus**: con streaming, cada jugador recibe solo la parte del mapa
+cercana a este punto. Normalmente es el personaje; como no hay personaje, lo ponemos
+en la mulita.
+
+**IsA("...")**: comprueba si un objeto es de cierta clase, por ejemplo `IsA("BasePart")`.
+
+**Tipo opcional (`?`)**: `BasePart?` significa "una pieza o nil". `--!strict` te
+obliga a comprobar que no sea nil antes de usarla.
+
+**Tabla con llaves de un tipo** (`{ [Player]: number? }`): una tabla que usa jugadores
+como llave, por ejemplo para recordar el lugar de salida de cada uno.
+
+**a or b**: da `a` si no es nil (ni false); si no, da `b`. Sirve para valores por defecto.
+
+**while true do ... end** y **break**: `while` repite mientras se cumpla la condición;
+`break` sale del bucle antes.
+
+**+=**: `lugar += 1` es lo mismo que `lugar = lugar + 1`.
+
+**task.delay(segundos, funcion)**: ejecuta la función más tarde, sin detener el resto
+del script mientras espera.
+
+**AncestryChanged / IsDescendantOf**: el evento avisa cuando un objeto cambia de lugar
+en el árbol del juego. `IsDescendantOf(Workspace)` dice si todavía está en el mundo.
+Lo usamos para saber cuándo una mulita se cayó del mapa y fue borrada.
+
+**Destroy()**: borra un objeto para siempre.
+
+**Declarar antes de definir**: si dos funciones se necesitan entre sí, se escribe
+primero `local crearMulita: (jugador: Player) -> ()` (solo el nombre y su tipo) y más
+abajo se le asigna la función.
