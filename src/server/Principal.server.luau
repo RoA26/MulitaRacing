@@ -10,6 +10,8 @@ local Servidor = script.Parent
 
 local ServicioMulitas = require(Servidor.ServicioMulitas)
 local ControlGalope = require(Servidor.ControlGalope)
+local ValidarVelocidad = require(Servidor.ValidarVelocidad)
 
 ServicioMulitas.iniciar()
 ControlGalope.iniciar()
+ValidarVelocidad.iniciar()

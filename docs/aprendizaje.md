@@ -383,3 +383,9 @@ pieza. Lo usamos para frenar a quien va demasiado rápido.
 anclarla se pierde el dueño de la física; hay que devolvérselo al desanclarla.
 
 **table.find(lista, valor)**: dice en qué posición de la lista está un valor (o nil).
+
+**warn("...")**: escribe un aviso amarillo en la ventana Output de Studio. Sirve para
+enterarse de cosas raras mientras se prueba.
+
+**string.format**: arma un texto con huecos. `%s` es un texto y `%.0f` un número sin
+decimales: `string.format("%s va a %.0f", "Ana", 51.7)` → `"Ana va a 52"`.

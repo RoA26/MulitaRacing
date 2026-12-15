@@ -140,6 +140,31 @@ local Galope = {
 	Debil = table.freeze(TurboDebil),
 }
 
+-- ── Validación de velocidad (servidor) ──────────────────────────────────────
+-- El jugador mueve su propia mulita, así que un tramposo podría ir más rápido.
+-- El servidor compara su velocidad con la permitida y, si se pasa demasiado
+-- tiempo, la frena él mismo.
+local ValidacionVelocidad = {
+	-- La velocidad permitida se multiplica por esto, para dejar margen a choques,
+	-- bajadas y a que la velocidad que ve el servidor llega con lag y "a saltos".
+	MargenProporcional = 1.2,
+
+	-- Y además se le suman estos studs/s, para que a velocidades bajas el margen
+	-- no sea ridículamente chico.
+	MargenFijo = 8,
+
+	-- Segundos después de terminar un turbo en que se sigue permitiendo su
+	-- velocidad extra: la mulita no frena de golpe, baja de a poco.
+	GraciaTrasTurbo = 1.5,
+
+	-- Segundos seguidos por encima del límite antes de castigar.
+	-- Un choque puede lanzar la mulita un instante; eso no es trampa.
+	TiempoTolerancia = 0.5,
+
+	-- Segundos que el servidor se queda con el control de la mulita castigada.
+	TiempoCastigo = 1,
+}
+
 -- ── Apariencia ──────────────────────────────────────────────────────────────
 -- Provisional: un bloque marrón hasta que tengamos el modelo de la mula.
 local Apariencia = {
@@ -240,6 +265,7 @@ local ConfiguracionMulita = {
 	Manejo = table.freeze(Manejo),
 	Estamina = table.freeze(Estamina),
 	Galope = table.freeze(Galope),
+	ValidacionVelocidad = table.freeze(ValidacionVelocidad),
 	Apariencia = table.freeze(Apariencia),
 	Fisica = table.freeze(Fisica),
 	Aparicion = table.freeze(Aparicion),
