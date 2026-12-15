@@ -171,9 +171,61 @@ local Aparicion = {
 	EsperaReaparicion = 2,
 }
 
+-- ── Interfaz del galope ─────────────────────────────────────────────────────
+-- Tamaños en píxeles de pantalla.
+local Interfaz = {
+	-- Barra de estamina, abajo al centro.
+	AnchoBarra = 300,
+	AltoBarra = 16,
+	MargenInferior = 40,
+
+	-- Círculo fijo (la meta) y anillo que se cierra sobre él.
+	TamanoCirculo = 90,
+	-- El anillo empieza este número de veces más grande que el círculo.
+	EscalaInicialAnillo = 3,
+	GrosorLinea = 5,
+	-- Altura del círculo en la pantalla: 0 = arriba, 1 = abajo. Algo abajo del
+	-- centro para no tapar la mulita ni la pista.
+	AlturaCirculo = 0.62,
+
+	-- Mensaje del resultado ("¡Galope perfecto!").
+	TamanoTexto = 32,
+	-- Caja del mensaje: más ancha y alta que el texto para que no se corte.
+	AnchoMensaje = 400,
+	AltoMensaje = 42,
+	TiempoMensaje = 1.2,
+
+	-- Colores. Verde para "listo / perfecto", gris para "todavía no".
+	ColorFondoBarra = Color3.fromRGB(40, 40, 40),
+	ColorEstamina = Color3.fromRGB(90, 200, 90),
+	ColorEstaminaInsuficiente = Color3.fromRGB(130, 130, 130),
+	ColorCirculo = Color3.fromRGB(255, 255, 255),
+	ColorAnillo = Color3.fromRGB(255, 200, 60),
+	ColorPerfecto = Color3.fromRGB(90, 230, 90),
+}
+
+-- ── Cámara ──────────────────────────────────────────────────────────────────
+local Camara = {
+	-- Studs detrás de la mulita y por encima de ella.
+	Distancia = 18,
+	Altura = 7,
+	-- Altura sobre la mulita del punto al que mira la cámara.
+	-- Un poco arriba para ver más pista y menos lomo.
+	AlturaMirada = 3,
+	-- Qué tan rápido la cámara alcanza su lugar. Bajo = más suave pero más
+	-- atrasada en las curvas; alto = pegada a la mulita pero más brusca.
+	Suavizado = 8,
+	-- Campo de visión en grados. Se abre durante el turbo para que se SIENTA la
+	-- velocidad (un truco clásico de los juegos de carreras).
+	CampoVisionNormal = 70,
+	CampoVisionTurbo = 85,
+}
+
 -- table.freeze solo congela la tabla de afuera, no las de adentro.
 -- Por eso congelamos también cada sección por separado.
 local ConfiguracionMulita = {
+	Interfaz = table.freeze(Interfaz),
+	Camara = table.freeze(Camara),
 	Manejo = table.freeze(Manejo),
 	Estamina = table.freeze(Estamina),
 	Galope = table.freeze(Galope),

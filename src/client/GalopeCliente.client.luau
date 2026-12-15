@@ -1,0 +1,233 @@
+--!strict
+-- GalopeCliente
+-- La parte del galope que vive en la pantalla del jugador:
+--   - la barra de estamina,
+--   - el anillo que se cierra sobre el círculo,
+--   - la barra espaciadora, que envía los pedidos al servidor.
+-- La tecla y el anillo van en el mismo script porque el anillo empieza a
+-- dibujarse justo cuando se aprieta la tecla: separados, tendrían que pasarse
+-- esa hora de un script al otro.
+--
+-- Importante: aquí NO se decide nada. El cliente solo dibuja y pide; si el
+-- galope sale perfecto o no lo mide el servidor (ver ControlGalope).
+
+local ContextActionService = game:GetService("ContextActionService")
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
+local Workspace = game:GetService("Workspace")
+
+local ConfiguracionMulita = require(ReplicatedStorage.Compartido.ConfiguracionMulita)
+local MiMulita = require(script.Parent.MiMulita)
+
+local Estamina = ConfiguracionMulita.Estamina
+local Galope = ConfiguracionMulita.Galope
+local Interfaz = ConfiguracionMulita.Interfaz
+
+local Remotos = ReplicatedStorage:WaitForChild("Remotos")
+local IniciarGalope = Remotos:WaitForChild("IniciarGalope") :: RemoteEvent
+local ConfirmarGalope = Remotos:WaitForChild("ConfirmarGalope") :: RemoteEvent
+local ResultadoGalope = Remotos:WaitForChild("ResultadoGalope") :: RemoteEvent
+
+local mulita: BasePart? = nil
+MiMulita.alAparecer(function(nueva: BasePart)
+	mulita = nueva
+end)
+
+-- Hora (reloj de esta computadora) en que se abrió el anillo, o nil si no hay.
+-- Usamos os.clock porque solo sirve para dibujar: el servidor mide por su lado.
+local inicioAnillo: number? = nil
+
+-- ── Construir la pantalla ───────────────────────────────────────────────────
+-- Todo se crea por código para que viva en Git junto con el resto.
+
+-- Pone esquinas redondeadas a un marco. Con radio 0,5 queda un círculo perfecto.
+local function redondear(marco: GuiObject, radio: UDim)
+	local esquinas = Instance.new("UICorner")
+	esquinas.CornerRadius = radio
+	esquinas.Parent = marco
+end
+
+-- ScreenGui: la "hoja" donde se dibuja todo lo que va pegado a la pantalla.
+local pantalla = Instance.new("ScreenGui")
+pantalla.Name = "InterfazGalope"
+-- Sin esto, la pantalla se borraría cada vez que reaparece el personaje.
+pantalla.ResetOnSpawn = false
+
+-- Barra de estamina: un fondo oscuro y un relleno que se achica al gastar.
+local fondoBarra = Instance.new("Frame")
+fondoBarra.Name = "FondoBarra"
+-- AnchorPoint (0,5; 1) = el punto de agarre es el centro de abajo de la barra.
+fondoBarra.AnchorPoint = Vector2.new(0.5, 1)
+-- UDim2.new(escalaX, píxelesX, escalaY, píxelesY): mitad de la pantalla en X y
+-- abajo del todo en Y, menos el margen.
+fondoBarra.Position = UDim2.new(0.5, 0, 1, -Interfaz.MargenInferior)
+fondoBarra.Size = UDim2.fromOffset(Interfaz.AnchoBarra, Interfaz.AltoBarra)
+fondoBarra.BackgroundColor3 = Interfaz.ColorFondoBarra
+fondoBarra.BorderSizePixel = 0
+fondoBarra.Parent = pantalla
+redondear(fondoBarra, UDim.new(0.5, 0))
+
+local relleno = Instance.new("Frame")
+relleno.Name = "Relleno"
+relleno.Size = UDim2.fromScale(1, 1)
+relleno.BackgroundColor3 = Interfaz.ColorEstamina
+relleno.BorderSizePixel = 0
+relleno.Parent = fondoBarra
+redondear(relleno, UDim.new(0.5, 0))
+
+-- Crea un aro: un marco transparente con borde redondo (UIStroke).
+local function crearAro(nombre: string, color: Color3): (Frame, UIStroke)
+	local aro = Instance.new("Frame")
+	aro.Name = nombre
+	aro.AnchorPoint = Vector2.new(0.5, 0.5)
+	aro.Position = UDim2.fromScale(0.5, Interfaz.AlturaCirculo)
+	aro.Size = UDim2.fromOffset(Interfaz.TamanoCirculo, Interfaz.TamanoCirculo)
+	aro.BackgroundTransparency = 1
+	aro.Visible = false
+	aro.Parent = pantalla
+	redondear(aro, UDim.new(0.5, 0))
+
+	local borde = Instance.new("UIStroke")
+	borde.Thickness = Interfaz.GrosorLinea
+	borde.Color = color
+	borde.Parent = aro
+	return aro, borde
+end
+
+local circulo, bordeCirculo = crearAro("Circulo", Interfaz.ColorCirculo)
+local anillo, _ = crearAro("Anillo", Interfaz.ColorAnillo)
+
+-- Mensaje del resultado, debajo del círculo.
+local mensaje = Instance.new("TextLabel")
+mensaje.Name = "Mensaje"
+mensaje.AnchorPoint = Vector2.new(0.5, 0)
+mensaje.Position = UDim2.new(0.5, 0, Interfaz.AlturaCirculo, Interfaz.TamanoCirculo)
+mensaje.Size = UDim2.fromOffset(Interfaz.AnchoMensaje, Interfaz.AltoMensaje)
+mensaje.BackgroundTransparency = 1
+mensaje.Font = Enum.Font.GothamBold
+mensaje.TextSize = Interfaz.TamanoTexto
+mensaje.TextColor3 = Color3.new(1, 1, 1)
+-- Contorno negro para que se lea sobre cualquier fondo.
+mensaje.TextStrokeTransparency = 0
+mensaje.Text = ""
+mensaje.Parent = pantalla
+
+pantalla.Parent = Players.LocalPlayer:WaitForChild("PlayerGui")
+
+-- ── Mensajes ────────────────────────────────────────────────────────────────
+-- Cuenta los mensajes mostrados. Al borrar uno, comprobamos que no haya llegado
+-- otro después; si no, un mensaje viejo borraría al nuevo antes de tiempo.
+local numeroMensaje = 0
+
+local function mostrarMensaje(texto: string, color: Color3)
+	numeroMensaje += 1
+	local miNumero = numeroMensaje
+	mensaje.Text = texto
+	mensaje.TextColor3 = color
+	task.delay(Interfaz.TiempoMensaje, function()
+		if numeroMensaje == miNumero then
+			mensaje.Text = ""
+		end
+	end)
+end
+
+local function cerrarAnillo()
+	inicioAnillo = nil
+	circulo.Visible = false
+	anillo.Visible = false
+end
+
+-- ── Barra espaciadora ───────────────────────────────────────────────────────
+local function alGalopar(_nombreAccion: string, estado: Enum.UserInputState, _entrada: InputObject): Enum.ContextActionResult
+	-- Solo nos interesa el momento de apretar, no el de soltar.
+	if estado ~= Enum.UserInputState.Begin then
+		return Enum.ContextActionResult.Sink
+	end
+	local m = mulita
+	if m == nil then
+		return Enum.ContextActionResult.Sink
+	end
+
+	if inicioAnillo == nil then
+		-- Primer toque: abrir el anillo.
+		-- Revisamos lo que publicó el servidor solo para no dibujar un anillo que
+		-- sabemos que va a rechazar. Quien decide de verdad es el servidor.
+		local estamina = m:GetAttribute("Estamina")
+		local esperaHasta = m:GetAttribute("EsperaHasta")
+		local alcanza = typeof(estamina) == "number" and estamina >= Estamina.CostoGalope
+		local yaEspero = typeof(esperaHasta) ~= "number" or Workspace:GetServerTimeNow() >= esperaHasta
+		if alcanza and yaEspero then
+			inicioAnillo = os.clock()
+			IniciarGalope:FireServer()
+		end
+	else
+		-- Segundo toque: confirmar. Cerramos el anillo ya; el resultado lo
+		-- anuncia el servidor un instante después.
+		cerrarAnillo()
+		ConfirmarGalope:FireServer()
+	end
+	-- Sink = "esta tecla ya la usé yo", para que ningún otro control la use.
+	return Enum.ContextActionResult.Sink
+end
+
+-- BindAction asocia la acción "Galopar" a la barra espaciadora y al botón A del
+-- control. El "false" es para no crear un botón en pantalla de celular por ahora.
+ContextActionService:BindAction("Galopar", alGalopar, false, Enum.KeyCode.Space, Enum.KeyCode.ButtonA)
+
+-- ── Resultado que manda el servidor ─────────────────────────────────────────
+ResultadoGalope.OnClientEvent:Connect(function(resultado: string)
+	if resultado == "Perfecto" then
+		mostrarMensaje("¡Galope perfecto!", Interfaz.ColorPerfecto)
+	elseif resultado == "Debil" then
+		mostrarMensaje("Galope", Interfaz.ColorAnillo)
+	elseif resultado == "Perdido" then
+		cerrarAnillo()
+		mostrarMensaje("Galope perdido", Interfaz.ColorEstaminaInsuficiente)
+	elseif resultado == "Rechazado" then
+		-- El servidor no aceptó el galope: borramos el anillo sin hacer ruido.
+		cerrarAnillo()
+	end
+end)
+
+-- ── Dibujar cada cuadro ─────────────────────────────────────────────────────
+-- RenderStepped se dispara justo antes de dibujar cada imagen en pantalla.
+RunService.RenderStepped:Connect(function()
+	-- Barra de estamina.
+	local m = mulita
+	local estamina = if m ~= nil then m:GetAttribute("Estamina") else nil
+	if typeof(estamina) == "number" then
+		relleno.Size = UDim2.fromScale(estamina / Estamina.Maxima, 1)
+		-- Gris si no alcanza para galopar: así se entiende por qué no sale.
+		relleno.BackgroundColor3 = if estamina >= Estamina.CostoGalope
+			then Interfaz.ColorEstamina
+			else Interfaz.ColorEstaminaInsuficiente
+	end
+
+	-- Anillo.
+	local inicio = inicioAnillo
+	if inicio == nil then
+		return
+	end
+	local transcurrido = os.clock() - inicio
+	if transcurrido > Galope.DuracionAnillo + Galope.TiempoMaximoAtraso then
+		-- Ya pasó el momento. El servidor mandará "Perdido"; mientras tanto, lo
+		-- escondemos para que no quede colgado en pantalla.
+		cerrarAnillo()
+		return
+	end
+
+	-- progreso va de 0 (recién abierto) a 1 (cerrado sobre el círculo).
+	local progreso = math.min(transcurrido / Galope.DuracionAnillo, 1)
+	local escala = Interfaz.EscalaInicialAnillo + (1 - Interfaz.EscalaInicialAnillo) * progreso
+	local tamano = Interfaz.TamanoCirculo * escala
+	anillo.Size = UDim2.fromOffset(tamano, tamano)
+
+	-- El círculo se pone verde mientras estás dentro de la ventana perfecta:
+	-- ayuda a aprender el ritmo.
+	local enVentana = math.abs(transcurrido - Galope.DuracionAnillo) <= Galope.VentanaPerfecta
+	bordeCirculo.Color = if enVentana then Interfaz.ColorPerfecto else Interfaz.ColorCirculo
+
+	circulo.Visible = true
+	anillo.Visible = true
+end)

@@ -308,3 +308,41 @@ atributos pueden no existir todavía, así que lo comprobamos antes de usarlos.
 **Workspace.Gravity**: la gravedad del juego, en studs/s² (196,2 por defecto).
 
 **CFrame.fromMatrix**: arma una rotación a partir de las flechas "derecha" y "arriba".
+
+## Fase 1 — Pantalla del galope (cliente)
+
+**ScreenGui / PlayerGui**: un `ScreenGui` es la "hoja" donde se dibuja lo que va pegado
+a la pantalla. Para que se vea, va dentro del `PlayerGui` del jugador.
+`ResetOnSpawn = false` evita que se borre al reaparecer.
+
+**Frame / TextLabel**: un rectángulo y un texto en pantalla.
+
+**UDim2 y UDim**: tamaños y posiciones en pantalla. Cada eje tiene una parte en
+*escala* (0 a 1, proporción de la pantalla) y otra en *píxeles*.
+`UDim2.fromScale(0.5, 1)` usa solo escala; `UDim2.fromOffset(300, 16)` solo píxeles.
+
+**AnchorPoint**: qué punto del marco se coloca en su `Position`. (0,5; 0,5) = el
+centro, para centrar cosas fácilmente.
+
+**UICorner / UIStroke**: esquinas redondeadas y borde. Con radio 0,5 un cuadrado se ve
+como círculo; sin fondo y con borde, como un aro.
+
+**Función que devuelve dos valores**: `return aro, borde` y luego
+`local circulo, bordeCirculo = crearAro(...)`. El `_` se usa para el valor que no
+necesitamos.
+
+**ContextActionService:BindAction**: asocia una acción ("Galopar") a teclas o botones.
+La función recibe el estado (`Begin` al apretar, `End` al soltar) y devuelve `Sink`
+para que ninguna otra cosa use esa tecla.
+
+**FireServer() / OnClientEvent**: el cliente manda un pedido al servidor; el servidor
+le contesta con `FireClient` y el cliente lo escucha con `OnClientEvent`.
+
+**os.clock()**: un reloj de esta computadora con mucha precisión. Sirve para medir
+cuánto tiempo pasó, pero no se puede comparar con el reloj del servidor.
+
+**RunService.RenderStepped**: se dispara justo antes de dibujar cada imagen. Es el
+lugar para actualizar la pantalla y la cámara (solo existe en el cliente).
+
+**Prefijo `_` en parámetros**: `_entrada` indica que la función recibe ese valor pero
+no lo usa. Así nadie piensa que nos olvidamos de usarlo.
