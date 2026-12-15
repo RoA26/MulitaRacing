@@ -42,6 +42,14 @@ local ConfiguracionCarrera = {
 	-- una trampa. A toda velocidad una mulita avanza unos 2 studs por cuadro;
 	-- dejamos mucho margen porque al servidor las posiciones le llegan "a saltos".
 	MaximoAvancePorCuadro = 25,
+
+	-- ── Atascados ──
+	-- Si un corredor va más lento que esto (studs/s) durante TiempoAtascado
+	-- segundos seguidos, se considera atascado y reaparece en su último checkpoint.
+	-- El tiempo es largo a propósito: frenar un momento en una curva no es estar
+	-- atascado.
+	UmbralAtascado = 2,
+	TiempoAtascado = 5,
 }
 
 return table.freeze(ConfiguracionCarrera)

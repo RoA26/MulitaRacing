@@ -54,10 +54,16 @@ end
 -- los participantes en la pista, el resto en el lobby.
 local function puntoDeReaparicion(jugador: Player): CFrame
 	local lugar = participantes[jugador]
-	if lugar ~= nil then
-		return datos.parrilla[lugar]
+	if lugar == nil then
+		return lugarEnLobby(jugador)
 	end
-	return lugarEnLobby(jugador)
+	-- Durante la carrera, su último checkpoint. Antes (en la cuenta regresiva)
+	-- todavía no hay seguimiento: su lugar en la parrilla.
+	local corredor = SeguimientoCarrera.obtener(jugador)
+	if corredor ~= nil then
+		return corredor.ultimoPunto
+	end
+	return datos.parrilla[lugar]
 end
 
 -- ── 1. Lobby ────────────────────────────────────────────────────────────────
@@ -155,9 +161,9 @@ local function correr(lista: { Player })
 
 	local finPorGanador: number? = nil
 	while true do
-		task.wait()
+		local dt = task.wait()
 		local t = ahora()
-		SeguimientoCarrera.actualizar(t)
+		SeguimientoCarrera.actualizar(t, dt)
 		publicarProgreso()
 
 		local corredores = SeguimientoCarrera.lista()

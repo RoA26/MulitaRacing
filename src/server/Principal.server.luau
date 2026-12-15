@@ -21,6 +21,7 @@ local datosPista = ConstruirPista.construir()
 Partida.iniciar(datosPista)
 
 -- 3. El resto de los sistemas.
+ServicioMulitas.definirAlturaCaida(datosPista.alturaCaida)
 ServicioMulitas.iniciar()
 ControlGalope.iniciar()
 ValidarVelocidad.iniciar()

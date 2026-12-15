@@ -55,7 +55,9 @@ local function actualizarCamara(dt: number)
 	local enTurbo = typeof(turboHasta) == "number" and Workspace:GetServerTimeNow() < turboHasta
 	local campoObjetivo = if enTurbo then Camara.CampoVisionTurbo else Camara.CampoVisionNormal
 
-	if saltarAlLugar then
+	-- Si la mulita se teletransportó (quedó muy lejos de la cámara), saltamos.
+	local muyLejos = (camara.CFrame.Position - posicion).Magnitude > Camara.DistanciaSalto
+	if saltarAlLugar or muyLejos then
 		saltarAlLugar = false
 		camara.CFrame = objetivo
 		camara.FieldOfView = campoObjetivo

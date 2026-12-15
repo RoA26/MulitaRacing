@@ -516,3 +516,22 @@ atributo concreto. Útil para reaccionar a un cambio sin revisar en cada cuadro.
 
 **DisplayName**: el nombre que el jugador eligió mostrar (puede repetirse; `Name` y
 `UserId` no).
+
+## Fase 2 — Reaparecer
+
+**Último punto de reaparición**: cada corredor guarda un CFrame que se actualiza al
+cruzar un checkpoint. Si se cae o se atasca, el servidor lo teletransporta ahí.
+
+**Detectar atascados**: si un corredor va casi quieto durante varios segundos
+seguidos, el servidor lo hace reaparecer. Se cuenta con un acumulador de tiempo que
+vuelve a 0 apenas se mueve.
+
+**Tiempo de espera (cooldown)**: guardar "a qué hora podrá volver a hacerlo"
+(`proximaReaparicionManual`) y rechazar los pedidos anteriores a esa hora. Evita que
+alguien abuse de la tecla R.
+
+**$properties en default.project.json**: Rojo también puede cambiar propiedades de
+los servicios, por ejemplo `Players.CharacterAutoLoads = false`, desde el arranque
+del juego.
+
+**jugador.Character = nil**: le dice a Roblox que el jugador ya no tiene personaje.

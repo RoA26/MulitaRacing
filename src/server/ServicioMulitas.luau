@@ -9,6 +9,7 @@
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
 local Workspace = game:GetService("Workspace")
 
 local ConfiguracionMulita = require(ReplicatedStorage.Compartido.ConfiguracionMulita)
@@ -17,6 +18,8 @@ local Mulitas = require(ReplicatedStorage.Compartido.Mulitas)
 local Apariencia = ConfiguracionMulita.Apariencia
 local Fisica = ConfiguracionMulita.Fisica
 local Aparicion = ConfiguracionMulita.Aparicion
+
+local PedirReaparecer = ReplicatedStorage:WaitForChild("Remotos"):WaitForChild("PedirReaparecer") :: RemoteEvent
 
 local ServicioMulitas = {}
 
@@ -27,6 +30,13 @@ local mulitaDe: { [Player]: BasePart? } = {}
 local congelados: { [Player]: boolean? } = {}
 
 local carpeta: Folder? = nil
+
+-- Por debajo de esta altura, una mulita se cayó. Empieza en -infinito (nadie se
+-- cae) hasta que Principal la defina con los datos de la pista.
+local alturaCaida = -math.huge
+
+-- Hora en que cada jugador podrá volver a pedir reaparecer con R.
+local proximaReaparicionManual: { [Player]: number? } = {}
 
 -- Función que dice dónde debe reaparecer cada jugador. La define la partida
 -- (en el lobby, en la parrilla, en el último checkpoint…), así este módulo no
@@ -120,6 +130,38 @@ function ServicioMulitas.obtener(jugador: Player): BasePart?
 	return mulitaDe[jugador]
 end
 
+function ServicioMulitas.definirAlturaCaida(altura: number)
+	alturaCaida = altura
+end
+
+-- ── Caídas y reaparición manual ─────────────────────────────────────────────
+
+-- En cada cuadro: quien cayó por debajo de la pista, reaparece.
+-- Lo revisamos nosotros en vez de esperar a que Roblox borre la mulita (eso
+-- pasa recién muy abajo, a -500, y tardaría varios segundos de caída).
+local function revisarCaidas()
+	for jugador, mulita in mulitaDe do
+		if mulita ~= nil and not mulita.Anchored and mulita.Position.Y < alturaCaida then
+			ServicioMulitas.reaparecer(jugador)
+		end
+	end
+end
+
+-- El jugador apretó R. El servidor decide si corresponde: no si está congelado
+-- (cuenta regresiva, resultados) ni si lo pidió hace muy poco.
+local function alPedirReaparecer(jugador: Player)
+	local ahora = Workspace:GetServerTimeNow()
+	local mulita = mulitaDe[jugador]
+	if mulita == nil or mulita.Anchored or congelados[jugador] then
+		return
+	end
+	if ahora < (proximaReaparicionManual[jugador] or 0) then
+		return
+	end
+	proximaReaparicionManual[jugador] = ahora + Aparicion.EsperaReaparicionManual
+	ServicioMulitas.reaparecer(jugador)
+end
+
 -- ── Crear y perder mulitas ──────────────────────────────────────────────────
 
 -- Se llama cuando una mulita deja de estar en el mundo (por ejemplo, cayó muy
@@ -139,6 +181,14 @@ end
 
 crearMulita = function(jugador: Player)
 	local destino = puntoDeReaparicion(jugador)
+
+	-- Si alcanzó a aparecer el personaje normal de Roblox, lo borramos: la mulita
+	-- lo reemplaza.
+	local personaje = jugador.Character
+	if personaje ~= nil then
+		personaje:Destroy()
+		jugador.Character = nil
+	end
 
 	local mulita = Instance.new("Part")
 	mulita.Name = Mulitas.nombreDe(jugador)
@@ -190,6 +240,7 @@ local function alSalirJugador(jugador: Player)
 	-- vea que ya no es "su" mulita y no intente hacerla reaparecer.
 	mulitaDe[jugador] = nil
 	congelados[jugador] = nil
+	proximaReaparicionManual[jugador] = nil
 	if mulita ~= nil then
 		mulita:Destroy()
 	end
@@ -198,6 +249,8 @@ end
 -- Arranca el servicio. Se llama una sola vez, desde Principal.
 function ServicioMulitas.iniciar()
 	-- Apagamos el personaje automático de Roblox: nuestra mulita lo reemplaza.
+	-- (default.project.json ya lo apaga desde el arranque; esto es por si el
+	-- juego se abre sin Rojo.)
 	Players.CharacterAutoLoads = false
 
 	local nuevaCarpeta = Instance.new("Folder")
@@ -207,6 +260,8 @@ function ServicioMulitas.iniciar()
 
 	Players.PlayerAdded:Connect(crearMulita)
 	Players.PlayerRemoving:Connect(alSalirJugador)
+	RunService.Heartbeat:Connect(revisarCaidas)
+	PedirReaparecer.OnServerEvent:Connect(alPedirReaparecer)
 	for _, jugador in Players:GetPlayers() do
 		crearMulita(jugador)
 	end

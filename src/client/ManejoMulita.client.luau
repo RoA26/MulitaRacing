@@ -11,6 +11,7 @@
 --   4. Derrape: la dirección en que VA se acerca de a poco a la dirección en que
 --      APUNTA. Con poco agarre, se acerca lento y la mulita "patina" en la curva.
 
+local ContextActionService = game:GetService("ContextActionService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local UserInputService = game:GetService("UserInputService")
@@ -21,6 +22,8 @@ local MiMulita = require(script.Parent.MiMulita)
 
 local Manejo = ConfiguracionMulita.Manejo
 local Galope = ConfiguracionMulita.Galope
+
+local PedirReaparecer = ReplicatedStorage:WaitForChild("Remotos"):WaitForChild("PedirReaparecer") :: RemoteEvent
 
 -- ── Estado ──────────────────────────────────────────────────────────────────
 local mulita: BasePart? = nil
@@ -39,15 +42,22 @@ local sentido = 1
 local parametrosRayo = RaycastParams.new()
 parametrosRayo.FilterType = Enum.RaycastFilterType.Exclude
 
+-- Toma como rumbo la dirección hacia donde mira la mulita ahora.
+-- Se usa al aparecer y mientras está anclada (por ejemplo, cuando el servidor la
+-- teletransporta al último checkpoint): si no, al soltarla la giraríamos de
+-- vuelta hacia donde miraba antes.
+-- math.atan2 convierte una dirección (x, z) en un ángulo.
+local function tomarRumboDe(pieza: BasePart)
+	local mirada = pieza.CFrame.LookVector
+	rumbo = math.atan2(-mirada.X, -mirada.Z)
+	sentido = 1
+end
+
 MiMulita.alAparecer(function(nueva: BasePart)
 	-- Esperamos al orientador que el servidor puso dentro de la mulita.
 	orientador = nueva:WaitForChild("Orientador") :: AlignOrientation
 
-	-- Arrancamos con el rumbo hacia donde ya mira la mulita.
-	-- math.atan2 convierte una dirección (x, z) en un ángulo.
-	local mirada = nueva.CFrame.LookVector
-	rumbo = math.atan2(-mirada.X, -mirada.Z)
-	sentido = 1
+	tomarRumboDe(nueva)
 
 	parametrosRayo.FilterDescendantsInstances = { nueva }
 	mulita = nueva
@@ -83,6 +93,13 @@ local function alSimular(dt: number)
 	local m = mulita
 	local o = orientador
 	if m == nil or o == nil or m.Parent == nil then
+		return
+	end
+
+	-- Anclada = el servidor la está moviendo o la tiene congelada (cuenta
+	-- regresiva, teletransporte). No la manejamos; solo copiamos su rumbo.
+	if m.Anchored then
+		tomarRumboDe(m)
 		return
 	end
 
@@ -198,3 +215,13 @@ local function alSimular(dt: number)
 end
 
 RunService.PreSimulation:Connect(alSimular)
+
+-- Tecla R: pedir reaparecer en el último checkpoint (por si quedaste atascado
+-- y no quieres esperar a que el servidor lo note). El servidor decide si se puede.
+local function alPedirReaparecer(_nombreAccion: string, estado: Enum.UserInputState, _entrada: InputObject): Enum.ContextActionResult
+	if estado == Enum.UserInputState.Begin then
+		PedirReaparecer:FireServer()
+	end
+	return Enum.ContextActionResult.Sink
+end
+ContextActionService:BindAction("Reaparecer", alPedirReaparecer, false, Enum.KeyCode.R, Enum.KeyCode.ButtonY)

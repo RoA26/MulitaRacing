@@ -3,6 +3,12 @@
   "tree": {
     "$className": "DataModel",
 
+    "Players": {
+      "$properties": {
+        "CharacterAutoLoads": false
+      }
+    },
+
     "ServerScriptService": {
       "Servidor": {
         "$path": "src/server"
@@ -36,6 +42,9 @@
           "$className": "RemoteEvent"
         },
         "ResultadosCarrera": {
+          "$className": "RemoteEvent"
+        },
+        "PedirReaparecer": {
           "$className": "RemoteEvent"
         }
       }

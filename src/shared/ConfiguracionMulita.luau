@@ -200,6 +200,10 @@ local Aparicion = {
 	-- Da tiempo a que la nueva posición llegue a la computadora del jugador antes
 	-- de devolverle el control; si no, su física podría "pisarla" con la vieja.
 	TiempoAncladaAlColocar = 0.5,
+
+	-- Segundos de espera entre dos pedidos de reaparecer con la tecla R.
+	-- Sin esto, alguien podría usar R para teletransportarse una y otra vez.
+	EsperaReaparicionManual = 5,
 }
 
 -- ── Interfaz del galope ─────────────────────────────────────────────────────
@@ -250,6 +254,9 @@ local Camara = {
 	-- velocidad (un truco clásico de los juegos de carreras).
 	CampoVisionNormal = 70,
 	CampoVisionTurbo = 85,
+	-- Si la cámara queda más lejos que esto de su lugar ideal (porque la mulita
+	-- se teletransportó), salta directo en vez de viajar suavemente.
+	DistanciaSalto = 80,
 }
 
 -- table.freeze solo congela la tabla de afuera, no las de adentro.

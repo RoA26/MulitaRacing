@@ -32,6 +32,11 @@ export type Corredor = {
 	terminado: boolean,
 	-- Segundos que tardó en terminar (nil si todavía no terminó).
 	tiempoFinal: number?,
+	-- Dónde reaparece si se cae o se atasca: su lugar de parrilla al principio,
+	-- y después un poco más adelante de su último checkpoint.
+	ultimoPunto: CFrame,
+	-- Segundos seguidos que lleva casi quieto (para detectar si está atascado).
+	tiempoQuieto: number,
 }
 
 -- Estado de la carrera actual. Solo hay una carrera a la vez.
@@ -81,6 +86,17 @@ local function cruzo(checkpoint: CFrame, desde: Vector3, hasta: Vector3): boolea
 	return dentroDelAncho and dentroDelAlto
 end
 
+-- Punto de reaparición junto a un checkpoint: un poco más adelante, corrido
+-- hacia un costado según el lugar de salida. Así dos corredores que caen a la
+-- vez no aparecen uno dentro del otro.
+local function puntoJuntoACheckpoint(checkpoint: CFrame, lugarSalida: number): CFrame
+	local Reaparicion = ConfiguracionPista.Reaparicion
+	local centro = (ConfiguracionPista.Parrilla.Lugares + 1) / 2
+	local lateral = (lugarSalida - centro) * Reaparicion.SeparacionLateral
+	-- En el espacio del checkpoint, -Z es "adelante".
+	return checkpoint * CFrame.new(lateral, Reaparicion.AlturaAparicion, -Reaparicion.AdelantoCheckpoint)
+end
+
 -- ── Ciclo de la carrera ─────────────────────────────────────────────────────
 
 -- Prepara una carrera nueva con estos participantes (en orden de parrilla).
@@ -96,13 +112,31 @@ function SeguimientoCarrera.empezar(datosPista: ConstruirPista.DatosPista, parti
 			posicionAnterior = nil,
 			terminado = false,
 			tiempoFinal = nil,
+			ultimoPunto = datosPista.parrilla[lugar],
+			tiempoQuieto = 0,
 		})
 	end
 end
 
+-- Revisa si un corredor está atascado y, si es así, lo hace reaparecer.
+local function revisarAtascado(corredor: Corredor, mulita: BasePart, dt: number)
+	local velocidad = mulita.AssemblyLinearVelocity
+	local horizontal = Vector3.new(velocidad.X, 0, velocidad.Z).Magnitude
+	if horizontal < ConfiguracionCarrera.UmbralAtascado then
+		corredor.tiempoQuieto += dt
+	else
+		corredor.tiempoQuieto = 0
+	end
+	if corredor.tiempoQuieto > ConfiguracionCarrera.TiempoAtascado then
+		corredor.tiempoQuieto = 0
+		ServicioMulitas.reaparecer(corredor.jugador)
+	end
+end
+
 -- Revisa a todos los corredores. Se llama en cada cuadro durante la carrera.
--- "ahora" es la hora del reloj compartido (GetServerTimeNow).
-function SeguimientoCarrera.actualizar(ahora: number)
+-- "ahora" es la hora del reloj compartido (GetServerTimeNow) y "dt" los
+-- segundos desde la revisión anterior.
+function SeguimientoCarrera.actualizar(ahora: number, dt: number)
 	local d = datos
 	if d == nil then
 		return
@@ -118,8 +152,11 @@ function SeguimientoCarrera.actualizar(ahora: number)
 			-- Sin mulita o anclada (reapareciendo): olvidamos la posición anterior
 			-- para que el salto del teletransporte no cuente como cruce.
 			corredor.posicionAnterior = nil
+			corredor.tiempoQuieto = 0
 			continue
 		end
+
+		revisarAtascado(corredor, mulita, dt)
 
 		local posicion = mulita.Position
 		local anterior = corredor.posicionAnterior
@@ -131,6 +168,7 @@ function SeguimientoCarrera.actualizar(ahora: number)
 		local indice = SeguimientoCarrera.siguienteCheckpoint(corredor)
 		if cruzo(d.checkpoints[indice], anterior, posicion) then
 			corredor.cruces += 1
+			corredor.ultimoPunto = puntoJuntoACheckpoint(d.checkpoints[indice], corredor.lugarSalida)
 			if corredor.cruces >= cantidadCheckpoints() * ConfiguracionCarrera.Vueltas then
 				corredor.terminado = true
 				corredor.tiempoFinal = ahora - inicioCarrera
