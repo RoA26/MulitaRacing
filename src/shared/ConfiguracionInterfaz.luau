@@ -64,6 +64,35 @@ local ConfiguracionInterfaz = {
 		ColorPanel = Color3.fromRGB(20, 20, 20),
 		ColorCuenta = Color3.fromRGB(255, 220, 80),
 	}),
+
+	-- Pantalla final con el podio y la tabla de tiempos.
+	PantallaFinal = table.freeze({
+		-- Fondo oscuro que cubre toda la pantalla, para que se lea bien.
+		TransparenciaFondo = 0.35,
+		ColorFondo = Color3.fromRGB(0, 0, 0),
+		AnchoPanel = 600,
+		AltoPanel = 600,
+		-- Título "Resultados".
+		TamanoTitulo = 48,
+		AltoTitulo = 60,
+		-- Podio: tres columnas (2º, 1º, 3º) con distinta altura.
+		AnchoColumna = 150,
+		SeparacionColumnas = 12,
+		AlturasPodio = table.freeze({ 160, 120, 90 }), -- 1º, 2º, 3º
+		ColoresPodio = table.freeze({
+			Color3.fromRGB(240, 200, 60), -- oro
+			Color3.fromRGB(190, 190, 200), -- plata
+			Color3.fromRGB(200, 130, 70), -- bronce
+		}),
+		AltoNombre = 30,
+		TamanoTextoNombre = 22,
+		TamanoTextoPodio = 26,
+		-- Tabla con todos los tiempos, debajo del podio.
+		SeparacionTabla = 24,
+		AltoFila = 30,
+		TamanoTextoTabla = 22,
+		ColorTexto = Color3.fromRGB(255, 255, 255),
+	}),
 }
 
 return table.freeze(ConfiguracionInterfaz)

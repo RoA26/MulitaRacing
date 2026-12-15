@@ -492,3 +492,27 @@ se muestra "3".
 
 **Relleno con ceros (`%05.2f`)**: en `string.format`, pide 2 decimales y un largo
 mínimo de 5 rellenando con ceros: 3,5 → "03.50".
+
+## Fase 2 — Pantalla final
+
+**Módulo solo de tipos**: `TiposCarrera` exporta el tipo `Resultado` y devuelve una
+tabla vacía. Servidor y cliente lo usan para hablar del mismo formato.
+
+**FireAllClients(...)**: el servidor manda un mensaje a TODOS los clientes a la vez.
+
+**any**: el tipo de "cualquier cosa". Lo que llega por un RemoteEvent es `any`, por
+eso lo revisamos con `typeof` antes de usarlo.
+
+**ScreenGui.Enabled**: muestra o esconde toda una capa de pantalla de una vez.
+
+**ClearAllChildren()**: borra todo lo que hay dentro de un objeto.
+
+**GetAttributeChangedSignal("Nombre")**: un evento que avisa cuando cambia ese
+atributo concreto. Útil para reaccionar a un cambio sin revisar en cada cuadro.
+
+**TextScaled**: achica (o agranda) el texto para que entre justo en su caja.
+
+**"\n" en un texto**: salto de línea.
+
+**DisplayName**: el nombre que el jugador eligió mostrar (puede repetirse; `Name` y
+`UserId` no).

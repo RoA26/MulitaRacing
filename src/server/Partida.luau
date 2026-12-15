@@ -17,8 +17,10 @@ local ConstruirPista = require(script.Parent.ConstruirPista)
 local ControlGalope = require(script.Parent.ControlGalope)
 local SeguimientoCarrera = require(script.Parent.SeguimientoCarrera)
 local ServicioMulitas = require(script.Parent.ServicioMulitas)
+local TiposCarrera = require(ReplicatedStorage.Compartido.TiposCarrera)
 
 local EstadoPartida = ReplicatedStorage:WaitForChild("EstadoPartida")
+local ResultadosCarrera = ReplicatedStorage:WaitForChild("Remotos"):WaitForChild("ResultadosCarrera") :: RemoteEvent
 
 local Partida = {}
 
@@ -187,8 +189,24 @@ end
 
 -- ── 4. Fin ──────────────────────────────────────────────────────────────────
 
+-- Arma la tabla de resultados, en orden de llegada.
+local function armarResultados(): { TiposCarrera.Resultado }
+	local resultados: { TiposCarrera.Resultado } = {}
+	for posicion, corredor in SeguimientoCarrera.ordenados() do
+		table.insert(resultados, {
+			-- DisplayName es el nombre que el jugador eligió mostrar.
+			Nombre = corredor.jugador.DisplayName,
+			Posicion = posicion,
+			Tiempo = corredor.tiempoFinal,
+		})
+	end
+	return resultados
+end
+
 local function terminarCarrera()
 	ponerFase("Fin", ahora() + ConfiguracionCarrera.TiempoPantallaFinal)
+	-- A TODOS los clientes, también a quienes miraban desde el lobby.
+	ResultadosCarrera:FireAllClients(armarResultados())
 	-- Congelamos a todos mientras se ven los resultados.
 	for jugador in participantes do
 		ServicioMulitas.congelar(jugador, true)
