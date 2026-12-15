@@ -361,3 +361,25 @@ no lo usa. Así nadie piensa que nos olvidamos de usarlo.
 **RunService:BindToRenderStep(nombre, prioridad, funcion)**: como RenderStepped, pero
 eligiendo el orden. Con `Enum.RenderPriority.Camera.Value + 1` nuestra cámara corre
 después de la de Roblox y por eso es la que manda.
+
+## Fase 2 — Servidor en módulos
+
+**Un script de entrada + módulos**: Roblox arranca los scripts sueltos en cualquier
+orden. Por eso el servidor tiene un único script (`Principal.server.luau`) que carga
+los módulos con `require` y los arranca en el orden que queremos con `iniciar()`.
+
+**Módulo con funciones**: un módulo puede devolver una tabla de funciones
+(`ServicioMulitas.colocar(...)`). Otros scripts las llaman sin saber cómo están hechas
+por dentro.
+
+**Guardar una función en una variable**: `puntoDeReaparicion` guarda una función que
+otro módulo puede reemplazar con `definirPuntoDeReaparicion`. Así un módulo pregunta
+"¿dónde reaparece este jugador?" sin saber nada de carreras.
+
+**SetNetworkOwner(nil)**: le devuelve al servidor el control de la física de una
+pieza. Lo usamos para frenar a quien va demasiado rápido.
+
+**Anchored**: una pieza anclada no se mueve ni cae, y nadie la puede empujar. Al
+anclarla se pierde el dueño de la física; hay que devolvérselo al desanclarla.
+
+**table.find(lista, valor)**: dice en qué posición de la lista está un valor (o nil).

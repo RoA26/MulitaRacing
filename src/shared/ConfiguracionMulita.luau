@@ -175,6 +175,11 @@ local Aparicion = {
 
 	-- Segundos que tarda en volver a aparecer una mulita que se cayó del mapa.
 	EsperaReaparicion = 2,
+
+	-- Segundos que la mulita queda anclada (quieta) después de teletransportarla.
+	-- Da tiempo a que la nueva posición llegue a la computadora del jugador antes
+	-- de devolverle el control; si no, su física podría "pisarla" con la vieja.
+	TiempoAncladaAlColocar = 0.5,
 }
 
 -- ── Interfaz del galope ─────────────────────────────────────────────────────

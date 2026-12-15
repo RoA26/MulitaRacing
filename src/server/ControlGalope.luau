@@ -13,6 +13,9 @@
 --      al cliente) y elige el turbo.
 --   3. El servidor escribe el turbo como atributos de la mulita; el cliente los
 --      lee para ir más rápido y para dibujar la barra.
+--
+-- Es un módulo (no un script suelto) para que la partida pueda llamar a
+-- reiniciarEstamina antes de cada largada. Lo arranca Principal con iniciar().
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -45,6 +48,8 @@ type EstadoGalope = {
 
 local estados: { [Player]: EstadoGalope? } = {}
 
+local ControlGalope = {}
+
 -- Usamos el reloj compartido del servidor (GetServerTimeNow) y no uno propio,
 -- porque los clientes pueden leer exactamente el mismo reloj. Así, cuando el
 -- servidor dice "el turbo dura hasta las 1234,5", el cliente lo entiende igual.
@@ -70,7 +75,9 @@ local function alIniciarGalope(jugador: Player)
 
 	local t = ahora()
 	-- Cada condición es una regla del juego. Si alguna falla, rechazamos el pedido.
-	local tieneMulita = Mulitas.buscar(jugador) ~= nil
+	local mulita = Mulitas.buscar(jugador)
+	-- Anclada = congelada (por ejemplo, en la cuenta regresiva): no se galopa.
+	local tieneMulita = mulita ~= nil and not mulita.Anchored
 	local anilloCerrado = estado.inicioAnillo == nil
 	local sinTurbo = t >= estado.turboTerminaEn
 	local yaEspero = t >= estado.esperaHasta
@@ -192,12 +199,30 @@ local function alSalirJugador(jugador: Player)
 	estados[jugador] = nil
 end
 
-IniciarGalope.OnServerEvent:Connect(alIniciarGalope)
-ConfirmarGalope.OnServerEvent:Connect(alConfirmarGalope)
-RunService.Heartbeat:Connect(alPasarCuadro)
-Players.PlayerAdded:Connect(alEntrarJugador)
-Players.PlayerRemoving:Connect(alSalirJugador)
-
-for _, jugador in Players:GetPlayers() do
-	alEntrarJugador(jugador)
+-- Llena la estamina y borra galopes a medias. La partida lo usa antes de cada
+-- largada para que todos salgan en igualdad de condiciones.
+function ControlGalope.reiniciarEstamina(jugador: Player)
+	local estado = estados[jugador]
+	if estado == nil then
+		return
+	end
+	estado.estamina = Estamina.Maxima
+	estado.inicioAnillo = nil
+	estado.turboTerminaEn = 0
+	estado.esperaHasta = 0
 end
+
+-- Arranca el control del galope. Se llama una sola vez, desde Principal.
+function ControlGalope.iniciar()
+	IniciarGalope.OnServerEvent:Connect(alIniciarGalope)
+	ConfirmarGalope.OnServerEvent:Connect(alConfirmarGalope)
+	RunService.Heartbeat:Connect(alPasarCuadro)
+	Players.PlayerAdded:Connect(alEntrarJugador)
+	Players.PlayerRemoving:Connect(alSalirJugador)
+
+	for _, jugador in Players:GetPlayers() do
+		alEntrarJugador(jugador)
+	end
+end
+
+return ControlGalope
