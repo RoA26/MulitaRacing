@@ -116,6 +116,12 @@ local Galope = {
 	-- mensajes que viajan por internet, y el lag lo puede mover un poco.
 	VentanaPerfecta = 0.1,
 
+	-- Segundos que deben pasar desde el primer toque para que el segundo cuente.
+	-- Si aprietas antes, el galope se pierde (y la estamina ya se gastó).
+	-- Existe para que un doble toque rapidísimo no dé un turbo débil sin esfuerzo:
+	-- sin esto, convendría apretar dos veces seguidas siempre.
+	TiempoMinimoConfirmacion = 0.4,
+
 	-- Después de que el anillo se cierra, cuántos segundos más tienes para apretar.
 	-- Si apretas en ese rato sale un turbo débil; si no aprietas, el galope se pierde
 	-- (y la estamina ya se gastó). Así dejar pasar el momento tiene un costo.

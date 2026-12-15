@@ -102,6 +102,13 @@ local function alConfirmarGalope(jugador: Player)
 	local t = ahora()
 	estado.inicioAnillo = nil
 
+	-- Demasiado pronto: fue un doble toque, no un intento de acertar el anillo.
+	if t - inicio < Galope.TiempoMinimoConfirmacion then
+		estado.esperaHasta = t + Galope.EsperaEntreGalopes
+		ResultadoGalope:FireClient(jugador, "Perdido")
+		return
+	end
+
 	-- desvio: cuánto se adelantó (negativo) o se atrasó (positivo) respecto del
 	-- momento en que el anillo se cierra.
 	local desvio = (t - inicio) - Galope.DuracionAnillo
@@ -112,7 +119,8 @@ local function alConfirmarGalope(jugador: Player)
 		turbo = Galope.Perfecto
 		resultado = "Perfecto"
 	elseif desvio <= Galope.TiempoMaximoAtraso then
-		-- Adelantado (cualquier cantidad) o un poco atrasado: turbo débil.
+		-- Algo adelantado (pero después del tiempo mínimo) o un poco atrasado:
+		-- turbo débil.
 		turbo = Galope.Debil
 		resultado = "Debil"
 	else
