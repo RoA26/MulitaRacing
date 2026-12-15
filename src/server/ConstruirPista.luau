@@ -19,8 +19,6 @@ export type DatosPista = {
 	-- Cada checkpoint: posición sobre el camino, mirando en el sentido de carrera.
 	-- El primero es la línea de meta.
 	checkpoints: { CFrame },
-	-- Medio ancho de los checkpoints (para saber si alguien pasó por dentro).
-	medioAnchoCheckpoint: number,
 	-- Lugares de la parrilla de salida y del lobby, ya listos para aparecer.
 	parrilla: { CFrame },
 	lobby: { CFrame },
@@ -241,7 +239,6 @@ function ConstruirPista.construir(): DatosPista
 
 	return {
 		checkpoints = checkpoints,
-		medioAnchoCheckpoint = Pista.Ancho / 2 + Pista.MargenCheckpoint,
 		parrilla = calcularParrilla(checkpoints[1]),
 		lobby = lobby,
 		alturaCaida = Pista.Origen.Y - Pista.AlturaCaida,

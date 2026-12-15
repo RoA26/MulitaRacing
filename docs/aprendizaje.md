@@ -416,3 +416,22 @@ el eje X, por eso hay que girarlo para usarlo como disco.
 de contacto y si los rayos la detectan. Apagando las tres, la pieza solo se ve.
 
 **Transparency**: de 0 (sólida) a 1 (invisible).
+
+## Fase 2 — Checkpoints y vueltas
+
+**Checkpoint**: una "pared invisible" en la pista. El servidor solo revisa el
+siguiente que le toca a cada corredor, así que saltearse uno (cortar camino) hace
+que los demás no cuenten.
+
+**PointToObjectSpace**: convierte una posición del mundo al "punto de vista" de un
+CFrame. Para un checkpoint, eso dice si la mulita está delante o detrás de él, y qué
+tan al costado.
+
+**Cruce de un plano**: si en una revisión la mulita estaba detrás (Z positivo) y en la
+siguiente delante (Z negativo), cruzó. Se calcula el punto exacto del cruce para
+comprobar que pasó por dentro del marco.
+
+**table.remove(lista, posicion)**: saca un elemento de una lista y corre los demás.
+
+**math.floor(a / b)**: división redondeada hacia abajo, por ejemplo vueltas
+completas = `math.floor(cruces / 8)`.
