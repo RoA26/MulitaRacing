@@ -17,6 +17,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local Workspace = game:GetService("Workspace")
 
+local ConfiguracionInterfaz = require(ReplicatedStorage.Compartido.ConfiguracionInterfaz)
 local ConfiguracionMulita = require(ReplicatedStorage.Compartido.ConfiguracionMulita)
 local MiMulita = require(script.Parent.MiMulita)
 
@@ -53,15 +54,19 @@ local pantalla = Instance.new("ScreenGui")
 pantalla.Name = "InterfazGalope"
 -- Sin esto, la pantalla se borraría cada vez que reaparece el personaje.
 pantalla.ResetOnSpawn = false
+-- Encima del velocímetro, para que la barra se vea sobre su fondo.
+pantalla.DisplayOrder = ConfiguracionInterfaz.Capas.Galope
 
 -- Barra de estamina: un fondo oscuro y un relleno que se achica al gastar.
+-- Va dentro del velocímetro (ver Velocimetro), un poco abajo de su centro.
+local Velocimetro = ConfiguracionInterfaz.Velocimetro
 local fondoBarra = Instance.new("Frame")
 fondoBarra.Name = "FondoBarra"
--- AnchorPoint (0,5; 1) = el punto de agarre es el centro de abajo de la barra.
-fondoBarra.AnchorPoint = Vector2.new(0.5, 1)
--- UDim2.new(escalaX, píxelesX, escalaY, píxelesY): mitad de la pantalla en X y
--- abajo del todo en Y, menos el margen.
-fondoBarra.Position = UDim2.new(0.5, 0, 1, -Interfaz.MargenInferior)
+-- AnchorPoint (0,5; 0,5) = el punto de agarre es el centro de la barra.
+fondoBarra.AnchorPoint = Vector2.new(0.5, 0.5)
+-- UDim2.new(escalaX, píxelesX, escalaY, píxelesY): mitad de la pantalla en X;
+-- en Y, abajo del todo menos la altura del centro del velocímetro.
+fondoBarra.Position = UDim2.new(0.5, 0, 1, -Velocimetro.CentroDesdeAbajo + Velocimetro.DesplazamientoBarra)
 fondoBarra.Size = UDim2.fromOffset(Interfaz.AnchoBarra, Interfaz.AltoBarra)
 fondoBarra.BackgroundColor3 = Interfaz.ColorFondoBarra
 fondoBarra.BorderSizePixel = 0

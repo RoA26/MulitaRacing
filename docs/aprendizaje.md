@@ -471,3 +471,24 @@ desordenar la original.
 
 **Tabla con objetos como llave**: `distancia[corredor]` guarda un número por corredor.
 Las llaves de una tabla pueden ser cualquier cosa, no solo textos o números.
+
+## Fase 2 — Pantalla de carrera y velocímetro
+
+**DisplayOrder**: el orden de las capas de pantalla (ScreenGui). La de número más
+alto se dibuja encima. Así la barra de estamina queda sobre el fondo del velocímetro.
+
+**UIListLayout**: acomoda solos a los hijos de un marco, uno debajo del otro, en el
+orden de su `LayoutOrder`.
+
+**UIPadding**: margen interno de un marco, para que el texto no toque el borde.
+
+**TextXAlignment**: alinear un texto a la izquierda, al centro o a la derecha.
+
+**Rotation (en pantalla)**: gira un marco, en grados. Lo usamos para que cada rayita
+del velocímetro apunte al centro.
+
+**math.ceil**: redondea hacia arriba. En una cuenta regresiva, si faltan 2,3 segundos
+se muestra "3".
+
+**Relleno con ceros (`%05.2f`)**: en `string.format`, pide 2 decimales y un largo
+mínimo de 5 rellenando con ceros: 3,5 → "03.50".

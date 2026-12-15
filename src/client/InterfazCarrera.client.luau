@@ -1,0 +1,164 @@
+--!strict
+-- InterfazCarrera
+-- Lo que el jugador ve de la carrera:
+--   - arriba a la izquierda: posición, vuelta y tiempo,
+--   - en el centro: la cuenta regresiva grande (3, 2, 1, ¡YA!),
+--   - arriba al centro: avisos ("La carrera empieza en 10", "Esperando jugadores…").
+-- No decide nada: solo lee lo que publica el servidor (atributos de
+-- EstadoPartida y del jugador) y lo dibuja en cada cuadro.
+
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
+local Workspace = game:GetService("Workspace")
+
+local ConfiguracionCarrera = require(ReplicatedStorage.Compartido.ConfiguracionCarrera)
+local ConfiguracionInterfaz = require(ReplicatedStorage.Compartido.ConfiguracionInterfaz)
+local Formato = require(ReplicatedStorage.Compartido.Formato)
+
+local Estilo = ConfiguracionInterfaz.Carrera
+local jugador = Players.LocalPlayer
+local EstadoPartida = ReplicatedStorage:WaitForChild("EstadoPartida")
+
+-- ── Construir la pantalla ───────────────────────────────────────────────────
+
+local pantalla = Instance.new("ScreenGui")
+pantalla.Name = "InterfazCarrera"
+pantalla.ResetOnSpawn = false
+pantalla.DisplayOrder = ConfiguracionInterfaz.Capas.Carrera
+
+-- Crea un texto con el estilo común (letra gruesa, contorno negro, sin fondo).
+local function crearTexto(nombre: string, tamanoLetra: number, padre: Instance): TextLabel
+	local texto = Instance.new("TextLabel")
+	texto.Name = nombre
+	texto.BackgroundTransparency = 1
+	texto.Font = Enum.Font.GothamBold
+	texto.TextSize = tamanoLetra
+	texto.TextColor3 = Estilo.ColorTexto
+	texto.TextStrokeTransparency = 0
+	texto.Text = ""
+	texto.Parent = padre
+	return texto
+end
+
+-- Panel de arriba a la izquierda.
+local panel = Instance.new("Frame")
+panel.Name = "Panel"
+panel.Position = UDim2.fromOffset(Estilo.MargenPanel, Estilo.MargenPanel)
+panel.Size = UDim2.fromOffset(Estilo.AnchoPanel, Estilo.AltoLinea * 3)
+panel.BackgroundColor3 = Estilo.ColorPanel
+panel.BackgroundTransparency = Estilo.TransparenciaPanel
+panel.BorderSizePixel = 0
+panel.Visible = false
+panel.Parent = pantalla
+
+-- UIListLayout acomoda solos a los hijos uno debajo del otro, así no hay que
+-- calcular la posición de cada línea.
+local lista = Instance.new("UIListLayout")
+lista.SortOrder = Enum.SortOrder.LayoutOrder
+lista.Parent = panel
+
+local function crearLineaPanel(nombre: string, orden: number): TextLabel
+	local linea = crearTexto(nombre, Estilo.TamanoTextoPanel, panel)
+	linea.Size = UDim2.new(1, 0, 0, Estilo.AltoLinea)
+	linea.TextXAlignment = Enum.TextXAlignment.Left
+	linea.LayoutOrder = orden
+	-- UIPadding deja un margen interno para que el texto no toque el borde.
+	local margen = Instance.new("UIPadding")
+	margen.PaddingLeft = UDim.new(0, Estilo.MargenPanel / 2)
+	margen.Parent = linea
+	return linea
+end
+
+local textoPosicion = crearLineaPanel("Posicion", 1)
+local textoVuelta = crearLineaPanel("Vuelta", 2)
+local textoTiempo = crearLineaPanel("Tiempo", 3)
+
+-- Cuenta regresiva grande, en el centro.
+local textoCuenta = crearTexto("Cuenta", Estilo.TamanoTextoCuenta, pantalla)
+textoCuenta.AnchorPoint = Vector2.new(0.5, 0.5)
+textoCuenta.Position = UDim2.fromScale(0.5, Estilo.AlturaCuenta)
+textoCuenta.Size = UDim2.fromOffset(Estilo.AnchoCuenta, Estilo.TamanoTextoCuenta)
+textoCuenta.TextColor3 = Estilo.ColorCuenta
+
+-- Aviso arriba al centro.
+local textoAviso = crearTexto("Aviso", Estilo.TamanoTextoAviso, pantalla)
+textoAviso.AnchorPoint = Vector2.new(0.5, 0)
+textoAviso.Position = UDim2.new(0.5, 0, 0, Estilo.MargenAviso)
+textoAviso.Size = UDim2.fromOffset(Estilo.AnchoAviso, Estilo.AltoAviso)
+
+pantalla.Parent = jugador:WaitForChild("PlayerGui")
+
+-- ── Leer atributos con seguridad ────────────────────────────────────────────
+-- Un atributo puede no existir todavía (nil). Estas funciones devuelven un valor
+-- por defecto en ese caso, para no repetir la comprobación en cada línea.
+
+local function numero(objeto: Instance, nombre: string): number
+	local valor = objeto:GetAttribute(nombre)
+	return if typeof(valor) == "number" then valor else 0
+end
+
+local function texto(objeto: Instance, nombre: string): string
+	local valor = objeto:GetAttribute(nombre)
+	return if typeof(valor) == "string" then valor else ""
+end
+
+-- ── Dibujar cada cuadro ─────────────────────────────────────────────────────
+
+local function actualizar()
+	local ahora = Workspace:GetServerTimeNow()
+	local fase = texto(EstadoPartida, "Fase")
+	local finFase = numero(EstadoPartida, "FinFase")
+	local inicioCarrera = numero(EstadoPartida, "InicioCarrera")
+	-- Segundos que faltan para el fin de la fase, redondeados hacia arriba
+	-- (si faltan 2,3 segundos se muestra "3", como cualquier cuenta regresiva).
+	local restante = math.max(math.ceil(finFase - ahora), 0)
+
+	local corriendo = jugador:GetAttribute("Corriendo") == true
+	local tiempoFinal = jugador:GetAttribute("TiempoFinal")
+	local terminado = typeof(tiempoFinal) == "number"
+
+	-- Panel: solo para quien corre, durante la cuenta y la carrera.
+	panel.Visible = corriendo and (fase == "CuentaRegresiva" or fase == "Carrera")
+	if panel.Visible then
+		local posicion = numero(jugador, "Posicion")
+		local cantidad = numero(EstadoPartida, "CantidadCorredores")
+		textoPosicion.Text = "Posición " .. Formato.ordinal(posicion) .. " / " .. tostring(cantidad)
+		textoVuelta.Text = "Vuelta " .. tostring(numero(jugador, "Vuelta")) .. " / " .. tostring(ConfiguracionCarrera.Vueltas)
+
+		local segundos = 0
+		if typeof(tiempoFinal) == "number" then
+			segundos = tiempoFinal -- terminó: el reloj se queda quieto
+		elseif fase == "Carrera" then
+			segundos = ahora - inicioCarrera
+		end
+		textoTiempo.Text = "Tiempo " .. Formato.tiempo(segundos)
+	end
+
+	-- Cuenta regresiva grande.
+	if fase == "CuentaRegresiva" and corriendo then
+		textoCuenta.Text = tostring(math.max(restante, 1))
+	elseif fase == "Carrera" and corriendo and ahora - inicioCarrera < ConfiguracionCarrera.TiempoMensajeYa then
+		textoCuenta.Text = "¡YA!"
+	else
+		textoCuenta.Text = ""
+	end
+
+	-- Aviso de arriba.
+	if fase == "Lobby" then
+		textoAviso.Text = if finFase > 0
+			then "La carrera empieza en " .. tostring(restante)
+			else "Esperando jugadores…"
+	elseif fase == "Carrera" and not corriendo then
+		textoAviso.Text = "Carrera en curso: espera la próxima en el lobby"
+	elseif fase == "Carrera" and terminado then
+		textoAviso.Text = "¡Terminaste " .. Formato.ordinal(numero(jugador, "Posicion")) .. "!"
+	elseif fase == "Carrera" and finFase > 0 then
+		-- Ya llegó alguien: corre el tiempo límite para los demás.
+		textoAviso.Text = "La carrera termina en " .. tostring(restante)
+	else
+		textoAviso.Text = ""
+	end
+end
+
+RunService.RenderStepped:Connect(actualizar)
