@@ -102,10 +102,12 @@ local function prepararLargada(): { Player }
 	end
 
 	participantes = {}
+	EstadoPartida:SetAttribute("CantidadCorredores", #lista)
 	for lugar, jugador in lista do
 		participantes[jugador] = lugar
 		-- Atributos en el jugador: los ven todos los clientes (para la pantalla).
 		jugador:SetAttribute("Corriendo", true)
+		jugador:SetAttribute("Posicion", lugar)
 		jugador:SetAttribute("Vuelta", 1)
 		jugador:SetAttribute("TiempoFinal", nil)
 
@@ -126,8 +128,13 @@ end
 -- ── 3. Carrera ──────────────────────────────────────────────────────────────
 
 -- Copia el progreso de cada corredor a sus atributos, para la pantalla.
+-- Los atributos solo viajan por internet cuando cambian, así que escribirlos en
+-- cada cuadro no gasta red de más.
 local function publicarProgreso()
-	for _, corredor in SeguimientoCarrera.lista() do
+	local orden = SeguimientoCarrera.ordenados()
+	EstadoPartida:SetAttribute("CantidadCorredores", #orden)
+	for posicion, corredor in orden do
+		corredor.jugador:SetAttribute("Posicion", posicion)
 		corredor.jugador:SetAttribute("Vuelta", SeguimientoCarrera.vueltaActual(corredor))
 		corredor.jugador:SetAttribute("TiempoFinal", corredor.tiempoFinal)
 	end
@@ -195,6 +202,7 @@ local function terminarCarrera()
 	participantes = {}
 	for jugador in anteriores do
 		jugador:SetAttribute("Corriendo", nil)
+		jugador:SetAttribute("Posicion", nil)
 		jugador:SetAttribute("Vuelta", nil)
 		jugador:SetAttribute("TiempoFinal", nil)
 		ServicioMulitas.congelar(jugador, false)

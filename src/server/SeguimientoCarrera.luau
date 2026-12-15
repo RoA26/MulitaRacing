@@ -139,6 +139,49 @@ function SeguimientoCarrera.actualizar(ahora: number)
 	end
 end
 
+-- Devuelve los corredores ordenados del 1º al último.
+-- Reglas, en orden de importancia:
+--   1. Los que terminaron van primero, ordenados por su tiempo.
+--   2. Después, quien cruzó más checkpoints (eso ya incluye las vueltas).
+--   3. Si cruzaron los mismos, quien está más cerca del siguiente checkpoint.
+function SeguimientoCarrera.ordenados(): { Corredor }
+	local d = datos
+	if d == nil then
+		return {}
+	end
+
+	-- Calculamos cada distancia UNA vez, antes de ordenar. table.sort compara
+	-- muchas veces cada par, y calcularla en cada comparación sería un desperdicio.
+	local distancia: { [Corredor]: number } = {}
+	for _, corredor in corredores do
+		local mulita = ServicioMulitas.obtener(corredor.jugador)
+		if mulita == nil then
+			-- Sin mulita (reapareciendo): queda último entre los de su mismo avance.
+			distancia[corredor] = math.huge
+		else
+			local destino = d.checkpoints[SeguimientoCarrera.siguienteCheckpoint(corredor)].Position
+			distancia[corredor] = (destino - mulita.Position).Magnitude
+		end
+	end
+
+	-- table.clone copia la lista, para no desordenar la original.
+	local orden = table.clone(corredores)
+	-- table.sort ordena usando una función que responde "¿a va antes que b?".
+	table.sort(orden, function(a: Corredor, b: Corredor): boolean
+		if a.terminado ~= b.terminado then
+			return a.terminado
+		end
+		if a.terminado then
+			return (a.tiempoFinal or 0) < (b.tiempoFinal or 0)
+		end
+		if a.cruces ~= b.cruces then
+			return a.cruces > b.cruces
+		end
+		return distancia[a] < distancia[b]
+	end)
+	return orden
+end
+
 -- Saca a un corredor (por ejemplo, si se fue del juego).
 function SeguimientoCarrera.quitar(jugador: Player)
 	for indice, corredor in corredores do

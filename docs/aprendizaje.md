@@ -456,3 +456,18 @@ clientes. Sirve para mostrar el progreso de cada uno sin crear RemoteEvents.
 
 **for clave in tabla do**: recorre las llaves de una tabla (aquí, los jugadores
 participantes) sin necesitar el valor.
+
+## Fase 2 — Posiciones en vivo
+
+**table.sort(lista, funcion)**: ordena una lista. La función recibe dos elementos y
+responde `true` si el primero va antes. Ahí ponemos las reglas: primero quien terminó,
+después quien cruzó más checkpoints, después quien está más cerca del siguiente.
+
+**table.clone(lista)**: hace una copia de la lista. Ordenamos la copia para no
+desordenar la original.
+
+**math.huge**: un número "infinito", más grande que cualquier otro. Útil como
+"distancia desconocida, ponlo al final".
+
+**Tabla con objetos como llave**: `distancia[corredor]` guarda un número por corredor.
+Las llaves de una tabla pueden ser cualquier cosa, no solo textos o números.
