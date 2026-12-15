@@ -1,7 +1,8 @@
 # Mulita Racing — reglas para Claude
 
-Juego de carreras arcade en Roblox: mulitas (armadillos) que corren y se enrollan en bola
-para rodar más rápido. Luau + Rojo. MVP en 12 semanas: 3 pistas, 4 mulitas, carreras de
+Juego de carreras arcade en Roblox: mulitas (mulas, como caballos) que corren y usan el
+"galope", un turbo corto que gasta estamina y premia apretar en el momento justo.
+Luau + Rojo. MVP en 12 semanas: 3 pistas, 4 mulitas, carreras de
 hasta 8 jugadores con IA que llena lugares vacíos. Monetización solo cosmética.
 
 El usuario está empezando a programar: Claude escribe el código, el usuario lo lee,
@@ -21,12 +22,11 @@ lo cuestiona y sugiere cambios.
   luego aplícalo si sigue queriéndolo.
 
 ## Quién escribe los archivos de código
-- Claude NO crea ni edita archivos de código del juego (`.luau` en `src/`).
-- Claude muestra el código en el chat, bloque por bloque y explicado, y Aatenea lo
-  transcribe en el archivo `.luau`.
-- Cuando Aatenea diga "listo", Claude lee el archivo, lo revisa y señala los errores
-  (qué está mal, por qué y cómo corregirlo), pero no lo corrige él mismo.
-- Claude sí puede editar documentación y configuración del proyecto (`docs/`,
+- Claude escribe directamente los archivos de código del juego (`.luau` en `src/`),
+  un script a la vez, y espera el OK de Aatenea antes de pasar al siguiente.
+- Después de escribir cada archivo, Claude explica en el chat cómo quedó, bloque por
+  bloque, para que Aatenea lo lea, lo cuestione y proponga cambios.
+- Claude también edita documentación y configuración del proyecto (`docs/`,
   `CLAUDE.md`, `default.project.json`, `.gitignore`, etc.).
 
 ## Cómo escribir código
