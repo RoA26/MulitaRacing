@@ -21,6 +21,9 @@
       "Compartido": {
         "$path": "src/shared"
       },
+      "EstadoPartida": {
+        "$className": "Folder"
+      },
       "Remotos": {
         "$className": "Folder",
         "IniciarGalope": {

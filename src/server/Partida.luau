@@ -1,0 +1,235 @@
+--!strict
+-- Partida
+-- El ciclo de juego, que se repite para siempre:
+--   1. Lobby: espera jugadores y hace una cuenta regresiva.
+--   2. Cuenta regresiva: las mulitas, congeladas en la parrilla, esperan el 3-2-1.
+--   3. Carrera: hasta que todos terminen (o se acabe el tiempo).
+--   4. Fin: resultados en pantalla, y de vuelta al lobby.
+-- Todo lo decide el servidor. Los clientes solo leen la fase en
+-- ReplicatedStorage.EstadoPartida (atributos "Fase" y "FinFase") y dibujan.
+
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Workspace = game:GetService("Workspace")
+
+local ConfiguracionCarrera = require(ReplicatedStorage.Compartido.ConfiguracionCarrera)
+local ConstruirPista = require(script.Parent.ConstruirPista)
+local ControlGalope = require(script.Parent.ControlGalope)
+local SeguimientoCarrera = require(script.Parent.SeguimientoCarrera)
+local ServicioMulitas = require(script.Parent.ServicioMulitas)
+
+local EstadoPartida = ReplicatedStorage:WaitForChild("EstadoPartida")
+
+local Partida = {}
+
+-- Se llena en iniciar(). Lo guardamos aparte con su tipo para no tener que
+-- comprobar "nil" en cada función.
+local datos: ConstruirPista.DatosPista
+
+-- Jugadores de la carrera actual y su lugar en la parrilla.
+-- Vacía mientras se está en el lobby.
+local participantes: { [Player]: number? } = {}
+
+local function ahora(): number
+	return Workspace:GetServerTimeNow()
+end
+
+-- Publica la fase para los clientes. "finFase" es la hora (del reloj compartido)
+-- en que termina la cuenta de esta fase, o 0 si no hay cuenta.
+local function ponerFase(fase: string, finFase: number)
+	EstadoPartida:SetAttribute("Fase", fase)
+	EstadoPartida:SetAttribute("FinFase", finFase)
+end
+
+-- ── Dónde aparece cada uno ──────────────────────────────────────────────────
+
+local function lugarEnLobby(jugador: Player): CFrame
+	local indice = table.find(Players:GetPlayers(), jugador) or 1
+	return datos.lobby[((indice - 1) % #datos.lobby) + 1]
+end
+
+-- Le dice a ServicioMulitas dónde reaparece cada jugador según la fase:
+-- los participantes en la pista, el resto en el lobby.
+local function puntoDeReaparicion(jugador: Player): CFrame
+	local lugar = participantes[jugador]
+	if lugar ~= nil then
+		return datos.parrilla[lugar]
+	end
+	return lugarEnLobby(jugador)
+end
+
+-- ── 1. Lobby ────────────────────────────────────────────────────────────────
+
+-- Espera hasta que haya suficientes jugadores y termine la cuenta del lobby.
+local function esperarEnLobby()
+	local finCuenta: number? = nil
+	while true do
+		local t = ahora()
+		local cantidad = #Players:GetPlayers()
+
+		if cantidad < ConfiguracionCarrera.MinimoJugadores then
+			-- No alcanza: se cancela la cuenta y seguimos esperando.
+			finCuenta = nil
+		else
+			-- Hay suficientes: si la cuenta no había empezado, empieza ahora.
+			local fin = finCuenta or (t + ConfiguracionCarrera.TiempoLobby)
+			-- Si se llenó, se acorta.
+			if cantidad >= ConfiguracionCarrera.MaximoJugadores then
+				fin = math.min(fin, t + ConfiguracionCarrera.TiempoLobbyLleno)
+			end
+			finCuenta = fin
+			if t >= fin then
+				return
+			end
+		end
+
+		ponerFase("Lobby", finCuenta or 0)
+		task.wait(ConfiguracionCarrera.IntervaloRevisionLobby)
+	end
+end
+
+-- ── 2. Largada ──────────────────────────────────────────────────────────────
+
+-- Elige a los participantes, los lleva a la parrilla congelados y llena su
+-- estamina. Devuelve la lista en orden de parrilla.
+local function prepararLargada(): { Player }
+	local cupo = math.min(ConfiguracionCarrera.MaximoJugadores, #datos.parrilla)
+	local lista: { Player } = {}
+	for _, jugador in Players:GetPlayers() do
+		if #lista < cupo then
+			table.insert(lista, jugador)
+		end
+	end
+
+	participantes = {}
+	for lugar, jugador in lista do
+		participantes[jugador] = lugar
+		-- Atributos en el jugador: los ven todos los clientes (para la pantalla).
+		jugador:SetAttribute("Corriendo", true)
+		jugador:SetAttribute("Vuelta", 1)
+		jugador:SetAttribute("TiempoFinal", nil)
+
+		-- Primero congelar y después colocar: así, al terminar de colocarla,
+		-- la mulita se queda quieta hasta el "¡YA!".
+		ServicioMulitas.congelar(jugador, true)
+		ServicioMulitas.colocar(jugador, datos.parrilla[lugar])
+		ControlGalope.reiniciarEstamina(jugador)
+	end
+	return lista
+end
+
+local function hacerCuentaRegresiva()
+	ponerFase("CuentaRegresiva", ahora() + ConfiguracionCarrera.CuentaRegresiva)
+	task.wait(ConfiguracionCarrera.CuentaRegresiva)
+end
+
+-- ── 3. Carrera ──────────────────────────────────────────────────────────────
+
+-- Copia el progreso de cada corredor a sus atributos, para la pantalla.
+local function publicarProgreso()
+	for _, corredor in SeguimientoCarrera.lista() do
+		corredor.jugador:SetAttribute("Vuelta", SeguimientoCarrera.vueltaActual(corredor))
+		corredor.jugador:SetAttribute("TiempoFinal", corredor.tiempoFinal)
+	end
+end
+
+local function correr(lista: { Player })
+	local inicio = ahora()
+	EstadoPartida:SetAttribute("InicioCarrera", inicio)
+	SeguimientoCarrera.empezar(datos, lista, inicio)
+	ponerFase("Carrera", 0)
+
+	-- ¡YA!
+	for jugador in participantes do
+		ServicioMulitas.congelar(jugador, false)
+	end
+
+	local finPorGanador: number? = nil
+	while true do
+		task.wait()
+		local t = ahora()
+		SeguimientoCarrera.actualizar(t)
+		publicarProgreso()
+
+		local corredores = SeguimientoCarrera.lista()
+		local todosTerminaron = true
+		local algunoTermino = false
+		for _, corredor in corredores do
+			if corredor.terminado then
+				algunoTermino = true
+			else
+				todosTerminaron = false
+			end
+		end
+
+		-- Cuando llega el primero, empieza el tiempo límite para los demás.
+		-- Lo publicamos como FinFase para que la pantalla lo muestre.
+		if algunoTermino and finPorGanador == nil then
+			finPorGanador = t + ConfiguracionCarrera.TiempoLimiteTrasGanador
+			ponerFase("Carrera", t + ConfiguracionCarrera.TiempoLimiteTrasGanador)
+		end
+
+		local seAcaboElLimite = finPorGanador ~= nil and t >= finPorGanador
+		local seAcaboElMaximo = t - inicio >= ConfiguracionCarrera.TiempoMaximoCarrera
+		-- "#corredores == 0": se fueron todos del juego.
+		if #corredores == 0 or todosTerminaron or seAcaboElLimite or seAcaboElMaximo then
+			return
+		end
+	end
+end
+
+-- ── 4. Fin ──────────────────────────────────────────────────────────────────
+
+local function terminarCarrera()
+	ponerFase("Fin", ahora() + ConfiguracionCarrera.TiempoPantallaFinal)
+	-- Congelamos a todos mientras se ven los resultados.
+	for jugador in participantes do
+		ServicioMulitas.congelar(jugador, true)
+	end
+	task.wait(ConfiguracionCarrera.TiempoPantallaFinal)
+
+	SeguimientoCarrera.terminar()
+	-- Vaciamos la lista ANTES de reaparecer: así puntoDeReaparicion los manda
+	-- al lobby y no a la parrilla.
+	local anteriores = participantes
+	participantes = {}
+	for jugador in anteriores do
+		jugador:SetAttribute("Corriendo", nil)
+		jugador:SetAttribute("Vuelta", nil)
+		jugador:SetAttribute("TiempoFinal", nil)
+		ServicioMulitas.congelar(jugador, false)
+		ServicioMulitas.reaparecer(jugador)
+	end
+end
+
+-- ── Arranque ────────────────────────────────────────────────────────────────
+
+local function alSalirJugador(jugador: Player)
+	participantes[jugador] = nil
+	SeguimientoCarrera.quitar(jugador)
+end
+
+-- Arranca el ciclo. Se llama una sola vez, desde Principal, ANTES de crear las
+-- mulitas (para que ya sepan dónde aparecer).
+function Partida.iniciar(datosPista: ConstruirPista.DatosPista)
+	datos = datosPista
+	ServicioMulitas.definirPuntoDeReaparicion(puntoDeReaparicion)
+	Players.PlayerRemoving:Connect(alSalirJugador)
+
+	-- task.spawn corre el ciclo "en paralelo": si no, este while true nunca
+	-- terminaría y Principal se quedaría trabado aquí.
+	task.spawn(function()
+		while true do
+			ponerFase("Lobby", 0)
+			esperarEnLobby()
+			local lista = prepararLargada()
+			if #lista > 0 then
+				hacerCuentaRegresiva()
+				correr(lista)
+				terminarCarrera()
+			end
+		end
+	end)
+end
+
+return Partida

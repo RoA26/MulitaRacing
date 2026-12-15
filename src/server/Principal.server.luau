@@ -6,24 +6,19 @@
 -- orden y no hay forma de decir "primero la pista, después las mulitas".
 -- Aquí el orden se lee de arriba hacia abajo.
 
-local Players = game:GetService("Players")
-
 local Servidor = script.Parent
 
 local ConstruirPista = require(Servidor.ConstruirPista)
 local ServicioMulitas = require(Servidor.ServicioMulitas)
 local ControlGalope = require(Servidor.ControlGalope)
 local ValidarVelocidad = require(Servidor.ValidarVelocidad)
+local Partida = require(Servidor.Partida)
 
--- 1. La pista primero: las mulitas necesitan saber dónde aparecer.
+-- 1. La pista primero: todo lo demás necesita saber dónde están las cosas.
 local datosPista = ConstruirPista.construir()
 
--- 2. Por ahora, todos aparecen en el lobby, cada uno en su lugar.
-ServicioMulitas.definirPuntoDeReaparicion(function(jugador: Player): CFrame
-	local indice = table.find(Players:GetPlayers(), jugador) or 1
-	-- "%" (resto de la división) da la vuelta si hay más jugadores que lugares.
-	return datosPista.lobby[((indice - 1) % #datosPista.lobby) + 1]
-end)
+-- 2. La partida, antes que las mulitas: ella decide dónde aparece cada una.
+Partida.iniciar(datosPista)
 
 -- 3. El resto de los sistemas.
 ServicioMulitas.iniciar()

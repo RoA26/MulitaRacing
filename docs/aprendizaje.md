@@ -435,3 +435,24 @@ comprobar que pasó por dentro del marco.
 
 **math.floor(a / b)**: división redondeada hacia abajo, por ejemplo vueltas
 completas = `math.floor(cruces / 8)`.
+
+## Fase 2 — Ciclo de la partida
+
+**Máquina de estados (fases)**: el juego pasa por fases fijas (Lobby → Cuenta
+regresiva → Carrera → Fin → Lobby…). En cada momento está en una sola, y cada una
+sabe cuándo pasar a la siguiente. Es la forma más clara de ordenar un juego por rondas.
+
+**task.wait(segundos)**: pausa ESTE código unos segundos sin trabar el resto del juego.
+`task.wait()` sin número espera un solo cuadro y devuelve cuánto tiempo pasó.
+
+**task.spawn(funcion)**: arranca una función "en paralelo". La usamos para el ciclo
+`while true` de la partida; si no, el script se quedaría atrapado en ese bucle y no
+seguiría con lo demás.
+
+**Atributos en el jugador**: `jugador:SetAttribute("Vuelta", 2)` lo ven todos los
+clientes. Sirve para mostrar el progreso de cada uno sin crear RemoteEvents.
+
+**Poner un atributo en nil**: `SetAttribute("Vuelta", nil)` lo borra.
+
+**for clave in tabla do**: recorre las llaves de una tabla (aquí, los jugadores
+participantes) sin necesitar el valor.
