@@ -389,3 +389,30 @@ enterarse de cosas raras mientras se prueba.
 
 **string.format**: arma un texto con huecos. `%s` es un texto y `%.0f` un número sin
 decimales: `string.format("%s va a %.0f", "Ana", 51.7)` → `"Ana va a 52"`.
+
+## Fase 2 — Pista por código
+
+**for i = 1, n do ... end**: repite un bloque contando de 1 a n. `#lista` es la
+cantidad de elementos de una lista.
+
+**Resto de la división (`%`)**: `7 % 3` es 1. Sirve para "dar la vuelta": en un
+circuito, después del último punto viene el primero.
+
+**export type**: un tipo que otros scripts pueden usar, por ejemplo
+`ConstruirPista.DatosPista`.
+
+**table.insert(lista, valor)**: agrega un valor al final de una lista.
+
+**CFrame.Angles(x, y, z)**: una rotación, en radianes, alrededor de cada eje.
+`math.pi / 2` es un cuarto de vuelta (90°).
+
+**Multiplicar CFrames (`a * CFrame.new(0, 2, 0)`)**: mueve o gira *desde el punto de
+vista de `a`*. Por ejemplo "2 studs hacia arriba de la mulita", aunque esté inclinada.
+
+**Shape = Cylinder**: convierte un bloque en cilindro. Roblox lo pone acostado sobre
+el eje X, por eso hay que girarlo para usarlo como disco.
+
+**CanCollide / CanTouch / CanQuery**: si una pieza se puede chocar, si dispara eventos
+de contacto y si los rayos la detectan. Apagando las tres, la pieza solo se ve.
+
+**Transparency**: de 0 (sólida) a 1 (invisible).

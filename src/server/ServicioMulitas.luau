@@ -28,14 +28,12 @@ local congelados: { [Player]: boolean? } = {}
 
 local carpeta: Folder? = nil
 
--- Función que dice dónde debe reaparecer cada jugador. Al principio, un punto
--- fijo; la partida la reemplaza (en el lobby, en la parrilla, en el último
--- checkpoint…). Así este módulo no necesita saber nada de carreras.
-local function puntoPorDefecto(jugador: Player): CFrame
-	-- table.find da la posición del jugador en la lista (1, 2, 3…). La usamos
-	-- para ponerlos en fila y que no aparezcan uno dentro del otro.
-	local indice = table.find(Players:GetPlayers(), jugador) or 1
-	return CFrame.new(Aparicion.Posicion + Vector3.new((indice - 1) * Aparicion.Separacion, 0, 0))
+-- Función que dice dónde debe reaparecer cada jugador. La define la partida
+-- (en el lobby, en la parrilla, en el último checkpoint…), así este módulo no
+-- necesita saber nada de carreras. La de aquí es solo un respaldo por si nadie
+-- definió otra.
+local function puntoPorDefecto(_jugador: Player): CFrame
+	return CFrame.new(Aparicion.PosicionDeRespaldo)
 end
 local puntoDeReaparicion: (Player) -> CFrame = puntoPorDefecto
 

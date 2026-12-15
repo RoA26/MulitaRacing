@@ -189,14 +189,9 @@ local Fisica = {
 
 -- ── Aparición ───────────────────────────────────────────────────────────────
 local Aparicion = {
-	-- Dónde aparece la primera mulita. Unos studs sobre el suelo para que caiga
-	-- suave y no aparezca enterrada.
-	Posicion = Vector3.new(0, 5, 0),
-
-	-- Distancia entre mulitas al aparecer, hacia los costados.
-	-- Más que el ancho de una mulita para que dos jugadores no aparezcan uno dentro
-	-- del otro (la física los haría salir disparados).
-	Separacion = 8,
+	-- Dónde aparece una mulita si la partida todavía no dijo dónde.
+	-- Normalmente no se usa: aparecen en el lobby (ver ConfiguracionPista).
+	PosicionDeRespaldo = Vector3.new(0, 110, 0),
 
 	-- Segundos que tarda en volver a aparecer una mulita que se cayó del mapa.
 	EsperaReaparicion = 2,
