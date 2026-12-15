@@ -346,3 +346,18 @@ lugar para actualizar la pantalla y la cámara (solo existe en el cliente).
 
 **Prefijo `_` en parámetros**: `_entrada` indica que la función recibe ese valor pero
 no lo usa. Así nadie piensa que nos olvidamos de usarlo.
+
+## Fase 1 — Cámara (cliente)
+
+**Workspace.CurrentCamera**: la cámara de este jugador.
+
+**CameraType.Scriptable**: le dice a Roblox que la cámara la mueve nuestro script.
+
+**CFrame.lookAt(desde, hacia)**: una posición en `desde` que mira hacia `hacia`.
+
+**FieldOfView**: el campo de visión de la cámara, en grados. Más grande = se ve más
+"abierto" y da sensación de velocidad.
+
+**RunService:BindToRenderStep(nombre, prioridad, funcion)**: como RenderStepped, pero
+eligiendo el orden. Con `Enum.RenderPriority.Camera.Value + 1` nuestra cámara corre
+después de la de Roblox y por eso es la que manda.
