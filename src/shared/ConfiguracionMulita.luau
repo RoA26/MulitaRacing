@@ -286,9 +286,10 @@ local Interfaz = {
 	-- El anillo empieza este número de veces más grande que el círculo.
 	EscalaInicialAnillo = 3,
 	GrosorLinea = 5,
-	-- Altura del círculo en la pantalla: 0 = arriba, 1 = abajo. Algo abajo del
-	-- centro para no tapar la mulita ni la pista.
-	AlturaCirculo = 0.62,
+	-- Separación entre el borde de arriba del velocímetro y el círculo. El
+	-- círculo se mide desde abajo (no como fracción de la pantalla) para que en
+	-- una pantalla baja, como la de un celular, no quede encima del velocímetro.
+	SeparacionCirculo = 24,
 
 	-- Mensaje del resultado ("¡Galope perfecto!").
 	TamanoTexto = 32,

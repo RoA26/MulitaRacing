@@ -86,12 +86,18 @@ relleno.BorderSizePixel = 0
 relleno.Parent = fondoBarra
 redondear(relleno, UDim.new(0.5, 0))
 
+-- El centro del círculo, medido desde abajo: encima del velocímetro.
+local circuloDesdeAbajo = Velocimetro.CentroDesdeAbajo
+	+ Velocimetro.DiametroFondo / 2
+	+ Interfaz.SeparacionCirculo
+	+ Interfaz.TamanoCirculo / 2
+
 -- Crea un aro: un marco transparente con borde redondo (UIStroke).
 local function crearAro(nombre: string, color: Color3): (Frame, UIStroke)
 	local aro = Instance.new("Frame")
 	aro.Name = nombre
 	aro.AnchorPoint = Vector2.new(0.5, 0.5)
-	aro.Position = UDim2.fromScale(0.5, Interfaz.AlturaCirculo)
+	aro.Position = UDim2.new(0.5, 0, 1, -circuloDesdeAbajo)
 	aro.Size = UDim2.fromOffset(Interfaz.TamanoCirculo, Interfaz.TamanoCirculo)
 	aro.BackgroundTransparency = 1
 	aro.Visible = false
@@ -108,11 +114,11 @@ end
 local circulo, bordeCirculo = crearAro("Circulo", Interfaz.ColorCirculo)
 local anillo, _ = crearAro("Anillo", Interfaz.ColorAnillo)
 
--- Mensaje del resultado, debajo del círculo.
+-- Mensaje del resultado, ENCIMA del círculo (debajo está el velocímetro).
 local mensaje = Instance.new("TextLabel")
 mensaje.Name = "Mensaje"
-mensaje.AnchorPoint = Vector2.new(0.5, 0)
-mensaje.Position = UDim2.new(0.5, 0, Interfaz.AlturaCirculo, Interfaz.TamanoCirculo)
+mensaje.AnchorPoint = Vector2.new(0.5, 1)
+mensaje.Position = UDim2.new(0.5, 0, 1, -(circuloDesdeAbajo + Interfaz.TamanoCirculo / 2))
 mensaje.Size = UDim2.fromOffset(Interfaz.AnchoMensaje, Interfaz.AltoMensaje)
 mensaje.BackgroundTransparency = 1
 mensaje.Font = Enum.Font.GothamBold
