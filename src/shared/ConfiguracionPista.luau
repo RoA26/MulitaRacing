@@ -459,6 +459,25 @@ local ConfiguracionPista = {
 	-- Grosor (a lo largo del camino) y alto de la franja blanca de la línea de salida.
 	GrosorLinea = 3,
 	AltoLinea = 0.2,
+	-- La línea va a cuadros, en dos filas, con tantos cuadros a lo ancho.
+	CuadrosLinea = 16,
+
+	-- Arco de salida y meta: dos pilares a los costados (afuera de los muros) y
+	-- un cartel a cuadros arriba, con el nombre de la pista. Es adorno: no choca.
+	-- El cartel va más alto que la barrera invisible, así nada lo toca.
+	Arco = table.freeze({
+		AltoPilar = 22,
+		AnchoPilar = 3,
+		-- Alto de las dos filas de cuadros del cartel, y cuántos cuadros a lo ancho.
+		AltoCuadros = 3,
+		Cuadros = 16,
+		-- Cartel con el nombre, encima de los cuadros.
+		AltoCartel = 5,
+		ColorPilar = Color3.fromRGB(235, 235, 240),
+		ColorCartel = Color3.fromRGB(200, 40, 40),
+		ColorTexto = Color3.fromRGB(255, 255, 255),
+		ColorCuadroOscuro = Color3.fromRGB(25, 25, 30),
+	}),
 
 	-- Parrilla de salida: 8 lugares en dos columnas, detrás de la línea.
 	Parrilla = table.freeze({

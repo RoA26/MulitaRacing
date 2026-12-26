@@ -824,3 +824,11 @@ espesas son. No necesita imágenes ni recursos de la tienda.
 **Tween sobre varias cosas a la vez**: `TweenService:Create` sirve para
 cualquier propiedad que sea número, color o posición, no solo para piezas. Aquí
 cambia de a poco la luz (`Lighting`), el aire (`Atmosphere`) y las nubes.
+
+**SurfaceGui**: una pantalla pegada a una cara (`Face`) de una pieza, donde se
+pueden poner textos e imágenes como en la interfaz normal. Con
+`LightInfluence = 0` el texto no se oscurece con la sombra.
+
+**string.upper y los acentos**: `string.upper` solo pasa a mayúscula las letras
+sin acento del inglés. Con "Cañón" daría "CAñóN", porque la ñ y la ó ocupan más
+de un byte. Por eso el nombre de la pista se muestra tal como está escrito.

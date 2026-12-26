@@ -519,3 +519,7 @@ el manejo, B5 ni el duelo de tiempo.
 3. **Checkpoints escondidos** (`MostrarCheckpoints = false`): las paredes azules
    casi transparentes eran para probar y hacían ver la pista sin terminar
    (se ven en las capturas de antes). Siguen funcionando igual.
+4. **Arco de salida y meta** (ConstruirPista, ConfiguracionPista.Arco): dos
+   pilares afuera de los muros, un cartel a cuadros con el nombre de la pista
+   (se lee de los dos lados) y la línea del piso a cuadros. No choca y queda más
+   alto que la barrera invisible. Captura después en la Pradera.

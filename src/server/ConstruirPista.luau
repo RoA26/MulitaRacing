@@ -108,6 +108,69 @@ local function hacerFantasma(bloque: BasePart)
 	bloque.CanQuery = false
 end
 
+-- Cuadros blancos y oscuros, alternados, en "filas" × "columnas" sobre un
+-- rectángulo de "ancho" × "alto". "ubicacion" es el centro del rectángulo; los
+-- cuadros van en su plano X-Y (con grosor en Z).
+local function cuadriculado(nombre: string, ubicacion: CFrame, ancho: number, alto: number, grosor: number, filas: number, columnas: number, oscuro: Color3, padre: Instance)
+	local lado, altoCuadro = ancho / columnas, alto / filas
+	for fila = 1, filas do
+		for columna = 1, columnas do
+			local x = -ancho / 2 + (columna - 0.5) * lado
+			local y = -alto / 2 + (fila - 0.5) * altoCuadro
+			local color = if (fila + columna) % 2 == 0 then Pista.ColorLinea else oscuro
+			local cuadro = crearBloque(nombre, Vector3.new(lado, altoCuadro, grosor), ubicacion * CFrame.new(x, y, 0), color, padre)
+			hacerFantasma(cuadro)
+			cuadro.CastShadow = false
+		end
+	end
+end
+
+-- La salida: la línea a cuadros sobre el camino y el arco con el nombre de la
+-- pista. "linea" está sobre el camino, mirando en el sentido de carrera.
+local function construirSalida(linea: CFrame, nombrePista: string, padre: Instance)
+	local Arco = Pista.Arco
+	-- La línea, acostada sobre el camino (girada 90° para que los cuadros miren
+	-- arriba). Subida media altura: queda apoyada justo sobre el camino.
+	cuadriculado("LineaSalida", linea * CFrame.new(0, Pista.AltoLinea / 2, 0) * CFrame.Angles(math.rad(90), 0, 0),
+		Pista.Ancho, Pista.GrosorLinea, Pista.AltoLinea, 2, Pista.CuadrosLinea, Arco.ColorCuadroOscuro, padre)
+
+	-- Pilares afuera de los muros, desde debajo del camino.
+	local afuera = Pista.Ancho / 2 + Pista.GrosorMuro + Arco.AnchoPilar / 2
+	local altoTotal = Arco.AltoPilar + Pista.Grosor
+	for _, lado in { -1, 1 } do
+		local pilar = crearBloque("Arco", Vector3.new(Arco.AnchoPilar, altoTotal, Arco.AnchoPilar),
+			linea * CFrame.new(lado * afuera, Arco.AltoPilar - altoTotal / 2, 0), Arco.ColorPilar, padre)
+		hacerFantasma(pilar)
+	end
+
+	-- Cartel: dos filas de cuadros y, encima, el nombre de la pista.
+	local anchoArco = 2 * afuera + Arco.AnchoPilar
+	local altoCuadros = Arco.AltoPilar - Arco.AltoCartel - Arco.AltoCuadros / 2
+	cuadriculado("Arco", linea * CFrame.new(0, altoCuadros, 0), anchoArco, Arco.AltoCuadros, 1, 2, Arco.Cuadros, Arco.ColorCuadroOscuro, padre)
+	local cartel = crearBloque("Arco", Vector3.new(anchoArco, Arco.AltoCartel, 1.2),
+		linea * CFrame.new(0, Arco.AltoPilar - Arco.AltoCartel / 2, 0), Arco.ColorCartel, padre)
+	hacerFantasma(cartel)
+	-- SurfaceGui pone una pantalla sobre una cara de la pieza. Va en las dos
+	-- caras: se lee al llegar a la línea y también desde atrás.
+	for _, cara in { Enum.NormalId.Front, Enum.NormalId.Back } do
+		local pantalla = Instance.new("SurfaceGui")
+		pantalla.Face = cara
+		pantalla.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
+		pantalla.PixelsPerStud = 20
+		pantalla.LightInfluence = 0
+		pantalla.Parent = cartel
+		local texto = Instance.new("TextLabel")
+		texto.Size = UDim2.fromScale(1, 1)
+		texto.BackgroundTransparency = 1
+		texto.Font = Enum.Font.GothamBlack
+		texto.TextScaled = true
+		texto.TextColor3 = Arco.ColorTexto
+		-- Sin string.upper: no sabe pasar a mayúscula la ñ ni las tildes (Cañón).
+		texto.Text = nombrePista
+		texto.Parent = pantalla
+	end
+end
+
 -- ── Una pista ───────────────────────────────────────────────────────────────
 
 local function construirUnaPista(tema: Tema, padre: Instance): DatosPista
@@ -313,16 +376,8 @@ local function construirUnaPista(tema: Tema, padre: Instance): DatosPista
 		end
 	end
 
-	-- Franja blanca en la línea de salida (el primer checkpoint).
-	local linea = crearBloque(
-		"LineaSalida",
-		Vector3.new(Pista.Ancho, Pista.AltoLinea, Pista.GrosorLinea),
-		-- Subida media altura: así queda apoyada justo sobre el camino.
-		checkpoints[1] * CFrame.new(0, Pista.AltoLinea / 2, 0),
-		Pista.ColorLinea,
-		carpeta
-	)
-	hacerFantasma(linea)
+	-- Línea de salida a cuadros (el primer checkpoint) y el arco encima.
+	construirSalida(checkpoints[1], tema.Nombre, carpeta)
 
 	-- Parrilla: dos columnas detrás de la línea de salida.
 	local Parrilla = Pista.Parrilla
