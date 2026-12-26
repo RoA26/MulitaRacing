@@ -23,14 +23,17 @@ echo "== luau-lsp analyze =="
 luau-lsp analyze --definitions="$TIPOS" --sourcemap=sourcemap.json src
 
 echo "== pruebas con luau =="
-# Las pruebas reciben los números reales de la configuración como argumentos,
-# así prueban el juego tal como está y no una copia de los números.
-valor() {
-	grep -E "^\s*$1 = " src/shared/ConfiguracionMulita.luau | head -1 | sed -E 's/.*= *([0-9.]+).*/\1/'
-}
-luau pruebas/ReglasGalope.prueba.luau -a \
-	"$(valor DuracionAnillo)" "$(valor VentanaPerfecta)" \
-	"$(valor TiempoMinimoConfirmacion)" "$(valor TiempoMaximoAtraso)"
+# El programa luau no conoce Vector3 ni Color3. Para que las pruebas usen los
+# números REALES de la configuración, pegamos unos reemplazos arriba de cada
+# módulo de configuración y guardamos la copia en .herramientas/pruebas/.
+mkdir -p .herramientas/pruebas
+for archivo in src/shared/Configuracion*.luau; do
+	cat pruebas/reemplazos-roblox.luau "$archivo" > ".herramientas/pruebas/$(basename "$archivo")"
+done
+# Cada archivo pruebas/*.prueba.luau es una prueba; si una falla, se detiene todo.
+for prueba in pruebas/*.prueba.luau; do
+	luau "$prueba"
+done
 
 echo "== rojo build =="
 rojo build default.project.json --output .herramientas/prueba.rbxlx

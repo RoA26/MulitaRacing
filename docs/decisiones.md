@@ -57,3 +57,12 @@ y cambiarla si no convence.
     carrera); es lo más simple y evita que un error repetido trabe el servidor.
     La parte final de `terminarCarrera` pasó a una función `devolverAlLobby` para
     usarla también en ese caso.
+
+## Paso 0 — limpieza
+
+15. **Las pruebas cargan la configuración real.** `comprobar.sh` pega
+    `pruebas/reemplazos-roblox.luau` (un `Vector3.new` y un `Color3.fromRGB` falsos)
+    arriba de cada `Configuracion*.luau` y guarda la copia en `.herramientas/pruebas/`.
+    Así ya no hace falta pasar números con `grep`. Regla: los módulos de lógica pura
+    (`Reglas*.luau`) no hacen `require` de Roblox; reciben la configuración como
+    parámetro.
