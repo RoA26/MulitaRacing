@@ -19,7 +19,7 @@ Si la conversación se resume: releer `CLAUDE.md` y este archivo antes de seguir
 | Fase 6 — contenido (3 pistas, 4 mulitas) | hecho | fase-6 |
 | Fase 7 — monedas y skins | hecho | fase-7 |
 | Duelo de tiempo (solo diseño) | hecho (docs/duelo-de-tiempo.md) | — |
-| Auditoría final | pendiente | — |
+| Auditoría final | hecho (docs/auditoria.md) | — |
 
 ## Paso 0 — limpieza
 
@@ -159,3 +159,57 @@ de "API Services"; ver pruebas-studio.md).
 ## Bloqueos
 
 (ninguno por ahora)
+
+
+## Resumen final
+
+Están hechas todas las fases del encargo (paso 0 y fases 2 a 7), el diseño del duelo
+de tiempo y la auditoría final. Cada fase tiene su etiqueta (`fase-2` … `fase-7`).
+
+**Nada de esto se probó en Studio.** Todo está comprobado con `bash
+scripts/comprobar.sh`:
+- tipos con luau-lsp;
+- requires en círculo;
+- 12 pruebas con luau, unas 130 000 comprobaciones;
+- construcción con Rojo.
+
+Qué probar, fase por fase, con 1 y con 3 jugadores, está en `docs/pruebas-studio.md`.
+
+### Qué hay en el juego ahora
+
+- **Carrera completa**: 3 pistas con temas distintos que se corren por turno. Cada
+  una tiene curvas, rampa, bajada, 8 posiciones de salida, checkpoints en orden y
+  3 vueltas. El ciclo es lobby → cuenta 3-2-1 → carrera → podio con tiempos →
+  lobby. En pantalla: posición, vuelta, tiempo y velocímetro circular. Al caerse o
+  atascarse, la mulita reaparece en su último checkpoint.
+- **IA**: llena la carrera hasta 8. Sigue la línea central de cada pista y usa el
+  mismo manejo y el mismo galope que los jugadores. Hay 3 dificultades, que cambian
+  la habilidad y no la velocidad: la fácil acierta el 28 % de los perfectos, la
+  normal el 63 % y la difícil el 94 %. Las IA también usan poderes.
+- **Poderes**: 4 filas de cajas por pista y 5 poderes propios: rebuzno sónico,
+  herradura bumerán, nube de pulgas, mulita globo y alfalfa cósmica. El servidor
+  decide qué poder toca y a quién golpea, y quien va atrás recibe mejores poderes.
+- **Súper turbo**: con la alfalfa activa, 3 galopes perfectos seguidos dan
+  +60 studs/s durante 4 s. Trae un tinte de color que cambia despacio (sin
+  destellos), cámara más abierta y estela arcoíris. Se puede pedir "efectos
+  reducidos", y respeta la opción de movimiento reducido de Roblox.
+- **Contenido**: Pradera, Cañón y Glaciar; mulita parda, tordilla, overa y mora, que
+  solo cambian de aspecto.
+- **Monedas y tienda**: se ganan corriendo (50 al 1º … 12 al 8º) y se guardan con
+  DataStore, con reintentos. Compran 6 skins de colores. No hay Robux, cajas sorpresa
+  ni ventajas.
+- **Contra trampas**: el servidor autoriza cada movimiento extra con un límite y una
+  duración. Hay pruebas de que nadie es castigado por usar un poder o recibir un
+  golpe, y un interruptor `CastigoActivado` (encendido) en ConfiguracionMulita.
+
+### Para la próxima sesión
+
+1. Probar en Studio siguiendo `docs/pruebas-studio.md`. Conviene empezar por la
+   fase 3 (IA) y la fase 4 (poderes y castigos, mirando el Output).
+2. Para la fase 7 hay que publicar el juego y activar "API Services" en Studio.
+3. Decidir lo pendiente:
+   - F1 (bloqueo de sesión del guardado);
+   - B5 (margen de velocidad, después de probar con lag);
+   - las preguntas abiertas de `docs/duelo-de-tiempo.md`.
+4. Subir la rama y las etiquetas (el push lo hace Aatenea):
+   `git push origin trabajo-autonomo --tags`

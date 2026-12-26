@@ -24,7 +24,7 @@ Nada de esto se probó en Studio: lo que hay que probar está en `docs/pruebas-s
 | M2 | Media | ServicioMulitas.luau:142 | Se puede flotar sobre el vacío para cortar camino | Arreglado (`be706e9`) |
 | M3 | Media | ServicioMulitas.luau:69,113 | Un `task.delay` viejo suelta la mulita antes de tiempo | Arreglado (`f7fc96c`) |
 | M4 | Media | Partida.luau:253 | Un error dentro del ciclo detiene las carreras para siempre | Arreglado (`84bb760`) |
-| B1–B16 | Baja | varios | ver abajo | B3, B6, B13 y B14 arreglados en el paso 0; el resto pendiente |
+| B1–B16 | Baja | varios | ver abajo | B3, B6, B13 y B14 arreglados en el paso 0; B8 en la fase 2; B9, B10 y B16 en la auditoría final; el resto pendiente |
 
 ## Comprobaciones pedidas
 
@@ -174,3 +174,69 @@ No se encontraron fugas reales:
 - Red: ver B7 y B15. Ninguno es grave con 8 jugadores.
 - Lag: A2 (checkpoints), A3 (la ventana de 2 s está pensada para no castigar por
   error con picos de lag normales), B2 (galope) y B4 (teletransporte).
+
+
+---
+
+# Auditoría final — después de la fase 7
+
+Nueva revisión de todo el juego, ya con la IA, los poderes, el súper turbo, las 3
+pistas, las 4 mulitas y la tienda. Igual que antes, nada se probó en Studio: lo
+comprobado es con `scripts/comprobar.sh` (tipos, 12 pruebas con luau, requires en
+círculo y construcción con Rojo).
+
+## Qué se revisó
+
+- **Trampas**: todos los RemoteEvents de cliente → servidor (IniciarGalope,
+  ConfirmarGalope, PedirReaparecer, UsarPoder, ElegirMulita, ComprarSkin,
+  EquiparSkin).
+  - Todos pasan por `LimiteMensajes`.
+  - Todos comprueban el tipo de lo que llega.
+  - Ninguno deja que el cliente decida algo importante: el poder, a quién golpea,
+    el súper turbo, las monedas y las compras los decide el servidor.
+- **Movimiento legítimo vs. castigo**: la validación de velocidad acepta el turbo, el
+  súper turbo, los empujones y saltos de los poderes (autorizaciones), las
+  reapariciones y la IA. `pruebas/ReglasVelocidad.prueba.luau` simula cientos de
+  golpes distintos y comprueba que nadie es castigado. También comprueba que las
+  trampas sí se castigan. El interruptor `CastigoActivado` está en la configuración.
+- **Monedas**: solo se suman en `ServicioDatos.sumarMonedas`, que llama la partida
+  al terminar una carrera. Ningún remoto da monedas. Lo guardado se limpia con
+  `ReglasTienda.normalizar` antes de usarlo.
+- **Guardado**: reintentos con espera creciente. Si la carga falla, no se guarda
+  nunca en esa sesión. Se guarda al salir, al cerrar el servidor y cada 2 minutos.
+- **Orden de arranque y requires en círculo**:
+  - Pilotos.iniciar va al final de Principal.
+  - Un require en círculo no lo ve luau-lsp ni rojo, y fallaría recién al darle
+    Play. Se agregó `scripts/ciclos.py` a `comprobar.sh`, y hoy no hay ninguno.
+- **Limpieza**: cada módulo nuevo borra lo suyo cuando un piloto se va
+  (`Pilotos.alQuitar`). Las IA se borran al volver al lobby. Los efectos
+  (partículas, globo, estela) tienen su `task.delay` de borrado.
+
+## Hallazgos
+
+| #   | Gravedad | Dónde | Problema | Estado |
+|-----|----------|-------|----------|--------|
+| F1  | Media | ServicioDatos | **Sin bloqueo de sesión**: si alguien pasa de un servidor a otro muy rápido, el nuevo puede leer los datos antes de que el viejo termine de guardar y pisar la última carrera. | Pendiente. Solución: al cargar, marcar la clave con `UpdateAsync` ("en uso por el servidor X hasta tal hora"); al guardar, comprobar la marca; al salir, liberarla. |
+| F2  | Media | Partida / ReglasTienda | Un jugador quieto ganaba 5 monedas por carrera sin jugar (la IA hace que siempre haya carrera). | **Arreglado**: sin cruzar ningún checkpoint no se gana nada (con prueba). |
+| F3  | Baja | ManejoArcade (pulgas) | El volante invertido lo aplica la computadora del jugador: un tramposo puede ignorarlo. Solo se quita una desventaja; no gana velocidad. | Aceptado. |
+| F4  | Baja | ControlPoderes (globo) | El salto del globo puede pasar por encima del muro en una curva. | Aceptado: cae y reaparece en su checkpoint, como cualquier caída. |
+| F5  | Baja | ServicioDatos | Lo que se gana en los segundos en que los datos todavía se cargan se pierde. | Aceptado (muy raro). |
+| F6  | Baja | IA en el servidor | La física de la IA la calcula el servidor: con lag, el jugador la ve un poco atrasada y los choques con ella pueden verse raros. | A probar en Studio (pruebas-studio.md, fase 3). |
+| F7  | Baja | EleccionMulitas | El servidor acepta cambiar de mulita en cualquier momento (el botón solo está en el lobby). Solo cambia el aspecto, tiene límite de mensajes y se comprueba el nombre. | Aceptado. |
+| F8  | Baja | Partida | Las IA que no llegaron cuando terminan todos los jugadores salen "No terminó". | Decisión de diseño (decisiones.md, 24). |
+| B9  | Baja | Partida | Quien entraba durante el podio no veía los resultados. | **Arreglado**. |
+| B10 | Baja | GalopeCliente | El anillo parpadeaba si se apretaba el galope durante la cuenta regresiva. | **Arreglado**. |
+| B16 | Baja | Remotos de solo ida | Un cliente podía dispararlos hacia el servidor y se acumulaban en cola. | **Arreglado** (`LimiteMensajes.ignorar`). |
+
+Errores encontrados y arreglados **durante** las fases (ya no están):
+- La gracia fija de 2 s después de un turbo o un empujón castigaba a quien recibía un
+  súper turbo o un golpe fuerte. Lo encontró la prueba de ReglasVelocidad (fase 4).
+- En la primera carrera, las IA empezaban a manejar antes de saber qué pista seguir
+  (fase 6).
+- Un reparto injusto de lugares con más de 8 jugadores (paso 0, lo encontró la
+  prueba).
+
+**No quedó ningún problema de gravedad alta.** Siguen pendientes:
+- F1 (bloqueo de sesión);
+- las bajas de la primera auditoría que no se tocaron: B1, B2, B4, B5 (se deja hasta
+  probar con lag), B7, B11, B12 y B15.
