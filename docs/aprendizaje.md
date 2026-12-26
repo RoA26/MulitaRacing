@@ -607,3 +607,25 @@ de verdad.
 **Módulos compartidos chicos** (`Nombres`, `Reloj`): cuando el mismo texto o la misma
 línea aparece en varios scripts, se escribe una sola vez en un módulo. Si cambia,
 cambia en un solo lugar, y un error de tipeo lo marca --!strict.
+
+## Fase 3 — IA
+
+**Piloto**: quien maneja una mulita, jugador o IA. Usar una tabla propia como llave
+(en vez de `Player`) permite que todo el servidor trate igual a los dos.
+
+**Avisos propios (alAgregar / alQuitar)**: una lista de funciones que un módulo
+llama cuando pasa algo. Los demás módulos se anotan; así no dependen de eventos de
+Roblox que no existen para una IA.
+
+**Física del servidor**: `SetNetworkOwner(nil)` deja la física de una pieza en manos
+del servidor. Las IA funcionan así: el servidor las maneja y nadie puede hacer
+trampa con ellas.
+
+**Seguir una línea de puntos**: apuntar al próximo punto y, al acercarse, pasar al
+siguiente. Con `math.atan2` se convierte la dirección en un ángulo para girar.
+
+**Azar con semilla**: `math.randomseed(1234)` hace que `math.random()` dé siempre la
+misma secuencia. Sirve para que una prueba con azar dé siempre lo mismo.
+
+**Distribución normal (campana)**: números al azar que caen casi siempre cerca del
+centro y pocas veces lejos. Sirve para imitar el error humano al apretar a tiempo.

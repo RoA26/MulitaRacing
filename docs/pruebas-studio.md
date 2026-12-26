@@ -128,3 +128,29 @@ dentro de un tramo. Hay que confirmar que todo sigue funcionando.
   el 1º y el 2º todo el tiempo.
 - El panel dice "/ 3" y el podio muestra a los tres con sus tiempos (o "No terminó"
   a quien no llegó en los 30 s después del ganador).
+
+## Fase 3 — mulitas con IA
+
+### Con 1 jugador
+- Al largar hay 8 mulitas: tú y 7 IA (el panel dice "/ 8").
+- Las IA arrancan con el "¡YA!", siguen la pista, doblan en las curvas, suben la
+  rampa y bajan sin caerse (alguna caída de vez en cuando está bien: reaparece).
+- Las IA galopan en las rectas: se las ve acelerar de golpe. A veces fallan
+  (no aceleran después de un rato de "intentarlo").
+- Diferencias de dificultad: en 3 vueltas, las difíciles ("Chispa (IA)", la
+  tercera) deberían terminar adelante de las fáciles ("Pocha (IA)", la primera).
+  Anotar en qué orden llegan.
+- Al terminar tú, la carrera termina enseguida (sin esperar a las IA): el podio
+  muestra a las IA que no llegaron como "No terminó".
+- Al volver al lobby, las mulitas de IA desaparecen.
+- Mirar el Output del servidor: no debe salir ningún aviso de validación de
+  velocidad por las IA (no se revisan) ni errores.
+- Si una IA queda trabada contra un muro, a los 5 s reaparece.
+
+### Con 3 jugadores
+- Corren 3 jugadores y 5 IA.
+- Si un jugador se va a mitad de carrera, su lugar no se rellena (las IA solo se
+  agregan en la largada) y la carrera sigue.
+- Si se van los 3 jugadores a mitad de carrera, la carrera termina enseguida.
+- Choques entre jugadores e IA: empujarse no debe disparar la validación de
+  velocidad del jugador (si pasa, anotar cuándo).

@@ -13,7 +13,7 @@ Si la conversación se resume: releer `CLAUDE.md` y este archivo antes de seguir
 |------|--------|----------|
 | Paso 0 — limpieza (B3, B6, B13, B14) | hecho | — |
 | Fase 2 — carrera completa | hecho | fase-2 |
-| Fase 3 — mulitas con IA | en curso | fase-3 |
+| Fase 3 — mulitas con IA | hecho | fase-3 |
 | Fase 4 — poderes | pendiente | fase-4 |
 | Fase 5 — súper turbo | pendiente | fase-5 |
 | Fase 6 — contenido (3 pistas, 4 mulitas) | pendiente | fase-6 |
@@ -69,6 +69,9 @@ Plan:
 4. **ControladorIA**: llena los lugares vacíos hasta 8 en cada largada, sigue la
    línea central de la pista, galopa en las rectas y se borra al volver al lobby.
 5. Revisión, pruebas para Studio y etiqueta `fase-3`.
+
+Hecho: pasos 1 a 5. La carrera termina cuando terminan los jugadores (no se espera a
+las IA).
 ## Fase 4 — poderes (pendiente)
 ## Fase 5 — súper turbo (pendiente)
 ## Fase 6 — contenido (pendiente)
