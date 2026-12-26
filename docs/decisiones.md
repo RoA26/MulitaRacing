@@ -28,3 +28,9 @@ y cambiarla si no convence.
 6. **La prueba recibe los números reales como argumentos.** El programa `luau` no
    conoce `Vector3` ni `Color3`, así que no puede cargar `ConfiguracionMulita`.
    `comprobar.sh` saca los cuatro números del archivo con `grep` y se los pasa.
+
+## Arreglos
+
+7. **A1: `SeguimientoCarrera.empezar` recibe el mapa `participantes`** (jugador → lugar
+   de parrilla) en vez de una lista. Filtrar la lista habría corrido los números de
+   lugar y cada uno reaparecería en el lugar de otro.

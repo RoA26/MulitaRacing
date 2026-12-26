@@ -99,12 +99,22 @@ end
 
 -- ── Ciclo de la carrera ─────────────────────────────────────────────────────
 
--- Prepara una carrera nueva con estos participantes (en orden de parrilla).
-function SeguimientoCarrera.empezar(datosPista: ConstruirPista.DatosPista, participantes: { Player }, inicio: number)
+-- Prepara una carrera nueva con estos participantes.
+-- "participantes" dice el lugar de parrilla de cada jugador ({[Player]: número}).
+-- Es un mapa y no una lista porque si alguien se fue durante la cuenta regresiva
+-- hay un hueco, y cada uno debe conservar SU lugar (de ahí sale dónde reaparece).
+function SeguimientoCarrera.empezar(
+	datosPista: ConstruirPista.DatosPista,
+	participantes: { [Player]: number? },
+	inicio: number
+)
 	datos = datosPista
 	inicioCarrera = inicio
 	corredores = {}
-	for lugar, jugador in participantes do
+	for jugador, lugar in participantes do
+		if lugar == nil then
+			continue
+		end
 		table.insert(corredores, {
 			jugador = jugador,
 			lugarSalida = lugar,

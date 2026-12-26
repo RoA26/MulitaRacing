@@ -148,10 +148,14 @@ local function publicarProgreso()
 	end
 end
 
-local function correr(lista: { Player })
+local function correr()
 	local inicio = ahora()
 	EstadoPartida:SetAttribute("InicioCarrera", inicio)
-	SeguimientoCarrera.empezar(datos, lista, inicio)
+	-- Le pasamos "participantes" y no la lista que armó prepararLargada: si alguien
+	-- se fue durante la cuenta regresiva, alSalirJugador ya lo sacó de aquí. Con
+	-- la lista vieja quedaría un corredor fantasma que nunca termina, y la carrera
+	-- esperaría el tiempo límite (o 5 minutos si se fueron todos).
+	SeguimientoCarrera.empezar(datos, participantes, inicio)
 	ponerFase("Carrera", 0)
 
 	-- ¡YA!
@@ -257,7 +261,7 @@ function Partida.iniciar(datosPista: ConstruirPista.DatosPista)
 			local lista = prepararLargada()
 			if #lista > 0 then
 				hacerCuentaRegresiva()
-				correr(lista)
+				correr()
 				terminarCarrera()
 			end
 		end

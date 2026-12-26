@@ -20,3 +20,10 @@ Esta es la lista de lo que hay que probar en Studio, con qué mirar en cada caso
   reales del galope. Comprueba que un doble toque rápido nunca da turbo.
 
 ## Lista
+
+### A1 — Alguien se va durante la cuenta regresiva
+- 3 jugadores. Cuando empiece el "3, 2, 1", cerrar la ventana de uno.
+- Esperado: la carrera sigue con 2; el panel dice "/ 2"; cuando los dos terminan, la
+  pantalla final sale enseguida (sin esperar 30 s) y no aparece el que se fue.
+- Variante: que se vayan todos los corredores en la cuenta regresiva → la partida
+  vuelve al lobby enseguida (no queda 5 minutos en "Carrera").
