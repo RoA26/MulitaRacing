@@ -47,6 +47,9 @@ panel.BackgroundTransparency = Estilo.TransparenciaPanel
 panel.BorderSizePixel = 0
 panel.Visible = false
 panel.Parent = pantalla
+-- Esquinas redondeadas, como los demás recuadros (poder, tutorial, tienda).
+local esquinasPanel = Instance.new("UICorner")
+esquinasPanel.Parent = panel
 
 -- UIListLayout acomoda solos a los hijos uno debajo del otro, así no hay que
 -- calcular la posición de cada línea.

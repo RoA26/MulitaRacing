@@ -548,3 +548,5 @@ el manejo, B5 ni el duelo de tiempo.
    del celular (desde la segunda carrera la pantalla final salía sin achicar en
    el teléfono). La tarjeta se ajusta a la cantidad de corredores. Capturas
    antes y después.
+9. **Panel de carrera con esquinas redondeadas** (InterfazCarrera), como los
+   demás recuadros (poder, tutorial, tienda). Visto en la captura del Cañón.
