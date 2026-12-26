@@ -671,6 +671,23 @@ rendimiento en un teléfono de verdad. La lista para Aatenea está en
      el emulador no se usó para esto) y un duelo entre dos personas de verdad
      (solo jugador + IA).
 
+5. **Dificultades de la IA** (ConfiguracionIA). 15 carreras antes del cambio
+   (5 por pista, piloto automático en el lugar del jugador). Promedio de
+   tiempo por dificultad (difícil / normal / fácil) y victorias:
+   - Pradera: 79,4 / 83,7 / 85,4 s; ganó la difícil 4 veces, normal 1, fácil 1.
+   - Cañón: 73,3 / 75,2 / 79,3 s; difícil 4, normal 1.
+   - Glaciar: 74,9 / 76,8 / 81,4 s; normal 2, difícil 2.
+   Estaban parejas (5 a 7 s entre la mejor y la peor), pero la difícil ganaba
+   casi siempre. Se bajó la difícil y se subió la fácil (decisión 93). Después
+   del cambio (1 carrera por pista):
+   - Pradera: 75,3 / 81,8 / 87,8 s; ganó una difícil (Bataraz).
+   - Cañón: 76,5 / 78,9 / 80,9 s; ganó una difícil (Chispa), por 0,7 s.
+   - Glaciar: 83,2 / 83,5 / 84,4 s; ganó una fácil (Ñata).
+   Siguen en orden, con menos distancia. No probado: solo 3 carreras después
+   del cambio (muestra chica) y con una persona real en vez del piloto
+   automático, que es peor que un jugador normal (sus tiempos: 98,9 s en el
+   Cañón y 111,8 s en el Glaciar; quedó "No terminó" en la Pradera).
+
 ## Sexta tanda — misiones, récords, poderes, skins y cuarta pista (26/12/2026)
 
 ### Registro de cambios

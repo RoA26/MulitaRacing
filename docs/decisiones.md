@@ -402,3 +402,10 @@ y cambiarla si no convence.
     exige). No hay Robux ni cajas al azar: cada skin muestra su precio y se
     compra directo. Como ya son 14 skins, la lista de la tienda se desplaza
     (ScrollingFrame) en vez de crecer más que la pantalla.
+93. **(Quinta tanda, punto 4) IA más pareja: la difícil, menos perfecta; la
+    fácil, un poco mejor.** En 15 carreras (5 por pista) la difícil ganó 10 de
+    15 y fue 5 a 7 s más rápida que la fácil. Se bajó la difícil (galopes por
+    segundo 0,5 → 0,4, error 0,04 → 0,06, fallos 5 % → 8 %) y se subió la fácil
+    (0,15 → 0,2, error 0,18 → 0,15, fallos 30 % → 25 %). La normal no cambió.
+    El orden se mantiene (perfectos: difícil 84 %, normal 63 %, fácil 36 %,
+    según la prueba de la IA), pero ahora una fácil puede ganar alguna.
