@@ -75,6 +75,20 @@ local salto = ReglasSuperTurbo.tono(1 / 60, Efectos.PeriodoColor) - ReglasSuperT
 prueba.comprobar(salto < 0.01, "el tono salta mucho en un cuadro")
 prueba.comprobar(math.abs(ReglasSuperTurbo.tono(Efectos.PeriodoColor * 2.5, Efectos.PeriodoColor) - 0.5) < 1e-9, "tono a media vuelta")
 
+-- Los efectos del galope tampoco destellan: el pulso dura un rato y crece
+-- (se desvanece al agrandarse, no parpadea), y el "pop" del mensaje es suave.
+local InterfazGalope = ConfiguracionMulita.Interfaz
+prueba.comprobar(InterfazGalope.DuracionPulso >= 0.3, "el pulso del galope es un destello")
+prueba.comprobar(InterfazGalope.EscalaPulso > 1, "el pulso crece")
+prueba.comprobar(InterfazGalope.EscalaPopMensaje <= 1.5, "el pop del mensaje es exagerado")
+prueba.comprobar(InterfazGalope.DuracionPopMensaje >= 0.1, "el pop del mensaje es de golpe")
+
+-- La interfaz entra en un celular: ninguna escala la deja ilegible ni la agranda.
+local Escala = ConfiguracionInterfaz.Escala
+prueba.comprobar(Escala.Minima >= 0.5 and Escala.Minima <= Escala.Maxima, "escala mínima razonable")
+prueba.comprobar(Escala.Maxima <= 1, "la escala no agranda")
+prueba.comprobar(ConfiguracionInterfaz.PantallaFinal.AltoPanel <= Escala.AltoReferencia, "el podio entra en la pantalla de referencia")
+
 -- El súper turbo entra en la validación de velocidad (ver ReglasVelocidad).
 prueba.comprobar(Super.VelocidadExtra <= ConfiguracionMulita.ValidacionVelocidad.ExtraMaximoAutorizado, "súper turbo razonable")
 

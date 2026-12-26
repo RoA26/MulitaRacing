@@ -15,12 +15,14 @@ local ContextActionService = game:GetService("ContextActionService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
+local TweenService = game:GetService("TweenService")
 
 local ConfiguracionInterfaz = require(ReplicatedStorage.Compartido.ConfiguracionInterfaz)
 local ConfiguracionMulita = require(ReplicatedStorage.Compartido.ConfiguracionMulita)
 local ControlesTactiles = require(script.Parent.ControlesTactiles)
 local MiMulita = require(script.Parent.MiMulita)
 local Nombres = require(ReplicatedStorage.Compartido.Nombres)
+local PreferenciasEfectos = require(script.Parent.PreferenciasEfectos)
 local Reloj = require(ReplicatedStorage.Compartido.Reloj)
 local EscalaInterfaz = require(script.Parent.EscalaInterfaz)
 
@@ -113,6 +115,8 @@ end
 
 local circulo, bordeCirculo = crearAro("Circulo", Interfaz.ColorCirculo)
 local anillo, _ = crearAro("Anillo", Interfaz.ColorAnillo)
+-- El pulso: un aro que crece y se desvanece al acertar un galope.
+local pulso, bordePulso = crearAro("Pulso", Interfaz.ColorPerfecto)
 
 -- Mensaje del resultado, ENCIMA del círculo (debajo está el velocímetro).
 local mensaje = Instance.new("TextLabel")
@@ -128,6 +132,9 @@ mensaje.TextColor3 = ConfiguracionInterfaz.ColorTextoComun
 mensaje.TextStrokeTransparency = 0
 mensaje.Text = ""
 mensaje.Parent = pantalla
+-- Un UIScale propio del mensaje, para el "pop" al aparecer.
+local escalaMensaje = Instance.new("UIScale")
+escalaMensaje.Parent = mensaje
 
 pantalla.Parent = Players.LocalPlayer:WaitForChild("PlayerGui")
 
@@ -136,11 +143,40 @@ pantalla.Parent = Players.LocalPlayer:WaitForChild("PlayerGui")
 -- otro después; si no, un mensaje viejo borraría al nuevo antes de tiempo.
 local numeroMensaje = 0
 
+-- TweenInfo dice cómo es una animación: cuánto dura y con qué curva. "Quad,
+-- Out" = arranca rápido y frena al final, que se siente natural.
+local animacionPulso = TweenInfo.new(Interfaz.DuracionPulso, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
+local animacionPop = TweenInfo.new(Interfaz.DuracionPopMensaje, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
+
+-- Un aro del color dado que sale del círculo, crece y se desvanece. Con efectos
+-- reducidos no se muestra (alcanza con el mensaje).
+local function soltarPulso(color: Color3)
+	if PreferenciasEfectos.reducidos() then
+		return
+	end
+	pulso.Size = UDim2.fromOffset(Interfaz.TamanoCirculo, Interfaz.TamanoCirculo)
+	bordePulso.Color = color
+	bordePulso.Transparency = 0
+	pulso.Visible = true
+	local final = Interfaz.TamanoCirculo * Interfaz.EscalaPulso
+	-- TweenService:Create(objeto, cómo, {propiedad = valor final}) arma la
+	-- animación; :Play() la arranca. Roblox calcula los cuadros intermedios.
+	TweenService:Create(pulso, animacionPulso, { Size = UDim2.fromOffset(final, final) }):Play()
+	TweenService:Create(bordePulso, animacionPulso, { Transparency = 1 }):Play()
+end
+
 local function mostrarMensaje(texto: string, color: Color3)
 	numeroMensaje += 1
 	local miNumero = numeroMensaje
 	mensaje.Text = texto
 	mensaje.TextColor3 = color
+	-- "Pop": aparece un poco más grande y se acomoda.
+	if PreferenciasEfectos.reducidos() then
+		escalaMensaje.Scale = 1
+	else
+		escalaMensaje.Scale = Interfaz.EscalaPopMensaje
+		TweenService:Create(escalaMensaje, animacionPop, { Scale = 1 }):Play()
+	end
 	task.delay(Interfaz.TiempoMensaje, function()
 		if numeroMensaje == miNumero then
 			mensaje.Text = ""
@@ -202,8 +238,10 @@ end)
 ResultadoGalope.OnClientEvent:Connect(function(resultado: string)
 	if resultado == Nombres.Galope.Perfecto then
 		mostrarMensaje("¡Galope perfecto!", Interfaz.ColorPerfecto)
+		soltarPulso(Interfaz.ColorPerfecto)
 	elseif resultado == Nombres.Galope.Debil then
 		mostrarMensaje("Galope", Interfaz.ColorAnillo)
+		soltarPulso(Interfaz.ColorAnillo)
 	elseif resultado == Nombres.Galope.Perdido then
 		cerrarAnillo()
 		mostrarMensaje("Galope perdido", Interfaz.ColorEstaminaInsuficiente)

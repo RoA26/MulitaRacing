@@ -776,3 +776,7 @@ Se hace al final, después de suavizar, para que nunca quede adentro de un muro.
 
 **`RaycastParams.RespectCanCollide`**: con `true`, el rayo ignora las piezas que
 no chocan (`CanCollide = false`), como efectos o zonas invisibles.
+
+**`TweenService`**: anima una propiedad desde su valor actual hasta otro, y Roblox
+calcula los cuadros intermedios. `TweenInfo.new(duración, curva, dirección)` dice
+cómo: `Quad` con `Out` arranca rápido y frena al final.
