@@ -27,3 +27,10 @@ Esta es la lista de lo que hay que probar en Studio, con qué mirar en cada caso
   pantalla final sale enseguida (sin esperar 30 s) y no aparece el que se fue.
 - Variante: que se vayan todos los corredores en la cuenta regresiva → la partida
   vuelve al lobby enseguida (no queda 5 minutos en "Carrera").
+
+### A2 — Cruces de checkpoint con lag
+- 1 jugador, *Incoming Replication Lag* en 0,3 y luego en 0,5. Correr 3 vueltas usando
+  galopes perfectos en las rectas.
+- Esperado: cada vuelta cuenta al cruzar la meta ("Vuelta 2/3", "3/3") y la carrera
+  termina. Nunca hace falta volver atrás a cruzar un checkpoint.
+- Sin lag: caerse de la pista y reaparecer no suma checkpoints de más.

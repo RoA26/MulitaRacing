@@ -15,11 +15,16 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local ConfiguracionCarrera = require(ReplicatedStorage.Compartido.ConfiguracionCarrera)
+local ConfiguracionMulita = require(ReplicatedStorage.Compartido.ConfiguracionMulita)
 local ConfiguracionPista = require(ReplicatedStorage.Compartido.ConfiguracionPista)
 local ConstruirPista = require(script.Parent.ConstruirPista)
 local ServicioMulitas = require(script.Parent.ServicioMulitas)
 
 local SeguimientoCarrera = {}
+
+-- La mayor velocidad posible sin trampa: la máxima con un galope perfecto.
+-- Calculada (no escrita a mano) para que siga bien si cambian esos números.
+local velocidadTope = ConfiguracionMulita.Manejo.VelocidadMaxima + ConfiguracionMulita.Galope.Perfecto.VelocidadExtra
 
 export type Corredor = {
 	jugador: Player,
@@ -27,8 +32,13 @@ export type Corredor = {
 	lugarSalida: number,
 	-- Checkpoints cruzados en orden desde la largada.
 	cruces: number,
-	-- Dónde estaba en la revisión anterior (nil = recién teletransportado).
+	-- Última posición NUEVA que llegó del jugador (nil = recién teletransportado)
+	-- y la hora en que llegó.
 	posicionAnterior: Vector3?,
+	tiempoAnterior: number,
+	-- La pieza de la mulita en la revisión anterior. Si cambia, la mulita se
+	-- recreó en otro lugar y hay que olvidar la posición anterior.
+	mulitaAnterior: BasePart?,
 	terminado: boolean,
 	-- Segundos que tardó en terminar (nil si todavía no terminó).
 	tiempoFinal: number?,
@@ -120,6 +130,8 @@ function SeguimientoCarrera.empezar(
 			lugarSalida = lugar,
 			cruces = 0,
 			posicionAnterior = nil,
+			tiempoAnterior = inicio,
+			mulitaAnterior = nil,
 			terminado = false,
 			tiempoFinal = nil,
 			ultimoPunto = datosPista.parrilla[lugar],
@@ -168,10 +180,33 @@ function SeguimientoCarrera.actualizar(ahora: number, dt: number)
 
 		revisarAtascado(corredor, mulita, dt)
 
+		-- Mulita nueva (se recreó en otro lugar): el salto desde la vieja no es un
+		-- movimiento real.
+		if mulita ~= corredor.mulitaAnterior then
+			corredor.mulitaAnterior = mulita
+			corredor.posicionAnterior = nil
+		end
+
 		local posicion = mulita.Position
 		local anterior = corredor.posicionAnterior
+		if anterior == nil then
+			corredor.posicionAnterior = posicion
+			corredor.tiempoAnterior = ahora
+			continue
+		end
+		-- Sin posición nueva (con lag pueden pasar varios cuadros así): esperamos.
+		-- No actualizamos la hora, para que el próximo salto se compare con todo
+		-- el tiempo que pasó.
+		if posicion == anterior then
+			continue
+		end
+		local transcurrido = math.min(ahora - corredor.tiempoAnterior, ConfiguracionCarrera.TiempoMaximoAvance)
 		corredor.posicionAnterior = posicion
-		if anterior == nil or (posicion - anterior).Magnitude > ConfiguracionCarrera.MaximoAvancePorCuadro then
+		corredor.tiempoAnterior = ahora
+		local avancePermitido = velocidadTope * ConfiguracionCarrera.MargenAvance * transcurrido
+			+ ConfiguracionCarrera.AvanceFijo
+		if (posicion - anterior).Magnitude > avancePermitido then
+			-- Demasiado lejos para tan poco tiempo: teletransporte o trampa.
 			continue
 		end
 

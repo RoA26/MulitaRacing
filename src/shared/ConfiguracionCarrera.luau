@@ -37,11 +37,20 @@ local ConfiguracionCarrera = {
 	-- Segundos que se muestra la pantalla de resultados antes de volver al lobby.
 	TiempoPantallaFinal = 10,
 
-	-- Si una mulita avanza más que esto (en studs) entre dos revisiones, no
-	-- cuenta como cruce de checkpoint: fue un teletransporte (al reaparecer) o
-	-- una trampa. A toda velocidad una mulita avanza unos 2 studs por cuadro;
-	-- dejamos mucho margen porque al servidor las posiciones le llegan "a saltos".
-	MaximoAvancePorCuadro = 25,
+	-- ── Cruces de checkpoint ──
+	-- Un movimiento solo puede contar como cruce si es creíble. El avance
+	-- permitido entre dos posiciones es:
+	--   velocidad tope × MargenAvance × (segundos entre las dos) + AvanceFijo
+	-- (velocidad tope = máxima + turbo perfecto, ver ConfiguracionMulita).
+	-- ¿Por qué depende del tiempo? Con lag, las posiciones le llegan al servidor
+	-- a saltos: pasa más tiempo entre una y otra, y el salto es más largo. Un
+	-- límite fijo descartaba esos saltos y el cruce se perdía. Un teletransporte
+	-- (trampa) avanza mucho en muy poco tiempo y sigue sin contar.
+	MargenAvance = 1.5,
+	AvanceFijo = 5,
+	-- Tope de los segundos que se cuentan: así quien se queda quieto un rato no
+	-- puede después saltar lejos de golpe y que cuente.
+	TiempoMaximoAvance = 1,
 
 	-- ── Atascados ──
 	-- Si un corredor va más lento que esto (studs/s) durante TiempoAtascado

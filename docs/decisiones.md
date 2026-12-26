@@ -34,3 +34,7 @@ y cambiarla si no convence.
 7. **A1: `SeguimientoCarrera.empezar` recibe el mapa `participantes`** (jugador → lugar
    de parrilla) en vez de una lista. Filtrar la lista habría corrido los números de
    lugar y cada uno reaparecería en el lugar de otro.
+8. **A2: el avance creíble entre dos posiciones se calcula con la velocidad tope
+   (máxima + turbo perfecto) × 1,5 × segundos + 5 studs**, con un tope de 1 segundo.
+   Reemplaza al número fijo `MaximoAvancePorCuadro` (25 studs). Los tres números nuevos
+   están en `ConfiguracionCarrera` y son un punto de partida para ajustar probando.
