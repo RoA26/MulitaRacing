@@ -19,6 +19,9 @@ local ConfiguracionRed = {
 		UsarPoder = table.freeze({ Rafaga = 3, PorSegundo = 2 }),
 		-- Elegir mulita: cada elección rearma la mulita; 2 por segundo sobra.
 		ElegirMulita = table.freeze({ Rafaga = 4, PorSegundo = 2 }),
+		-- Tienda: nadie compra o equipa más de un par de veces por segundo.
+		ComprarSkin = table.freeze({ Rafaga = 3, PorSegundo = 1 }),
+		EquiparSkin = table.freeze({ Rafaga = 4, PorSegundo = 2 }),
 	}),
 }
 

@@ -158,3 +158,21 @@ y cambiarla si no convence.
     aspecto; el botón solo se muestra en el lobby). Comprueba que el nombre exista y
     tiene límite de mensajes.
 47. **A las IA se les reparten los 4 modelos en orden.**
+
+## Fase 7 — monedas y skins
+
+48. **Premios**: 50, 40, 32, 26, 22, 18, 15 y 12 monedas del 1º al 8º; 5 si no
+    terminó. Solo jugadores. La skin más cara (300) sale en unas 12 carreras llegando
+    4º. Correr solo contra IA también da monedas (no hay nada que comprar con ventaja,
+    así que no se limita).
+49. **Si la carga de datos falla, no se guarda nunca en esa sesión** (y la pantalla
+    avisa). Guardar datos vacíos encima de los buenos sería peor que perder una
+    sesión de monedas.
+50. **Sin bloqueo de sesión**: si alguien cambia de servidor muy rápido, el servidor
+    nuevo podría leer los datos antes de que el viejo termine de guardar. Para el MVP
+    se acepta (se pierde, como mucho, lo de la última carrera); anotado en la
+    auditoría.
+51. **Las skins son esquemas de color** que se aplican sobre cualquiera de las 4
+    mulitas (cambian los colores por parte).
+52. **Lo que se gane mientras los datos todavía se cargan se pierde** (unos segundos
+    al entrar). Es raro: hay que terminar una carrera en ese momento.

@@ -14,6 +14,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local ConfiguracionCarrera = require(ReplicatedStorage.Compartido.ConfiguracionCarrera)
 local ConfiguracionIA = require(ReplicatedStorage.Compartido.ConfiguracionIA)
 local ConfiguracionPista = require(ReplicatedStorage.Compartido.ConfiguracionPista)
+local ConfiguracionTienda = require(ReplicatedStorage.Compartido.ConfiguracionTienda)
 local Nombres = require(ReplicatedStorage.Compartido.Nombres)
 local Reloj = require(ReplicatedStorage.Compartido.Reloj)
 local AmbientePista = require(script.Parent.AmbientePista)
@@ -23,6 +24,8 @@ local ControlGalope = require(script.Parent.ControlGalope)
 local SeguimientoCarrera = require(script.Parent.SeguimientoCarrera)
 local Pilotos = require(script.Parent.Pilotos)
 local ReglasParticipantes = require(script.Parent.ReglasParticipantes)
+local ReglasTienda = require(script.Parent.ReglasTienda)
+local ServicioDatos = require(script.Parent.ServicioDatos)
 local ServicioMulitas = require(script.Parent.ServicioMulitas)
 local TiposCarrera = require(ReplicatedStorage.Compartido.TiposCarrera)
 
@@ -264,13 +267,23 @@ end
 -- ── 4. Fin ──────────────────────────────────────────────────────────────────
 
 -- Arma la tabla de resultados, en orden de llegada.
-local function armarResultados(): { TiposCarrera.Resultado }
+-- Arma la tabla de resultados y, de paso, paga los premios en monedas (una sola
+-- vez por carrera: se llama solo desde terminarCarrera).
+local function armarResultadosYPagar(): { TiposCarrera.Resultado }
 	local resultados: { TiposCarrera.Resultado } = {}
 	for posicion, corredor in SeguimientoCarrera.ordenados() do
+		-- Premio en monedas, solo para los jugadores (lo decide el servidor).
+		local jugador = corredor.piloto.jugador
+		local monedas: number? = nil
+		if jugador ~= nil then
+			monedas = ReglasTienda.monedasPorCarrera(posicion, corredor.terminado, ConfiguracionTienda.Premios)
+			ServicioDatos.sumarMonedas(jugador, monedas or 0)
+		end
 		table.insert(resultados, {
 			Nombre = corredor.piloto.nombre,
 			Posicion = posicion,
 			Tiempo = corredor.tiempoFinal,
+			Monedas = monedas,
 		})
 	end
 	return resultados
@@ -301,7 +314,7 @@ end
 local function terminarCarrera()
 	ponerFase(Nombres.Fases.Fin, ahora() + ConfiguracionCarrera.TiempoPantallaFinal)
 	-- A TODOS los clientes, también a quienes miraban desde el lobby.
-	ResultadosCarrera:FireAllClients(armarResultados())
+	ResultadosCarrera:FireAllClients(armarResultadosYPagar())
 	-- Congelamos a todos mientras se ven los resultados.
 	for piloto in participantes do
 		ServicioMulitas.congelar(piloto, true)

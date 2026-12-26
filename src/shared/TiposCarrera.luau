@@ -11,6 +11,8 @@ export type Resultado = {
 	Posicion: number,
 	-- Segundos que tardó; nil si no llegó a terminar.
 	Tiempo: number?,
+	-- Monedas que ganó (solo los jugadores; nil para las IA).
+	Monedas: number?,
 }
 
 -- Un módulo siempre tiene que devolver algo; aquí no hay nada más que los tipos.

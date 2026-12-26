@@ -52,6 +52,15 @@
         },
         "ElegirMulita": {
           "$className": "RemoteEvent"
+        },
+        "ComprarSkin": {
+          "$className": "RemoteEvent"
+        },
+        "EquiparSkin": {
+          "$className": "RemoteEvent"
+        },
+        "ResultadoTienda": {
+          "$className": "RemoteEvent"
         }
       }
     }
