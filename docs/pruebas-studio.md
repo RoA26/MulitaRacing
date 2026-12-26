@@ -1,8 +1,50 @@
 # Pruebas en Studio
 
 Esta es la lista de lo que hay que probar en Studio y qué mirar en cada caso.
-Arriba está el estado de la tercera tanda (la primera con Studio conectado):
-qué se probó de verdad y qué falta que pruebes tú.
+Arriba está el estado de la última tanda: qué se probó de verdad y qué falta
+que pruebes tú.
+
+## Estado (cuarta tanda, 26/12/2026)
+
+Tanda de aspecto visual: mulitas nuevas, paisaje y ambiente por pista, arco de
+salida, lobby tipo corral, y menús (selector, tienda, pantalla final, panel).
+Todo se probó en Studio con Play, con el mismo piloto automático de la tercera
+tanda (código suelto por MCP, no es parte del juego).
+
+### Probado de verdad en Studio
+
+| Qué | Resultado |
+|-----|-----------|
+| Consola | Sin errores del juego en ninguna carrera. Solo el aviso conocido del plugin de Rojo (`rbxassetid://203785492`). |
+| Carreras completas del jugador con todo lo visual nuevo | Pradera (96,8 s y 90,3 s) y Cañón (87,3 s y 92,5 s), sin errores ni caídas. |
+| Glaciar | **El jugador no lo terminó** en 3 intentos con el piloto automático: patina en las curvas con hielo, choca el muro de afuera y no llega antes del cierre (ganador + 30 s). No hubo errores ni caídas. Las 7 IA lo terminaron en todas las carreras (66-82 s). Ninguna pieza del paisaje choca ni se toca (revisado: 0 de 137), así que la traba no es de lo visual nuevo. En la tercera tanda el jugador sí lo terminó (98,8 s). |
+| Caídas | Registro en el servidor (mulitas por debajo de Y = 95): 0 en todas las carreras. El suelo del paisaje está más abajo que la altura de caída, así que no "ataja" a nadie. |
+| Rendimiento con 8 mulitas (Pradera, 81 muestras) | Servidor: 0,93 ms de scripts (máx. 1,19) y 2,54 ms de física (máx. 3,17) por cuadro, 17,7 kbps. Piezas: 1738 en el servidor y 1468 en el cliente (antes ~830; la diferencia es el paisaje y las mulitas nuevas). Casi igual que antes: el paisaje no choca ni se toca, así que la física no lo cuenta. Studio dibujó a ~49-56 fps con cliente y servidor en la misma ventana. |
+| Mulitas de lejos | Capturas a ~85 studs y desde atrás en carrera: se distinguen por la manta (roja, azul, verde, amarilla) y el cuerpo. |
+| Celular (emulador iPhone 14, apaisado) | Lobby, selector, tienda, carrera y pantalla final: todo entra y se lee. Se arregló que unos nombres salían de otro tamaño y que la tienda tapaba el aviso de la cuenta. |
+| Ambiente al cambiar de pista | La luz, el aire y las nubes cambian despacio (3 s) en el lobby, sin destellos. |
+
+### Lo que tienes que probar tú
+
+1. **Varios jugadores** (punto 1 de la tanda): no se pudo simular desde aquí
+   (Studio no deja crear jugadores falsos desde código, y el MCP no abre el
+   "Servidor local con 2 jugadores"). Probar con "Prueba → Servidor local →
+   2 o 3 jugadores":
+   - **Entrar tarde**: con una carrera ya empezada, que el nuevo espere en el
+     lobby (con la tienda y el selector) y entre en la carrera siguiente.
+   - **Salir a media carrera**: que su mulita desaparezca, que su lugar en la
+     tabla no rompa la pantalla final y que la carrera termine igual.
+   - **Poderes entre jugadores**: rebuzno, herradura, pulgas y globo usados
+     sobre otro jugador; y alguien que sale justo cuando le tiran un poder.
+   - **Guardado**: monedas y skins de cada jugador por separado, al salir y al
+     volver a entrar.
+2. **Toques reales en el celular** y **mando**: igual que en la tercera tanda.
+3. **El aspecto en un teléfono de verdad**: las piezas nuevas son unas 1500;
+   en Studio va bien, pero un teléfono viejo puede ir más lento. Si pasa, el
+   número de piezas del paisaje se baja en `ConfiguracionPista` (`Cantidad`).
+4. **Si te gustan las mulitas, los colores y el ambiente** de cada pista.
+5. **Una vuelta al Glaciar jugando tú**, para confirmar que se termina bien con
+   el aspecto nuevo (el piloto automático no lo consiguió esta vez).
 
 ## Estado (tercera tanda, 26/12/2026)
 

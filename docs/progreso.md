@@ -558,3 +558,29 @@ el manejo, B5 ni el duelo de tiempo.
     más ancho para que "Mulita tordilla" entre entera, y el panel de la tienda
     bajó para no tapar en el celular el aviso de la cuenta del lobby. Capturas
     en el emulador del iPhone 14: lobby, tienda, carrera y pantalla final.
+
+## Resumen de la cuarta tanda
+
+**Hecho y visto en Studio:** mulitas con forma de mula y una manta de color
+distinto cada una (se distinguen de lejos), paisaje y ambiente propio en cada
+pista (luz, aire y nubes que cambian despacio en el lobby), arco de salida con
+el nombre de la pista, lobby tipo corral con cartel, y menús terminados
+(selector, tienda, pantalla final y panel de carrera), revisados también en el
+emulador del iPhone 14. Todo con piezas propias, sin nada de la tienda.
+Capturas antes y después de cada cambio.
+
+**Rendimiento (8 mulitas, Pradera):** 0,93 ms de scripts y 2,54 ms de física
+por cuadro en el servidor, 17,7 kbps; casi igual que antes aunque las piezas
+pasaron de ~830 a ~1740. Detalle en `docs/pruebas-studio.md`.
+
+**Carreras completas:** Pradera (96,8 s y 90,3 s) y Cañón (87,3 s y 92,5 s)
+sin errores ni caídas. **El Glaciar no lo terminó el jugador** con el piloto
+automático (3 intentos; patina en el hielo y llega tarde al cierre). Las IA sí
+lo terminan siempre, sin errores, y el paisaje no choca con nada.
+
+**No se pudo probar:** varios jugadores (entrar tarde, salir a media carrera,
+poderes entre jugadores, guardado de cada uno), toques reales y mando, y el
+rendimiento en un teléfono de verdad. La lista para Aatenea está en
+`docs/pruebas-studio.md`.
+
+**No se tocó (como se pidió):** el manejo, B5 y el duelo de tiempo.
