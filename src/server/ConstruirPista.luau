@@ -249,6 +249,17 @@ local function construirUnaPista(tema: Tema, padre: Instance): DatosPista
 			local muro = crearBloque("Muro" .. i, Vector3.new(Pista.GrosorMuro, altoTotal, largo), ubicacion, tema.ColorMuro, carpeta)
 			muro.Material = materialMuro
 
+			-- Barrera invisible sobre el muro: lo choca la mulita (para que un
+			-- salto no la saque de la pista), pero no la detectan los rayos
+			-- (CanQuery = false), así no tapa la cámara ni confunde al manejo.
+			local altoBarrera = Pista.AlturaBarrera - Pista.AlturaMuro
+			local ubicacionBarrera = CFrame.lookAt((a + b) / 2, b)
+				* CFrame.new(0, (Pista.AlturaMuro + Pista.AlturaBarrera) / 2, 0)
+			local barrera = crearBloque("Barrera" .. i, Vector3.new(Pista.GrosorMuro, altoBarrera, largo), ubicacionBarrera, tema.ColorMuro, carpeta)
+			barrera.Transparency = 1
+			barrera.CanTouch = false
+			barrera.CanQuery = false
+
 			-- Una pieza cada Separacion studs, sobre el muro (sin chocar).
 			local piezas = math.floor(largo / Deco.Separacion)
 			for k = 1, piezas do

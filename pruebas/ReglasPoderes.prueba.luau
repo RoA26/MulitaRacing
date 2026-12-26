@@ -102,6 +102,8 @@ local altoMulita = ConfiguracionMulita.Apariencia.Tamano.Y
 for nombre, arriba in { Globo = ConfiguracionPoderes.Globo.Arriba, Herradura = H.Arriba, Rebuzno = R.Arriba } do
 	local altura = ReglasPoderes.alturaSalto(arriba, GRAVEDAD) + altoMulita
 	prueba.comprobar(altura < ConfiguracionPista.AlturaCheckpoint, string.format("%s salta %.1f studs", nombre, altura))
+	-- Y por debajo de la barrera invisible de los muros: si no, sale de la pista.
+	prueba.comprobar(altura < ConfiguracionPista.AlturaBarrera, string.format("%s no pasa la barrera de los muros", nombre))
 end
 
 -- Ningún golpe pasa el tope de una autorización (si no, la validación podría

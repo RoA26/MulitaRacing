@@ -403,3 +403,12 @@ mecánicas nuevas, sin tocar B5 ni el duelo de tiempo.
    23. Ahora cada curva plana tapa su esquina de afuera exacta con dos cuñas.
    Comprobado en Studio: 0 agujeros en las 3 pistas (solo queda una rendija de
    centésimas en la unión de dos muros) y ninguna cuña asoma fuera de los muros.
+6. **El globo sacaba a las mulitas de la pista** (`ConfiguracionPista`,
+   `ConstruirPista`). Visto en Studio: una IA usó el globo antes de una curva,
+   pasó de 45 a 80 studs/s, subió ~9 studs y cayó fuera; el jugador se cayó dos
+   veces igual en el Glaciar. Los muros miden 4. Ahora cada muro tiene encima una
+   barrera invisible hasta 14 studs (se choca, pero no la ven la cámara ni los
+   rayos). Comprobado en Studio: el mismo salto contra el muro a 30°, 60° y 90°
+   queda en la pista con la barrera y sale sin ella. Nueva prueba: ningún salto
+   de poder pasa la barrera.
+

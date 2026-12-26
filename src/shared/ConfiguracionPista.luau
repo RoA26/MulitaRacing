@@ -349,6 +349,13 @@ local ConfiguracionPista = {
 	-- a una mulita (que mide 4).
 	AlturaMuro = 4,
 	GrosorMuro = 2,
+	-- Encima de cada muro hay una barrera invisible que llega hasta esta altura
+	-- (sobre el camino). Visto en Studio: el salto del globo (~9 studs) pasaba
+	-- por encima de los muros bajos en las curvas y la mulita se caía de la
+	-- pista. Tiene que ser más alta que cualquier salto de un poder más el alto
+	-- de la mulita (ReglasPoderes.prueba lo comprueba) y más baja que los
+	-- checkpoints.
+	AlturaBarrera = 14,
 
 	-- Los checkpoints son "paredes invisibles" que hay que cruzar.
 	-- Más altas que una mulita en el aire y un poco más anchas que el camino.
