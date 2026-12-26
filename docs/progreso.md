@@ -446,11 +446,12 @@ mecánicas nuevas, sin tocar B5 ni el duelo de tiempo.
 - Más de 15 carreras seguidas en las 3 pistas, con 7 IA, sin ningún error del
   juego en la consola. Tras los arreglos: ninguna caída; un castigo sin trampa por un choque
   (arreglo 8).
-- El jugador (con piloto automático) terminó la Pradera y el Cañón. En el
-  Glaciar las carreras terminaron sin errores, pero el piloto automático llegó
-  unos segundos tarde (después de los 30 s de gracia): es más lento que las IA
-  porque choca en las curvas cerradas, sobre todo con súper turbo. No es un
-  error del juego.
+- El jugador (con piloto automático) terminó una carrera en cada pista. Con
+  todo el código final, la última vuelta de pruebas: Cañón 88,4 s y Glaciar
+  98,8 s, sin errores, caídas ni castigos (la Pradera se terminó varias veces
+  antes, la última en 89,9 s). Varias veces el piloto automático llegó tarde
+  (después de los 30 s de gracia), por chocar en las curvas cerradas con súper
+  turbo: es un límite del piloto, no un error del juego.
 - Galope (también con la barra espaciadora), súper turbo, los 5 poderes,
   monedas, tienda de skins (con los rechazos del servidor), guardado entre
   sesiones, tutorial, teclado real y la pantalla del celular en el emulador.

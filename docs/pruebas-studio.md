@@ -1,10 +1,57 @@
-# Pruebas pendientes en Studio
+# Pruebas en Studio
 
-Nada del trabajo autónomo de diciembre 2026 se probó en Roblox Studio: solo se
-comprobó que `luau-lsp` no da errores, que la prueba de `ReglasGalope` pasa y que
-`rojo build` construye el juego (`bash scripts/comprobar.sh`).
+Esta es la lista de lo que hay que probar en Studio y qué mirar en cada caso.
+Arriba está el estado de la tercera tanda (la primera con Studio conectado):
+qué se probó de verdad y qué falta que pruebes tú.
 
-Esta es la lista de lo que hay que probar en Studio, con qué mirar en cada caso.
+## Estado (tercera tanda, 26/12/2026)
+
+Por primera vez hubo conexión con Studio (MCP). Todo lo de "probado de verdad"
+se vio en Studio, con Play, en el lugar MulitaRacing. Las carreras se jugaron con
+un piloto automático (código suelto mandado por MCP, no es parte del juego) que
+maneja la mulita del jugador con el mismo `ManejoArcade`, galopa y usa poderes
+con los remotos reales. Un registro en el servidor anotó la consola, vueltas,
+reapariciones, caídas, súper turbos y castigos.
+
+### Probado de verdad en Studio
+
+| Qué | Resultado |
+|-----|-----------|
+| Consola | Sin errores del juego en ninguna carrera. Solo queda el aviso `rbxassetid://203785492 ... Asset type does not match`, que es del plugin de Rojo (su sonido), no del juego. |
+| Flujo de partida | Lobby → 3-2-1 → carrera → fin → lobby, rotando Pradera → Cañón → Glaciar, una y otra vez (más de 15 carreras). |
+| Carreras completas del jugador | Con todo el código final: terminó el Cañón (88,4 s) y el Glaciar (98,8 s) sin errores, caídas ni castigos. La Pradera la terminó antes varias veces (85,4 s, 89,9 s, 101,4 s) sin errores. |
+| IA | 7 IA terminan las 3 pistas en todas las carreras (unos 70-85 s; las difíciles suelen ir adelante). Las que quedan trabadas reaparecen solas. |
+| Galope | Perfectos, débiles y sus turbos; también con la barra espaciadora de verdad (perfecto a ~0,96 s, débil a 0,4 s). |
+| Súper turbo | Salió varias veces en las tres pistas (alfalfa + 3 perfectos), sin castigos. |
+| Poderes | Rebuzno, herradura, pulgas, globo y alfalfa usados por el jugador y por las IA, sin errores. |
+| Caídas | El globo sacaba mulitas por encima de los muros (arreglado, ver progreso). Tras el arreglo, ninguna caída en las carreras siguientes. |
+| Agujeros en la pista | Escaneo de todo lo que hay entre los muros en las 3 pistas: 0 agujeros. |
+| Validación de velocidad | Dos castigos sin trampa en más de 20 carreras, los dos en el Cañón entre IA: uno de un cuadro a 242 (arreglado: ahora necesita 0,1 s) y uno sostenido de 107 de 98 (no se pudo repetir). Las trampas M1 (golpe de 400) y A3 (120 sostenido) siguen castigadas, probado en Studio. |
+| Monedas | +12 al terminar 8º, +5 al no terminar; se guardan y siguen ahí al volver a dar Play (de 22 a más de 180 en la sesión). |
+| Guardado | Al entrar carga (`DatosGuardables = true`) y marca la sesión; al detener guarda y suelta la marca (leído del DataStore). |
+| Tienda (skins) | El servidor rechaza: comprar sin monedas, comprar dos veces y poner una skin no comprada. Comprar Nieve (100) descuenta y "Poner" cambia los colores de la mulita. Tras Stop y Play, sigue comprada y puesta. |
+| Teclado real | W acelera a 45, D gira, Espacio galopa, E usa el poder, R reaparece. |
+| Celular (emulador iPhone 14) | Se ven ◀ ▶, VOLVER, GALOPE, FRENAR y PODER sin taparse con el panel, el velocímetro ni las monedas; la mulita acelera sola; el tutorial muestra los textos táctiles ("Toca PODER", "Toca GALOPE…"). El botón ↺ se veía vacío (arreglado: dice VOLVER). |
+| Tutorial | Sale en la primera carrera de la visita, con los consejos de a uno. |
+| Rendimiento con 8 mulitas | Servidor: ~1,2 ms de scripts y ~2,4 ms de física por cuadro; ~830 piezas, 16 kbps de datos. Nada lento. Los ~40 fps de Studio son del dibujo (cliente y servidor en la misma ventana), no del juego. |
+
+### Lo que tienes que probar tú
+
+No se pudo probar desde aquí:
+1. **Mando**: Studio no tiene un mando conectado y la herramienta no lo simula.
+   Probar con un mando de verdad (gatillos, palanca, cruz, A/X/Y).
+2. **Toques en el celular**: el emulador muestra los botones, pero los clics
+   del mouse no cuentan como dedos en nuestros botones. Probar en un teléfono de
+   verdad (o en el emulador tocando con el mouse, a ver si a ti te responde):
+   GALOPE, FRENAR, ◀ ▶, VOLVER, PODER y dos dedos a la vez.
+3. **Varios jugadores reales, lag y empujones entre jugadores** (A1, A2, A3, B6
+   y "Con 3 jugadores" de cada fase).
+4. **Sensación de manejo**: si las curvas, la rampa y el hielo se sienten bien,
+   y si el globo chocando contra la barrera invisible se ve raro.
+5. **Bloqueo de sesión entre dos servidores** (solo en el juego publicado).
+6. **El aviso de velocidad del Cañón**: bajar varias veces la rampa del Cañón
+   con turbo entre las IA y mirar si sale "Vuelve … s atrás".
+7. **Las trampas a propósito** (A3, M1, M2): los comandos de abajo.
 
 ## Estado (segunda tanda, 25/12/2026)
 
@@ -91,6 +138,8 @@ Todo lo de este documento, y en especial:
 - En la ventana del cliente:
   `local m = workspace.Mulitas:FindFirstChild("Mulita_" .. game.Players.LocalPlayer.UserId); m.AssemblyLinearVelocity = m.CFrame.LookVector * 400`
 - Esperado: aviso "golpe de velocidad" y la mulita queda quieta un momento.
+  (Desde la tercera tanda el golpe tiene que durar 0,1 s; este comando igual
+  lo dispara, porque la mulita conserva la velocidad. Probado en Studio.)
 - Sin trampa: chocar de frente contra otra mulita que viene con turbo. No debe saltar.
 
 ### M2 — Flotar sobre el vacío

@@ -780,3 +780,27 @@ no chocan (`CanCollide = false`), como efectos o zonas invisibles.
 **`TweenService`**: anima una propiedad desde su valor actual hasta otro, y Roblox
 calcula los cuadros intermedios. `TweenInfo.new(duración, curva, dirección)` dice
 cómo: `Quad` con `Out` arranca rápido y frena al final.
+
+## Tercera tanda (pruebas en Studio)
+
+**`WedgePart`**: una pieza con forma de cuña (un triángulo rectángulo estirado).
+Acostada, sirve para tapar huecos triangulares, como la esquina de afuera de una
+curva. Su ángulo recto está abajo y atrás (lados -Y y +Z de la pieza).
+
+**Barrera invisible**: una pieza con `Transparency = 1` (no se ve) pero
+`CanCollide = true` (se choca). Con `CanQuery = false` además, los rayos la
+atraviesan: así no confunde a la cámara ni al rayo que busca el suelo.
+
+**Letras sin un símbolo**: no todas las fuentes de Roblox tienen todos los
+símbolos de Unicode. Si falta uno (como ↺ en GothamBold), se ve un cuadradito
+vacío. Por eso conviene usar palabras o símbolos comunes en los botones.
+
+**Gravedad sin roce**: una pieza con `Friction = 0` sobre una rampa resbala
+cuesta abajo con toda la fuerza de la gravedad de Roblox (`Workspace.Gravity`,
+196,2 studs/s²). Si además el código suma su propio empujón de pendiente, la
+pendiente se siente dos veces.
+
+**Un cuadro suelto de la física**: cuando dos piezas quedan metidas una dentro
+de otra, Roblox las separa de golpe y una puede tener, durante un solo cuadro,
+una velocidad enorme. Por eso una regla contra trampas no debe castigar por un
+solo cuadro: tiene que pedir que dure un poquito (0,1 s).
