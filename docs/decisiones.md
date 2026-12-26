@@ -46,3 +46,5 @@ y cambiarla si no convence.
     promedio de los últimos 2 s todavía incluye el turbo y no debe castigarse.
 11. **A3: los márgenes no se tocaron** (× 1,2 + 8). Bajarlos es tentador (ver B5),
     pero sin probar con lag en Studio es arriesgado.
+12. **M1: `FactorExtremo = 2`** (castigo inmediato al doble de la velocidad permitida).
+    Es el número redondo más simple que ningún choque normal debería alcanzar.

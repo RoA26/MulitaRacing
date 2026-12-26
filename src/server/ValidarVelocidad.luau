@@ -5,8 +5,9 @@
 -- responda sin retraso): un tramposo podría cambiar ese cálculo y volar.
 --
 -- Mira dos cosas, porque un tramposo puede engañar a cada una por separado:
---   1. La velocidad que DICE la pieza (AssemblyLinearVelocity). Si se pasa del
---      límite durante un rato (TiempoTolerancia), es trampa.
+--   1. La velocidad que DICE la pieza (AssemblyLinearVelocity). Si pasa del
+--      doble del límite, es trampa al instante; si se pasa un poco del
+--      límite, solo si dura un rato (TiempoTolerancia).
 --   2. La distancia que REALMENTE recorrió en los últimos segundos
 --      (VentanaMedicion). Un tramposo puede mover la mulita cambiando su posición
 --      directamente, con la velocidad en 0, y el punto 1 no lo vería. Tampoco
@@ -107,8 +108,16 @@ local function revisar(jugador: Player, dt: number)
 
 	local permitida = velocidadPermitida(mulita)
 
-	-- 1. Velocidad reportada, con tolerancia: un choque puede lanzarla un instante.
+	-- 1. Velocidad reportada.
 	local reportada = horizontal(mulita.AssemblyLinearVelocity)
+	-- Muy por encima del límite: castigo inmediato. Un golpe así, aunque dure
+	-- un instante y recorra poco, sirve para lanzar a otra mulita fuera de la
+	-- pista. Ningún choque normal llega a esto.
+	if reportada > permitida * Validacion.FactorExtremo then
+		castigar(jugador, estado, string.format("golpe de velocidad de %.0f studs/s (máximo %.0f)", reportada, permitida))
+		return
+	end
+	-- Algo por encima: tolerancia, porque un choque puede lanzarla un instante.
 	if reportada > permitida then
 		estado.tiempoExcedido += dt
 	else

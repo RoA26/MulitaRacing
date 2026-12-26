@@ -163,6 +163,12 @@ local ValidacionVelocidad = {
 	-- de castigar. Un choque puede lanzar la mulita un instante; eso no es trampa.
 	TiempoTolerancia = 0.5,
 
+	-- Si la velocidad reportada pasa de la permitida multiplicada por esto, se
+	-- castiga al instante, sin tolerancia. Sirve contra golpes cortísimos de
+	-- velocidad para lanzar a otros. Las mulitas son livianas y no rebotan, así
+	-- que un choque normal no llega al doble.
+	FactorExtremo = 2,
+
 	-- Segundos de recorrido sobre los que el servidor mide la velocidad real.
 	-- Más largo = menos castigos por error cuando hay lag, pero el tramposo
 	-- tarda un poco más en ser descubierto (y vuelve más atrás).

@@ -50,3 +50,9 @@ Esta es la lista de lo que hay que probar en Studio, con qué mirar en cada caso
 - **Velocidad reportada**: en la ventana del cliente:
   `local m = workspace.Mulitas:FindFirstChild("Mulita_" .. game.Players.LocalPlayer.UserId); for i = 1, 60 do m.AssemblyLinearVelocity = m.CFrame.LookVector * 120; task.wait() end`
   Esperado: aviso "velocidad de … studs/s" y vuelta atrás.
+
+### M1 — Golpe de velocidad corto
+- En la ventana del cliente:
+  `local m = workspace.Mulitas:FindFirstChild("Mulita_" .. game.Players.LocalPlayer.UserId); m.AssemblyLinearVelocity = m.CFrame.LookVector * 400`
+- Esperado: aviso "golpe de velocidad" y la mulita queda quieta un momento.
+- Sin trampa: chocar de frente contra otra mulita que viene con turbo. No debe saltar.
