@@ -38,6 +38,9 @@ local alturaCaida = -math.huge
 -- Hora en que cada jugador podrá volver a pedir reaparecer con R.
 local proximaReaparicionManual: { [Player]: number? } = {}
 
+-- Cuántas veces se teletransportó cada mulita (ver colocar).
+local turnoColocar: { [Player]: number? } = {}
+
 -- Segundos seguidos que cada mulita lleva sobre el vacío (sin pista debajo).
 local tiempoSobreVacio: { [Player]: number? } = {}
 
@@ -107,7 +110,17 @@ function ServicioMulitas.colocar(jugador: Player, destino: CFrame)
 	end
 
 	-- Si está congelada a propósito, se queda anclada; si no, la soltamos luego.
-	task.delay(Aparicion.TiempoAncladaAlColocar, ServicioMulitas.devolverControl, jugador)
+	-- El turno evita un problema con dos teletransportes seguidos: el aviso del
+	-- primero llegaría cuando el segundo apenas empezó y la soltaría antes de
+	-- que la computadora del jugador vea la nueva posición. Solo suelta la
+	-- mulita el aviso del ÚLTIMO teletransporte.
+	local turno = (turnoColocar[jugador] or 0) + 1
+	turnoColocar[jugador] = turno
+	task.delay(Aparicion.TiempoAncladaAlColocar, function()
+		if turnoColocar[jugador] == turno then
+			ServicioMulitas.devolverControl(jugador)
+		end
+	end)
 end
 
 -- Lleva al jugador a su punto de reaparición.
@@ -272,6 +285,7 @@ local function alSalirJugador(jugador: Player)
 	congelados[jugador] = nil
 	proximaReaparicionManual[jugador] = nil
 	tiempoSobreVacio[jugador] = nil
+	turnoColocar[jugador] = nil
 	if mulita ~= nil then
 		mulita:Destroy()
 	end

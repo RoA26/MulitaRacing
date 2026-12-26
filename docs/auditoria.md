@@ -121,8 +121,8 @@ se castigan al instante.
   antes de que su computadora vea la nueva posición: la física del jugador la "pisa"
   con la vieja y la mulita vuelve atrás (o cae otra vez).
 - **Solución**: un número de turno por jugador. Cada `colocar` lo sube y el aviso
-  programado solo suelta la mulita si sigue siendo el último turno. `quitarControl`
-  desaparece (ya no lo usa nadie después de A3).
+  programado solo suelta la mulita si sigue siendo el último turno. El otro origen,
+  `quitarControl`, se borró en A3 (ya no lo usaba nadie).
 
 ### M4 — Un error dentro del ciclo detiene las carreras para siempre
 - **Archivo**: `src/server/Partida.luau:253`.

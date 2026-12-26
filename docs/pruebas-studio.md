@@ -60,8 +60,16 @@ Esta es la lista de lo que hay que probar en Studio, con qué mirar en cada caso
 ### M2 — Flotar sobre el vacío
 - Sin trampa: correr 3 vueltas saltando la cresta de la colina con turbo. No debe
   salir el aviso "sobre el vacío" ni reaparecer solo.
-- Con trampa, en la ventana del cliente (la sube 30 studs y la deja flotando):
-  `local m = workspace.Mulitas:FindFirstChild("Mulita_" .. game.Players.LocalPlayer.UserId); m.Anchored = false; for i = 1, 240 do m.AssemblyLinearVelocity = Vector3.new(0, 0, 0); m.CFrame = m.CFrame + Vector3.new(0.5, 0, 0); task.wait() end`
+- Con trampa, en la ventana del cliente (la mueve de costado a 30 studs/s sin dejarla caer):
+  `local m = workspace.Mulitas:FindFirstChild("Mulita_" .. game.Players.LocalPlayer.UserId); for i = 1, 240 do m.AssemblyLinearVelocity = Vector3.new(0, 0, 0); m.CFrame = m.CFrame + Vector3.new(0.5, 0, 0); task.wait() end`
   sobre el borde de una curva, hacia afuera de la pista.
   Esperado: a los 2 s fuera de la pista, aviso "sobre el vacío" y reaparece.
   (Si la validación de velocidad salta antes, también está bien.)
+
+### M3 — Dos teletransportes seguidos
+- Difícil de provocar a mano. Una forma: apretar R justo al caerse de la pista (o
+  dejar que la validación de velocidad la devuelva justo después de reaparecer).
+- Esperado: la mulita queda quieta medio segundo en el lugar nuevo y después se
+  maneja normal; nunca "vuelve" sola al lugar anterior.
+- Con *Incoming Replication Lag* en 0,3: reaparecer con R varias veces. Si la mulita
+  vuelve sola al lugar donde estaba, es el problema B4 (anotarlo).
