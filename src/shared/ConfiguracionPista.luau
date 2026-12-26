@@ -452,9 +452,9 @@ local ConfiguracionPista = {
 	-- Más altas que una mulita en el aire y un poco más anchas que el camino.
 	AlturaCheckpoint = 20,
 	MargenCheckpoint = 4,
-	-- Mientras probamos, se ven como paredes casi transparentes. Pon false para
-	-- esconderlos.
-	MostrarCheckpoints = true,
+	-- Con true se ven como paredes casi transparentes (sirve para probar). En el
+	-- juego van escondidos: las paredes azules hacían ver la pista sin terminar.
+	MostrarCheckpoints = false,
 	TransparenciaCheckpoint = 0.85,
 	-- Grosor (a lo largo del camino) y alto de la franja blanca de la línea de salida.
 	GrosorLinea = 3,

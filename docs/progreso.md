@@ -516,3 +516,6 @@ el manejo, B5 ni el duelo de tiempo.
    Se borran la Baseplate gris y el SpawnLocation de la plantilla (decisión 69).
    Capturas antes y después de las tres pistas desde arriba y del Cañón desde la
    cámara de carrera: el camino se sigue leyendo bien con la bruma.
+3. **Checkpoints escondidos** (`MostrarCheckpoints = false`): las paredes azules
+   casi transparentes eran para probar y hacían ver la pista sin terminar
+   (se ven en las capturas de antes). Siguen funcionando igual.
