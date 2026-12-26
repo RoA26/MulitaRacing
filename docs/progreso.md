@@ -14,7 +14,7 @@ Si la conversación se resume: releer `CLAUDE.md` y este archivo antes de seguir
 | Paso 0 — limpieza (B3, B6, B13, B14) | hecho | — |
 | Fase 2 — carrera completa | hecho | fase-2 |
 | Fase 3 — mulitas con IA | hecho | fase-3 |
-| Fase 4 — poderes | en curso | fase-4 |
+| Fase 4 — poderes | hecho | fase-4 |
 | Fase 5 — súper turbo | pendiente | fase-5 |
 | Fase 6 — contenido (3 pistas, 4 mulitas) | pendiente | fase-6 |
 | Fase 7 — monedas y skins | pendiente | fase-7 |
@@ -103,6 +103,10 @@ Plan:
    (vale igual para jugadores e IA).
 5. **La IA usa poderes.**
 6. Revisión, pruebas para Studio y etiqueta `fase-4`.
+
+Hecho. Límites conocidos: el volante invertido lo aplica la computadora del jugador
+(un tramposo podría ignorarlo, pero solo se quita una desventaja), y el salto del
+globo puede pasar un muro en curva (cae y reaparece, como cualquier caída).
 ## Fase 5 — súper turbo (pendiente)
 ## Fase 6 — contenido (pendiente)
 ## Fase 7 — monedas (pendiente)

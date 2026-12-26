@@ -154,3 +154,40 @@ dentro de un tramo. Hay que confirmar que todo sigue funcionando.
 - Si se van los 3 jugadores a mitad de carrera, la carrera termina enseguida.
 - Choques entre jugadores e IA: empujarse no debe disparar la validación de
   velocidad del jugador (si pasa, anotar cuándo).
+
+## Fase 4 — poderes
+
+### Con 1 jugador (y 7 IA)
+- Hay 4 filas de 3 cajas amarillas que giran: recta principal, curva norte, meseta de
+  la rampa y curva sur.
+- Al pasar por una caja: desaparece, reaparece a los 4 s, y abajo a la derecha sale
+  el nombre del poder con "E para usar". Si ya tenías uno, la caja se rompe igual y
+  el poder no cambia.
+- Con E (o el botón X del mando) se usa y el recuadro desaparece. Probar cada poder:
+  - **Rebuzno sónico**: se ve una onda celeste; las mulitas a menos de 25 studs salen
+    empujadas hacia afuera.
+  - **Herradura bumerán**: una herradura vuela hasta el de adelante (o al 2º si vas
+    primero), lo levanta y lo frena, y vuelve hacia ti.
+  - **Nube de pulgas**: al segundo, el 1º (o el 2º si el 1º eres tú) suelta pulgas
+    marrones durante 3 s. Si te toca a ti: aviso "¡Pulgas! Volante invertido" y A/D
+    giran al revés.
+  - **Mulita globo**: sale un globo rosado arriba y das un salto hacia adelante.
+  - **Alfalfa cósmica**: la estamina se llena, salen brillos verdes y el aviso
+    "¡Alfalfa cósmica!" dura 8 s.
+- Las IA también recogen y usan poderes (se las ve rebuznar, saltar…).
+- **Validación de velocidad**: mirar el Output del servidor durante toda la carrera.
+  No debe salir ningún aviso "golpe de velocidad", "velocidad de…" ni "recorrió a…"
+  al recibir golpes de las IA ni al usar el globo. Si sale, anotar qué poder fue.
+- Al volver al lobby no tienes poder y las cajas están todas.
+- **Interruptor**: poner `CastigoActivado = false` en ConfiguracionMulita
+  (ValidacionVelocidad) y comprobar que, si salta la validación, solo avisa
+  "(Castigo apagado: no se hace nada.)". Volver a ponerlo en true.
+
+### Con 3 jugadores
+- Golpear a otro jugador con rebuzno y herradura: en SU pantalla la mulita sale
+  empujada o lanzada (el servidor toma su física un momento) y después responde
+  normal. En el Output no debe aparecer ningún castigo.
+- Pulgas: al 1º le salen las pulgas y su volante se invierte 3 s.
+- Que dos jugadores recojan cajas a la vez: cada uno recibe su poder.
+- Con lag (Studio: Network → simular demora) repetir los golpes y anotar si
+  aparece algún castigo injusto.
