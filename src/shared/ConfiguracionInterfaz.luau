@@ -112,6 +112,23 @@ local ConfiguracionInterfaz = {
 		ColorAviso = Color3.fromRGB(255, 240, 150),
 	}),
 
+	-- Selector de mulita, en el lobby: una columna de botones a la izquierda.
+	Selector = table.freeze({
+		Margen = 20,
+		AnchoBoton = 200,
+		AltoBoton = 44,
+		Separacion = 8,
+		TamanoTexto = 18,
+		TamanoTitulo = 20,
+		-- Cuadradito con el color de la mulita, a la izquierda del nombre.
+		TamanoMuestra = 28,
+		ColorBoton = Color3.fromRGB(20, 20, 20),
+		TransparenciaBoton = 0.4,
+		-- La elegida se marca con un borde de este color.
+		ColorElegida = Color3.fromRGB(255, 220, 80),
+		GrosorBorde = 3,
+	}),
+
 	-- Pantalla final con el podio y la tabla de tiempos.
 	PantallaFinal = table.freeze({
 		-- Fondo oscuro que cubre toda la pantalla, para que se lea bien.

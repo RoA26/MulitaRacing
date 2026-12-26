@@ -672,3 +672,24 @@ jugador elige en Roblox. Respetarla es parte de hacer un juego accesible.
 
 **TextButton.Activated**: se dispara al hacer clic, tocar la pantalla o apretar con
 el mando; sirve para todos los dispositivos.
+
+## Fase 6 — contenido
+
+**Varias pistas en un mismo lugar**: se construyen todas al empezar, separadas, y la
+partida elige cuál se corre. Es más simple que borrar y rearmar una pista entre
+carreras.
+
+**CustomPhysicalProperties**: cambia el roce, el peso y el rebote de una pieza. Sirve
+para que el hielo no resbale más que la tierra.
+
+**Random.new(semilla)**: un generador de azar propio. Con la misma semilla da siempre
+los mismos números: la decoración "al azar" sale igual en todos los servidores.
+
+**Lighting**: la luz del juego (hora del día, color del ambiente, niebla). Si la
+cambia el servidor, la ven todos.
+
+**Massless**: una pieza que no pesa. Las orejas, la cola y las patas no cambian
+cómo se mueve la mulita.
+
+**UIListLayout y UIStroke**: UIListLayout acomoda los botones uno debajo del otro;
+UIStroke dibuja un borde alrededor de un elemento de pantalla.

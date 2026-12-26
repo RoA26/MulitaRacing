@@ -13,12 +13,14 @@ local RunService = game:GetService("RunService")
 
 local ConfiguracionIA = require(ReplicatedStorage.Compartido.ConfiguracionIA)
 local ConfiguracionMulita = require(ReplicatedStorage.Compartido.ConfiguracionMulita)
+local ConfiguracionMulitas = require(ReplicatedStorage.Compartido.ConfiguracionMulitas)
 local ManejoArcade = require(ReplicatedStorage.Compartido.ManejoArcade)
 local Mulitas = require(ReplicatedStorage.Compartido.Mulitas)
 local Reloj = require(ReplicatedStorage.Compartido.Reloj)
 local ConstruirPista = require(script.Parent.ConstruirPista)
 local ControlGalope = require(script.Parent.ControlGalope)
 local ControlPoderes = require(script.Parent.ControlPoderes)
+local EleccionMulitas = require(script.Parent.EleccionMulitas)
 local Pilotos = require(script.Parent.Pilotos)
 local ReglasEstamina = require(script.Parent.ReglasEstamina)
 local ReglasIA = require(script.Parent.ReglasIA)
@@ -214,6 +216,9 @@ function ControladorIA.crear(cantidad: number): { Piloto }
 		-- Al crear el piloto, ServicioMulitas ya le arma la mulita. El estado se
 		-- guarda enseguida, en el mismo cuadro, antes de que la IA maneje.
 		local piloto = Pilotos.crearIA("IA_" .. creadas, nombre, nombreDificultad)
+		-- Cada IA con una mulita distinta, en orden.
+		local modelos = ConfiguracionMulitas.Orden
+		EleccionMulitas.elegir(piloto, modelos[((creadas - 1) % #modelos) + 1])
 		estados[piloto] = {
 			dificultad = dificultad,
 			manejo = ManejoArcade.nuevoEstado(),

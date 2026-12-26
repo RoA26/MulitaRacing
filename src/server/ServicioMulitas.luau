@@ -71,6 +71,9 @@ local puntoDeReaparicion: (Piloto) -> CFrame = puntoPorDefecto
 
 local crearMulita: (piloto: Piloto) -> ()
 
+-- Funciones a las que se avisa cada vez que se crea una mulita (para vestirla).
+local avisosCrear: { (Piloto, BasePart) -> () } = {}
+
 -- ── Control de la física ────────────────────────────────────────────────────
 
 -- Devuelve al piloto el control de la física de su mulita, si corresponde.
@@ -191,6 +194,12 @@ end
 
 function ServicioMulitas.definirPuntoDeReaparicion(funcion: (Piloto) -> CFrame)
 	puntoDeReaparicion = funcion
+end
+
+-- Llama a "funcion" cada vez que se crea una mulita, antes de ponerla en el
+-- mundo (EleccionMulitas la viste así).
+function ServicioMulitas.alCrearMulita(funcion: (Piloto, BasePart) -> ())
+	table.insert(avisosCrear, funcion)
 end
 
 function ServicioMulitas.obtener(piloto: Piloto): BasePart?
@@ -322,6 +331,10 @@ crearMulita = function(piloto: Piloto)
 
 	-- Si nace durante una cuenta regresiva, nace congelada.
 	mulita.Anchored = congelados[piloto] == true
+
+	for _, aviso in avisosCrear do
+		aviso(piloto, mulita)
+	end
 
 	mulita.Parent = carpeta
 	mulitaDe[piloto] = mulita

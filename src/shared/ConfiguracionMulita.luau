@@ -223,7 +223,8 @@ local SuperTurbo = {
 }
 
 -- ── Apariencia ──────────────────────────────────────────────────────────────
--- Provisional: un bloque marrón hasta que tengamos el modelo de la mula.
+-- La caja de choque, igual para todas las mulitas (es invisible: lo que se ve son
+-- las piezas del modelo elegido, ver ConfiguracionMulitas).
 local Apariencia = {
 	-- Vector3 guarda tres números: ancho, alto y largo (en studs).
 	-- Más largo que ancho para que se note hacia dónde mira.

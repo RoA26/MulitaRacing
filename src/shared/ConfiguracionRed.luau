@@ -17,6 +17,8 @@ local ConfiguracionRed = {
 		PedirReaparecer = table.freeze({ Rafaga = 3, PorSegundo = 1 }),
 		-- Un poder por caja: 2 por segundo sobra.
 		UsarPoder = table.freeze({ Rafaga = 3, PorSegundo = 2 }),
+		-- Elegir mulita: cada elección rearma la mulita; 2 por segundo sobra.
+		ElegirMulita = table.freeze({ Rafaga = 4, PorSegundo = 2 }),
 	}),
 }
 

@@ -148,3 +148,13 @@ y cambiarla si no convence.
 43. **La prueba de pistas** revisa que la largada tenga lugar para 8, que haya rampa,
     bajada y curvas, que ningún tramo se cruce o se acerque a otro, que no haya más
     de 4 tramos sin checkpoint y que las pistas no se encimen.
+44. **Las 4 mulitas (parda, tordilla, overa, mora) comparten la caja de choque**, que
+    se vuelve invisible; lo que se ve son piezas pegadas sin peso ni choque. Así
+    corren exactamente igual (la prueba comprueba que un modelo solo tiene campos
+    de aspecto).
+45. **Los colores de cada mulita van por parte** (Cuerpo, Crin, Patas, Hocico,
+    Manchas): las skins de la tienda (fase 7) cambian esos colores.
+46. **El servidor acepta cambiar de mulita en cualquier momento** (solo cambia el
+    aspecto; el botón solo se muestra en el lobby). Comprueba que el nombre exista y
+    tiene límite de mensajes.
+47. **A las IA se les reparten los 4 modelos en orden.**

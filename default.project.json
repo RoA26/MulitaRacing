@@ -49,6 +49,9 @@
         },
         "UsarPoder": {
           "$className": "RemoteEvent"
+        },
+        "ElegirMulita": {
+          "$className": "RemoteEvent"
         }
       }
     }
