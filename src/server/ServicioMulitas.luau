@@ -14,6 +14,7 @@ local Workspace = game:GetService("Workspace")
 
 local ConfiguracionMulita = require(ReplicatedStorage.Compartido.ConfiguracionMulita)
 local Mulitas = require(ReplicatedStorage.Compartido.Mulitas)
+local LimiteMensajes = require(script.Parent.LimiteMensajes)
 
 local Apariencia = ConfiguracionMulita.Apariencia
 local Fisica = ConfiguracionMulita.Fisica
@@ -307,7 +308,7 @@ function ServicioMulitas.iniciar()
 	Players.PlayerAdded:Connect(crearMulita)
 	Players.PlayerRemoving:Connect(alSalirJugador)
 	RunService.Heartbeat:Connect(revisarCaidas)
-	PedirReaparecer.OnServerEvent:Connect(alPedirReaparecer)
+	LimiteMensajes.conectar(PedirReaparecer, alPedirReaparecer)
 	for _, jugador in Players:GetPlayers() do
 		crearMulita(jugador)
 	end

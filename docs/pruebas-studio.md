@@ -80,3 +80,12 @@ Esta es la lista de lo que hay que probar en Studio, con qué mirar en cada caso
 - Esperado: en el Output sale "Error en la partida; se vuelve al lobby." con la
   lista de funciones; los corredores vuelven al lobby descongelados; a los 5 s vuelve
   a empezar la cuenta del lobby. Borrar la línea de prueba al terminar.
+
+## Paso 0 — limpieza
+
+### B3 — Límite de mensajes
+- 1 jugador: galopar muchas veces seguidas y apretar R varias veces. Todo debe
+  responder igual que antes (el límite es más alto que lo que permite el juego).
+- Con trampa, en la ventana del cliente:
+  `for i = 1, 2000 do game.ReplicatedStorage.Remotos.IniciarGalope:FireServer() end`
+  Esperado: el servidor no se traba y el Output no se llena de mensajes.

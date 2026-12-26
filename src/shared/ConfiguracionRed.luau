@@ -1,0 +1,21 @@
+--!strict
+-- ConfiguracionRed
+-- Límites de mensajes que el servidor acepta de cada jugador (ver LimiteMensajes).
+-- Rafaga = mensajes seguidos permitidos; PorSegundo = ritmo sostenido.
+
+local ConfiguracionRed = {
+	-- Para cualquier RemoteEvent que no esté en la lista de abajo.
+	LimitePorDefecto = table.freeze({ Rafaga = 5, PorSegundo = 2 }),
+
+	-- Límites propios, por nombre del RemoteEvent.
+	LimitePorRemoto = table.freeze({
+		-- Cada galope son dos mensajes (iniciar y confirmar) y hay al menos
+		-- 1,5 s de espera entre galopes: 4 por segundo sobra.
+		IniciarGalope = table.freeze({ Rafaga = 6, PorSegundo = 4 }),
+		ConfirmarGalope = table.freeze({ Rafaga = 6, PorSegundo = 4 }),
+		-- R tiene 5 s de espera en el servidor: 1 por segundo sobra.
+		PedirReaparecer = table.freeze({ Rafaga = 3, PorSegundo = 1 }),
+	}),
+}
+
+return table.freeze(ConfiguracionRed)

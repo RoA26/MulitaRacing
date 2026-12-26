@@ -24,6 +24,7 @@ local Workspace = game:GetService("Workspace")
 
 local ConfiguracionMulita = require(ReplicatedStorage.Compartido.ConfiguracionMulita)
 local Mulitas = require(ReplicatedStorage.Compartido.Mulitas)
+local LimiteMensajes = require(script.Parent.LimiteMensajes)
 local ReglasGalope = require(script.Parent.ReglasGalope)
 
 local Estamina = ConfiguracionMulita.Estamina
@@ -199,8 +200,9 @@ end
 
 -- Arranca el control del galope. Se llama una sola vez, desde Principal.
 function ControlGalope.iniciar()
-	IniciarGalope.OnServerEvent:Connect(alIniciarGalope)
-	ConfirmarGalope.OnServerEvent:Connect(alConfirmarGalope)
+	-- Con límite de mensajes por segundo (ver LimiteMensajes).
+	LimiteMensajes.conectar(IniciarGalope, alIniciarGalope)
+	LimiteMensajes.conectar(ConfirmarGalope, alConfirmarGalope)
 	RunService.Heartbeat:Connect(alPasarCuadro)
 	Players.PlayerAdded:Connect(alEntrarJugador)
 	Players.PlayerRemoving:Connect(alSalirJugador)
