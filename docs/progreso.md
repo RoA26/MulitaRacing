@@ -584,3 +584,17 @@ rendimiento en un teléfono de verdad. La lista para Aatenea está en
 `docs/pruebas-studio.md`.
 
 **No se tocó (como se pidió):** el manejo, B5 y el duelo de tiempo.
+
+## Quinta tanda — Glaciar, sonido, impacto, IA y duelo (26/12/2026)
+
+### Registro de cambios
+
+1. **Glaciar** (ConfiguracionCarrera, Partida): ¿patina de más el hielo o
+   falla el piloto automático? Falla el piloto automático. En Studio, el camino
+   del Glaciar tiene el mismo roce que las otras pistas, y las 7 IA (que manejan
+   con la misma física) no chocaron en ninguna curva. Pero el Glaciar tiene las
+   curvas más cerradas del juego, así que una persona que frena tarda más: el
+   cierre allí es ahora "ganador + 45 s" (antes 30). La prueba de pistas
+   comprueba que el cierre por pista nombre una pista real y nunca dé menos
+   tiempo. Ver decisión 72.
+

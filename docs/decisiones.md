@@ -264,3 +264,18 @@ y cambiarla si no convence.
     studs por debajo de la pista y piezas grandes a más de 45 studs del centro
     del camino: nadie puede apoyarse en ellas para cortar camino, y la prueba de
     pistas comprueba la altura del suelo.
+
+## Quinta tanda — Glaciar, sonido, impacto, IA y duelo
+
+72. **Glaciar: el hielo no patina de más; se alarga el cierre.** El camino de
+    las tres pistas tiene el mismo roce (0,3, de plástico liso) y el manejo usa
+    el mismo agarre (5): el material "Glacier" es solo de aspecto (comprobado en
+    Studio). Las IA del servidor no chocaron ni una vez en las curvas del
+    Glaciar; mi piloto automático del cliente sí, así que lo que fallaba era el
+    piloto automático. Lo que sí es distinto: el Glaciar tiene las curvas más
+    cerradas (90°, 94° y 99°; en las otras pistas, 68° como mucho), y una persona
+    que frena en ellas llega lejos de la IA difícil. Se eligió lo más simple de
+    lo permitido: el cierre pasa de "ganador + 30 s" a "ganador + 45 s" solo en el
+    Glaciar (`TiempoLimitePorPista`). No se tocó el agarre (cambiaría el manejo)
+    ni el ancho de las curvas (los muros son tramos rectos; ensanchar solo las
+    esquinas pide rehacer cómo se arman).

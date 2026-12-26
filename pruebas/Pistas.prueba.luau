@@ -6,6 +6,7 @@
 local Prueba = require("./Prueba")
 local ConfiguracionPista = require("../.herramientas/pruebas/ConfiguracionPista")
 local ConfiguracionMulita = require("../.herramientas/pruebas/ConfiguracionMulita")
+local ConfiguracionCarrera = require("../.herramientas/pruebas/ConfiguracionCarrera")
 
 local prueba = Prueba.nueva("Pistas")
 local C = ConfiguracionPista
@@ -222,6 +223,17 @@ for i = 1, #cajas do
 		local encimadas = a.minX < b.maxX and b.minX < a.maxX and a.minZ < b.maxZ and b.minZ < a.maxZ
 		prueba.comprobar(not encimadas, a.nombre .. " y " .. b.nombre .. " se enciman")
 	end
+end
+
+-- Tiempo de cierre por pista: cada nombre es una pista que existe y nunca da
+-- menos tiempo que el general (la idea es dar más, no menos).
+local nombresPistas: { [string]: boolean } = {}
+for _, tema in C.Pistas do
+	nombresPistas[tema.Nombre] = true
+end
+for nombre, segundos in ConfiguracionCarrera.TiempoLimitePorPista do
+	prueba.comprobar(nombresPistas[nombre] == true, "TiempoLimitePorPista: no hay pista " .. nombre)
+	prueba.comprobar(segundos >= ConfiguracionCarrera.TiempoLimiteTrasGanador, "TiempoLimitePorPista: " .. nombre .. " da menos tiempo que el general")
 end
 
 prueba.terminar()

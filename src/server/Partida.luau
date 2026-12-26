@@ -252,8 +252,11 @@ local function correr()
 		-- Cuando llega el primero, empieza el tiempo límite para los demás.
 		-- Lo publicamos como FinFase para que la pantalla lo muestre.
 		if algunoTermino and finPorGanador == nil then
-			finPorGanador = t + ConfiguracionCarrera.TiempoLimiteTrasGanador
-			ponerFase(Nombres.Fases.Carrera, t + ConfiguracionCarrera.TiempoLimiteTrasGanador)
+			local pista = EstadoPartida:GetAttribute("Pista")
+			local limite = (if typeof(pista) == "string" then ConfiguracionCarrera.TiempoLimitePorPista[pista] else nil)
+				or ConfiguracionCarrera.TiempoLimiteTrasGanador
+			finPorGanador = t + limite
+			ponerFase(Nombres.Fases.Carrera, t + limite)
 		end
 
 		local seAcaboElLimite = finPorGanador ~= nil and t >= finPorGanador
