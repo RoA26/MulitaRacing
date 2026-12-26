@@ -711,3 +711,25 @@ usarlo se revisa campo por campo y se arma una tabla limpia.
 
 **Atributos con listas**: los atributos no guardan tablas. Una lista se puede
 mandar como texto separado por comas y separarla con `string.split`.
+
+## Segunda tanda — guardado
+
+**Bloqueo de sesión**: junto con los datos se guarda una marca "los usa tal servidor
+hasta tal hora". Un servidor solo escribe si la marca es suya. Si un servidor se cae
+sin soltarla, la marca vence sola.
+
+**`UpdateAsync` que no escribe**: si la función que le pasas devuelve `nil`, Roblox
+no cambia nada. Sirve para "escribir solo si…". Ojo: Roblox puede llamar a esa
+función más de una vez (si otro servidor escribió en el medio), así que vale lo de
+la última llamada.
+
+**`os.time()` y `os.clock()`**: `os.time()` es la hora del mundo en segundos, igual
+en todos los servidores. `os.clock()` cuenta desde que arrancó este servidor:
+sirve para medir duraciones, pero no para comparar entre servidores.
+
+**`HttpService:GenerateGUID(false)`**: da un texto al azar que no se repite nunca
+(por ejemplo, `"3F2504E0-4F89-11D3-9A0C-0305E82C3301"`). Sirve como ficha única.
+
+**Inyectar dependencias**: `ReglasSesion` no llama al DataStore ni al reloj
+directamente, los recibe como funciones. En el juego le pasamos los de verdad; en
+la prueba, unos falsos que pueden fallar o adelantar el tiempo.

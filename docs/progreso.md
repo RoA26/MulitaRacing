@@ -213,3 +213,35 @@ Qué probar, fase por fase, con 1 y con 3 jugadores, está en `docs/pruebas-stud
    - las preguntas abiertas de `docs/duelo-de-tiempo.md`.
 4. Subir la rama y las etiquetas (el push lo hace Aatenea):
    `git push origin trabajo-autonomo --tags`
+
+
+---
+
+# Segunda tanda: probar en Studio, guardado y pulido
+
+Encargo: probar en Studio por MCP (puntos 1-3 y 6), bloqueo de sesión del guardado
+(4) y pulir lo que existe (5). Sin mecánicas nuevas, sin tocar B5 ni el duelo.
+
+## Bloqueo: sin conexión con Roblox Studio (25/12/2026)
+
+En esta sesión no hay ninguna herramienta MCP de Roblox Studio: no aparece entre
+las herramientas disponibles, no hay servidores MCP configurados (ni en el proyecto
+ni en el usuario), y en la computadora no está abierto Roblox Studio ni `rojo serve`
+(solo el reproductor de Roblox). Por eso **no se pudieron hacer los puntos 1, 2, 3
+ni 6**. Se siguió con los puntos 4 y 5.
+
+Para la próxima vez: abrir Studio con el lugar de Mulita Racing, correr `rojo serve`
+y conectar el plugin de Rojo, y agregar el MCP de Studio a Claude Code antes de
+empezar la sesión.
+
+## Plan
+
+1. **Bloqueo de sesión** (`ReglasSesion`, pura, con pruebas): marca "en uso por el
+   servidor X hasta tal hora" al cargar, renovada en cada guardado, liberada al
+   salir y al cerrar; vence sola si un servidor se cae. Si no se puede cargar o la
+   sesión está tomada, el jugador corre igual pero nunca se sobrescribe lo guardado.
+2. **Controles táctiles y de mando**: botones en pantalla para acelerar, frenar,
+   girar, galopar, poder y reaparecer en celular; palancas del mando.
+3. **Tutorial corto** en la primera carrera.
+4. **Interfaz legible en celular**: escala según el tamaño de pantalla.
+5. **Cámara y efectos del galope**: pulir lo que ya hay.

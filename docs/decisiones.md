@@ -176,3 +176,21 @@ y cambiarla si no convence.
     mulitas (cambian los colores por parte).
 52. **Lo que se gane mientras los datos todavía se cargan se pierde** (unos segundos
     al entrar). Es raro: hay que terminar una carrera en ese momento.
+
+## Segunda tanda — guardado y pulido
+
+53. **Sin conexión con Studio en esta sesión**: no hay herramientas MCP de Studio,
+    ni Studio ni `rojo serve` abiertos. Se hicieron los puntos 4 y 5 y quedaron sin
+    hacer las pruebas en Studio (puntos 1, 2, 3 y 6). Ver progreso.md.
+54. **Bloqueo de sesión** (reemplaza la 50). La marca dura 360 s y se renueva en
+    cada autoguardado (cada 120 s, aunque no haya cambios). Al entrar, si la sesión
+    la tiene otro servidor, se reintenta cada 5 s, 7 veces (unos 30 s). Si sigue
+    ocupada, el jugador corre sin guardar esa vez. Es lo más simple: no se "roba"
+    la sesión antes de que venza, porque eso es justo lo que el bloqueo evita.
+55. **Ficha de sesión con `GenerateGUID`**, no con `game.JobId`: en Studio el JobId
+    está vacío, y además así el que sale y vuelve a entrar al mismo servidor tiene
+    una ficha nueva.
+56. **Guardar escribe solo si la sesión es nuestra**: no alcanza con que esté libre.
+    Si otro servidor la tomó y la soltó, sus datos son más nuevos que los nuestros.
+57. **Las monedas ganadas durante la carga ya no se pierden** (reemplaza la 52):
+    quedan en espera y se suman al terminar de cargar.

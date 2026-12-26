@@ -1,17 +1,21 @@
 --!strict
 -- ServicioDatos
 -- Las monedas y las skins de cada jugador, guardadas con DataStore.
---   - Cargar: al entrar, con reintentos (ReglasTienda.conReintentos). Lo que vino
---     se limpia con ReglasTienda.normalizar: nunca se confía en lo guardado.
---   - Si la carga falla del todo, el jugador juega igual, pero sus datos NO se
---     guardan nunca en esa sesión: guardar datos vacíos borraría los buenos.
---   - Guardar: al salir, al cerrar el servidor y cada AutoguardadoCada segundos,
---     solo si hubo cambios. También con reintentos.
+--   - Cargar: al entrar, con reintentos, tomando el "bloqueo de sesión"
+--     (ReglasSesion): mientras este servidor tenga los datos, ningún otro los
+--     escribe. Lo que vino se limpia con ReglasTienda.normalizar: nunca se
+--     confía en lo guardado.
+--   - Si la carga falla (Roblox no responde, o la sesión sigue en otro servidor),
+--     el jugador juega igual, pero sus datos NO se guardan nunca en esa sesión:
+--     guardar datos vacíos borraría los buenos.
+--   - Guardar: cada AutoguardadoCada segundos (renueva la sesión aunque no haya
+--     cambios), y al salir y al cerrar el servidor (guarda y suelta la sesión).
 --   - Comprar y equipar: remotos validados con ReglasTienda.
 -- Todo se decide aquí: el cliente solo pide y muestra. Las monedas, las skins y
 -- la equipada se publican como atributos del jugador para su pantalla.
 
 local DataStoreService = game:GetService("DataStoreService")
+local HttpService = game:GetService("HttpService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -19,6 +23,7 @@ local ConfiguracionTienda = require(ReplicatedStorage.Compartido.ConfiguracionTi
 local EleccionMulitas = require(script.Parent.EleccionMulitas)
 local LimiteMensajes = require(script.Parent.LimiteMensajes)
 local Pilotos = require(script.Parent.Pilotos)
+local ReglasSesion = require(script.Parent.ReglasSesion)
 local ReglasTienda = require(script.Parent.ReglasTienda)
 
 type Piloto = Pilotos.Piloto
@@ -33,8 +38,13 @@ local ServicioDatos = {}
 
 type Registro = {
 	datos: Datos,
-	-- true si la carga salió bien: solo entonces se puede guardar.
+	-- true si la carga salió bien y la sesión es nuestra: solo entonces se puede
+	-- guardar. Pasa a false si se pierde la sesión.
 	cargado: boolean,
+	-- La ficha de esta carga (ver ReglasSesion).
+	ficha: string,
+	-- Ya se guardó por última vez y se soltó la sesión (al salir o cerrar).
+	soltado: boolean,
 	-- Hubo cambios desde el último guardado.
 	sucio: boolean,
 	-- Hay un guardado en curso (para no guardar dos veces a la vez).
@@ -42,6 +52,9 @@ type Registro = {
 }
 
 local registros: { [Player]: Registro } = {}
+-- Monedas ganadas mientras los datos todavía se cargaban: se suman al terminar
+-- la carga (F5 de la auditoría final: antes se perdían).
+local monedasEnEspera: { [Player]: number } = {}
 local Config = ConfiguracionTienda :: any
 
 -- El almacén. GetDataStore puede fallar (por ejemplo, en Studio sin permiso para
@@ -61,6 +74,34 @@ end
 local function clave(jugador: Player): string
 	return "jugador_" .. jugador.UserId
 end
+
+-- El almacén como lo piden las ReglasSesion: UpdateAsync dentro de un pcall
+-- (da error si Roblox no responde; eso cuenta como "reintentar").
+local function almacenSesion(tienda: DataStore): ReglasSesion.Almacen
+	return {
+		actualizar = function(nombre: string, transformar: (any) -> any): boolean
+			local ok, problema = pcall(function()
+				-- Si transformar devuelve nil, UpdateAsync no escribe nada.
+				tienda:UpdateAsync(nombre, function(viejo: any)
+					return transformar(viejo)
+				end)
+			end)
+			if not ok then
+				warn("ServicioDatos: Roblox no respondió (" .. tostring(problema) .. "); se reintenta.")
+			end
+			return ok
+		end,
+	}
+end
+
+-- os.time es la hora del mundo (igual en todos los servidores): por eso sirve
+-- para las marcas de sesión. os.clock solo vale dentro de un servidor.
+local entorno: ReglasSesion.Entorno = {
+	ahora = os.time,
+	esperar = function(segundos: number)
+		task.wait(segundos)
+	end,
+}
 
 -- Publica en el jugador lo que necesita su pantalla.
 local function publicar(jugador: Player, registro: Registro)
@@ -90,31 +131,46 @@ end
 
 local function cargar(jugador: Player)
 	local tienda = almacen
-	local bien, crudo = false, nil
+	-- GenerateGUID da un texto único: la ficha de esta carga.
+	local ficha = HttpService:GenerateGUID(false)
+	local resultado: ReglasSesion.Resultado = "fallo"
+	local crudo: any = nil
 	if tienda ~= nil then
-		bien, crudo = ReglasTienda.conReintentos(function()
-			-- pcall: GetAsync da error si Roblox no responde; lo tomamos como
-			-- "salió mal" y se reintenta.
-			local ok, valor = pcall(function()
-				return tienda:GetAsync(clave(jugador))
-			end)
-			return ok, valor
-		end, ConfiguracionTienda.Intentos, task.wait, Config)
+		resultado, crudo = ReglasSesion.cargar(almacenSesion(tienda), clave(jugador), ficha, entorno, Config)
 	end
-	-- Si se fue mientras cargábamos, no hay nada que hacer.
+	local bien = resultado == "tomada"
+
+	-- Si se fue mientras cargábamos: si llegamos a tomar la sesión, la soltamos
+	-- (devolviendo lo mismo que había), para que su próximo servidor no tenga
+	-- que esperar a que venza.
 	if jugador.Parent ~= Players then
+		monedasEnEspera[jugador] = nil
+		if bien and tienda ~= nil then
+			ReglasSesion.guardar(almacenSesion(tienda), clave(jugador), ficha, crudo, true, entorno, Config)
+		end
 		return
 	end
-	if not bien then
+	if resultado == "ocupada" then
+		warn(string.format("ServicioDatos: los datos de %s siguen en uso en otro servidor; esta vez no se guardarán.", jugador.Name))
+	elseif not bien then
 		warn(string.format("ServicioDatos: no se pudieron cargar los datos de %s; esta vez no se guardarán.", jugador.Name))
 	end
 	local registro: Registro = {
-		datos = ReglasTienda.normalizar(crudo, Config),
+		datos = ReglasTienda.normalizar(if bien then crudo else nil, Config),
 		cargado = bien,
+		ficha = ficha,
+		soltado = false,
 		sucio = false,
 		guardando = false,
 	}
 	registros[jugador] = registro
+	-- Lo ganado mientras cargábamos.
+	local enEspera = monedasEnEspera[jugador]
+	monedasEnEspera[jugador] = nil
+	if enEspera ~= nil and enEspera > 0 then
+		registro.datos = ReglasTienda.sumar(registro.datos, enEspera, Config)
+		registro.sucio = true
+	end
 	publicar(jugador, registro)
 	-- Si ya tiene mulita, que se ponga su skin.
 	local piloto = Pilotos.deJugador(jugador)
@@ -123,7 +179,10 @@ local function cargar(jugador: Player)
 	end
 end
 
-local function guardar(jugador: Player, registro: Registro)
+-- Guarda los datos. "soltar" = última vez (al salir o al cerrar): además suelta
+-- la sesión. "renovar" = guardar aunque no haya cambios, para renovar la marca
+-- de sesión (el autoguardado).
+local function guardar(jugador: Player, registro: Registro, soltar: boolean, renovar: boolean)
 	local tienda = almacen
 	if tienda == nil or not registro.cargado then
 		return
@@ -133,24 +192,29 @@ local function guardar(jugador: Player, registro: Registro)
 	while registro.guardando do
 		task.wait()
 	end
-	if not registro.sucio then
+	-- Ya se soltó (por ejemplo, PlayerRemoving y BindToClose a la vez): la sesión
+	-- ya no es nuestra y no hay nada más que hacer.
+	if registro.soltado or not registro.cargado then
+		return
+	end
+	if not registro.sucio and not soltar and not renovar then
 		return
 	end
 	registro.guardando = true
 	registro.sucio = false
-	local datos = registro.datos
-	local bien = ReglasTienda.conReintentos(function()
-		local ok = pcall(function()
-			-- UpdateAsync es más seguro que SetAsync: Roblox lo ordena con otros
-			-- guardados de la misma clave.
-			tienda:UpdateAsync(clave(jugador), function()
-				return datos
-			end)
-		end)
-		return ok, nil
-	end, ConfiguracionTienda.Intentos, task.wait, Config)
+	local resultado = ReglasSesion.guardar(almacenSesion(tienda), clave(jugador), registro.ficha, registro.datos, soltar, entorno, Config)
 	registro.guardando = false
-	if not bien then
+	if resultado == "guardado" then
+		registro.soltado = soltar
+	elseif resultado == "perdida" then
+		-- Otro servidor tiene la sesión (la nuestra venció): sus datos son más
+		-- nuevos. Dejamos de guardar para no pisarlos.
+		registro.cargado = false
+		if jugador.Parent == Players then
+			publicar(jugador, registro)
+		end
+		warn(string.format("ServicioDatos: la sesión de %s pasó a otro servidor; ya no se guarda aquí.", jugador.Name))
+	else
 		-- Queda marcado para el próximo intento (autoguardado o al salir).
 		registro.sucio = true
 		warn(string.format("ServicioDatos: no se pudieron guardar los datos de %s.", jugador.Name))
@@ -159,11 +223,17 @@ end
 
 -- ── Lo que usan los demás módulos ───────────────────────────────────────────
 
--- Suma monedas (premio de carrera). Sin datos cargados todavía, no hace nada.
+-- Suma monedas (premio de carrera). Si los datos todavía se están cargando,
+-- quedan en espera y se suman al terminar la carga.
 function ServicioDatos.sumarMonedas(jugador: Player, monedas: number)
+	if monedas <= 0 then
+		return
+	end
 	local registro = registros[jugador]
-	if registro ~= nil and monedas > 0 then
+	if registro ~= nil then
 		cambiar(jugador, registro, ReglasTienda.sumar(registro.datos, monedas, Config))
+	elseif jugador.Parent == Players then
+		monedasEnEspera[jugador] = (monedasEnEspera[jugador] or 0) + monedas
 	end
 end
 
@@ -235,7 +305,7 @@ function ServicioDatos.iniciar()
 	Players.PlayerRemoving:Connect(function(jugador: Player)
 		local registro = registros[jugador]
 		if registro ~= nil then
-			guardar(jugador, registro)
+			guardar(jugador, registro, true, false)
 			registros[jugador] = nil
 		end
 	end)
@@ -246,7 +316,7 @@ function ServicioDatos.iniciar()
 		for jugador, registro in registros do
 			pendientes += 1
 			task.spawn(function()
-				guardar(jugador, registro)
+				guardar(jugador, registro, true, false)
 				pendientes -= 1
 			end)
 		end
@@ -259,8 +329,9 @@ function ServicioDatos.iniciar()
 	task.spawn(function()
 		while true do
 			task.wait(ConfiguracionTienda.AutoguardadoCada)
+			-- renovar = true: aunque no haya cambios, para que la sesión no venza.
 			for jugador, registro in registros do
-				task.spawn(guardar, jugador, registro)
+				task.spawn(guardar, jugador, registro, false, true)
 			end
 		end
 	end)

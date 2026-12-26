@@ -216,11 +216,11 @@ círculo y construcción con Rojo).
 
 | #   | Gravedad | Dónde | Problema | Estado |
 |-----|----------|-------|----------|--------|
-| F1  | Media | ServicioDatos | **Sin bloqueo de sesión**: si alguien pasa de un servidor a otro muy rápido, el nuevo puede leer los datos antes de que el viejo termine de guardar y pisar la última carrera. | Pendiente. Solución: al cargar, marcar la clave con `UpdateAsync` ("en uso por el servidor X hasta tal hora"); al guardar, comprobar la marca; al salir, liberarla. |
+| F1  | Media | ServicioDatos | **Sin bloqueo de sesión**: si alguien pasa de un servidor a otro muy rápido, el nuevo puede leer los datos antes de que el viejo termine de guardar y pisar la última carrera. | **Arreglado** en la segunda tanda (`ReglasSesion`, con prueba). |
 | F2  | Media | Partida / ReglasTienda | Un jugador quieto ganaba 5 monedas por carrera sin jugar (la IA hace que siempre haya carrera). | **Arreglado**: sin cruzar ningún checkpoint no se gana nada (con prueba). |
 | F3  | Baja | ManejoArcade (pulgas) | El volante invertido lo aplica la computadora del jugador: un tramposo puede ignorarlo. Solo se quita una desventaja; no gana velocidad. | Aceptado. |
 | F4  | Baja | ControlPoderes (globo) | El salto del globo puede pasar por encima del muro en una curva. | Aceptado: cae y reaparece en su checkpoint, como cualquier caída. |
-| F5  | Baja | ServicioDatos | Lo que se gana en los segundos en que los datos todavía se cargan se pierde. | Aceptado (muy raro). |
+| F5  | Baja | ServicioDatos | Lo que se gana en los segundos en que los datos todavía se cargan se pierde. | **Arreglado** en la segunda tanda (quedan en espera y se suman al cargar). |
 | F6  | Baja | IA en el servidor | La física de la IA la calcula el servidor: con lag, el jugador la ve un poco atrasada y los choques con ella pueden verse raros. | A probar en Studio (pruebas-studio.md, fase 3). |
 | F7  | Baja | EleccionMulitas | El servidor acepta cambiar de mulita en cualquier momento (el botón solo está en el lobby). Solo cambia el aspecto, tiene límite de mensajes y se comprueba el nombre. | Aceptado. |
 | F8  | Baja | Partida | Las IA que no llegaron cuando terminan todos los jugadores salen "No terminó". | Decisión de diseño (decisiones.md, 24). |

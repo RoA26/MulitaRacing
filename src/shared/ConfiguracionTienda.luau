@@ -87,6 +87,19 @@ local ConfiguracionTienda = {
 	EsperaMaxima = 16,
 	-- Cada cuántos segundos se guarda por las dudas (si hubo cambios).
 	AutoguardadoCada = 120,
+
+	-- ── Bloqueo de sesión (ReglasSesion) ──
+	-- Cuánto dura la marca "estos datos los usa este servidor" si nadie la
+	-- renueva. Cada autoguardado la renueva, así que tiene que ser bastante más
+	-- larga que AutoguardadoCada (aquí, 3 veces). Si un servidor se cae sin
+	-- soltarla, el jugador espera como mucho esto para que sus datos se guarden
+	-- en otro servidor (mientras tanto juega igual, sin guardar).
+	DuracionSesion = 360,
+	-- Si al entrar la sesión la tiene otro servidor (normalmente el que acaba de
+	-- dejar, que está guardando), se reintenta cada EsperaSesionOcupada segundos,
+	-- hasta IntentosSesionOcupada veces (unos 30 s en total).
+	EsperaSesionOcupada = 5,
+	IntentosSesionOcupada = 7,
 }
 
 return table.freeze(ConfiguracionTienda)
