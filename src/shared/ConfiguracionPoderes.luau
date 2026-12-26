@@ -1,0 +1,124 @@
+--!strict
+-- ConfiguracionPoderes
+-- Las cajas de poderes de la pista y los 5 poderes. Todo lo ajustable está aquí.
+-- Los poderes son ideas propias del juego (nada de personajes ni marcas ajenas).
+-- El servidor decide qué poder toca, a quién golpea y con cuánta fuerza
+-- (ControlPoderes); los clientes solo muestran.
+
+-- ── Cajas ────────────────────────────────────────────────────────────────────
+local Cajas = {
+	-- Dónde hay filas de cajas: en el tramo que va del punto "Tramo" de la pista
+	-- (ConfiguracionPista.Puntos) al siguiente, a esa fracción del camino
+	-- (0 = al principio, 1 = al final).
+	Filas = table.freeze({
+		table.freeze({ Tramo = 1, Fraccion = 0.6 }), -- recta principal
+		table.freeze({ Tramo = 4, Fraccion = 0.5 }), -- curva norte
+		table.freeze({ Tramo = 8, Fraccion = 0.5 }), -- meseta de la rampa
+		table.freeze({ Tramo = 13, Fraccion = 0.5 }), -- curva sur
+	}),
+	-- Corrimiento de cada caja de una fila hacia el costado (studs desde el
+	-- centro del camino). El camino mide 40 de ancho.
+	Laterales = table.freeze({ -12, 0, 12 }),
+	-- Altura del centro de la caja sobre el camino.
+	Altura = 3,
+	Tamano = 3,
+	-- Distancia (studs) a la que una mulita recoge la caja. El servidor la mide;
+	-- no se usa Touched, que el cliente dueño de la física podría falsear.
+	RadioRecoger = 5,
+	-- Segundos hasta que una caja recogida vuelve a aparecer.
+	TiempoReaparicion = 4,
+	-- Vueltas por segundo que gira la caja (solo adorno, en el cliente).
+	GiroPorSegundo = 0.5,
+	Color = Color3.fromRGB(255, 200, 60),
+}
+
+-- ── Qué poder toca ───────────────────────────────────────────────────────────
+-- Los corredores se dividen en tres grupos según su posición: los de Adelante
+-- (primer tercio), los del Medio y los de Atrás (último tercio). Cada grupo
+-- tiene sus pesos: un poder con peso 30 sale el triple de veces que uno con 10.
+-- Quien va atrás recibe los mejores (pulgas contra el primero y alfalfa para el
+-- súper turbo); quien va adelante, sobre todo los de defensa y empujón.
+local Pesos = {
+	Adelante = table.freeze({ Rebuzno = 40, Herradura = 25, Globo = 25, Pulgas = 5, Alfalfa = 5 }),
+	Medio = table.freeze({ Rebuzno = 25, Herradura = 30, Globo = 20, Pulgas = 15, Alfalfa = 10 }),
+	Atras = table.freeze({ Rebuzno = 10, Herradura = 25, Globo = 15, Pulgas = 25, Alfalfa = 25 }),
+}
+
+-- ── Los poderes ──────────────────────────────────────────────────────────────
+
+-- Rebuzno sónico: una onda alrededor tuyo empuja hacia afuera a las mulitas
+-- cercanas.
+local Rebuzno = {
+	Nombre = "Rebuzno sónico",
+	Radio = 25,
+	-- Studs/s con que empuja hacia afuera, y hacia arriba.
+	Fuerza = 60,
+	Arriba = 20,
+	-- Segundos que la mulita empujada no responde al manejo.
+	SinControl = 0.6,
+	Color = Color3.fromRGB(120, 200, 255),
+}
+
+-- Herradura bumerán: vuela hasta el corredor de adelante más cercano, lo lanza
+-- por el aire y lo frena; después vuelve hacia ti (solo adorno).
+-- Si vas primero, se la lanza al que viene detrás.
+local Herradura = {
+	Nombre = "Herradura bumerán",
+	-- Studs/s a los que vuela (para saber cuánto tarda en llegar).
+	Velocidad = 120,
+	-- Si el objetivo está más lejos que esto, no lo alcanza.
+	Alcance = 250,
+	-- Studs/s hacia arriba con que lanza al golpeado.
+	Arriba = 55,
+	-- Qué parte de su velocidad horizontal le quita (0,7 = el 70 %).
+	Frenado = 0.7,
+	SinControl = 1,
+	Color = Color3.fromRGB(190, 190, 200),
+}
+
+-- Nube de pulgas: persigue al primero (o al segundo, si el primero eres tú) y le
+-- invierte el volante unos segundos de tanta picazón.
+local Pulgas = {
+	Nombre = "Nube de pulgas",
+	-- Segundos con el volante invertido.
+	Duracion = 3,
+	-- Segundos que tarda la nube en llegar (para que se vea venir).
+	Demora = 1,
+	Color = Color3.fromRGB(110, 80, 50),
+}
+
+-- Mulita globo: te inflas y das un salto largo hacia adelante.
+-- La altura del salto debe quedar por debajo de ConfiguracionPista
+-- .AlturaCheckpoint (20), para no saltar por encima de un checkpoint sin que
+-- cuente (la prueba lo comprueba: con 60 hacia arriba llega a unos 9 studs).
+local Globo = {
+	Nombre = "Mulita globo",
+	Arriba = 60,
+	Adelante = 35,
+	SinControl = 0.9,
+	Color = Color3.fromRGB(255, 120, 180),
+}
+
+-- Alfalfa cósmica: llena la estamina y, durante unos segundos, abre la
+-- posibilidad del súper turbo (fase 5: tres galopes perfectos seguidos).
+local Alfalfa = {
+	Nombre = "Alfalfa cósmica",
+	Duracion = 8,
+	Color = Color3.fromRGB(150, 255, 120),
+}
+
+local ConfiguracionPoderes = {
+	-- Interruptor general: false = no hay cajas ni poderes.
+	Activados = true,
+	-- Orden en que se muestran (y se prueban).
+	Lista = table.freeze({ "Rebuzno", "Herradura", "Pulgas", "Globo", "Alfalfa" }),
+	Cajas = table.freeze(Cajas),
+	Pesos = table.freeze(Pesos),
+	Rebuzno = table.freeze(Rebuzno),
+	Herradura = table.freeze(Herradura),
+	Pulgas = table.freeze(Pulgas),
+	Globo = table.freeze(Globo),
+	Alfalfa = table.freeze(Alfalfa),
+}
+
+return table.freeze(ConfiguracionPoderes)

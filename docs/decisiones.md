@@ -108,3 +108,10 @@ y cambiarla si no convence.
     (`SinControlHasta`). Después la devuelve.
 29. **Interruptor `ValidacionVelocidad.CastigoActivado`** (true por defecto): en false
     solo avisa en el Output.
+30. **Qué poder toca**: tres grupos por posición (primer tercio, medio, último
+    tercio), cada uno con sus pesos. Con la configuración actual, pulgas o alfalfa
+    le tocan al 1º el 10 % de las veces, al 4º el 25 % y al 8º el 50 %.
+31. **La herradura del primero va al segundo** (no hay nadie adelante), y las
+    pulgas del primero también van al segundo.
+32. **Los saltos de los poderes quedan por debajo de la altura de los checkpoints**
+    (lo comprueba la prueba), para que nadie salte uno sin que cuente.

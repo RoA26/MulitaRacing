@@ -8,6 +8,8 @@
 local Prueba = require("./Prueba")
 local ReglasVelocidad = require("../src/server/ReglasVelocidad")
 local ConfiguracionMulita = require("../.herramientas/pruebas/ConfiguracionMulita")
+local ConfiguracionPoderes = require("../.herramientas/pruebas/ConfiguracionPoderes")
+local ReglasPoderes = require("../src/server/ReglasPoderes")
 
 local prueba = Prueba.nueva("ReglasVelocidad")
 local Manejo = ConfiguracionMulita.Manejo
@@ -221,6 +223,35 @@ do -- Reaparición: al teletransportar, el servidor empieza la medición de cero
 	m.x += 500
 	correr(m, 5)
 	sinCastigo(m, "reaparición")
+end
+
+do -- Los golpes reales de los poderes (con la configuración de los poderes):
+	-- a toda velocidad y con turbo, varias veces seguidas.
+	local R, H, G = ConfiguracionPoderes.Rebuzno, ConfiguracionPoderes.Herradura, ConfiguracionPoderes.Globo
+	for _, conTurbo in { false, true } do
+		local m = nueva()
+		correr(m, 5)
+		for _ = 1, 5 do
+			if conTurbo then
+				turbo(m, Galope.Perfecto.VelocidadExtra, Galope.Perfecto.Duracion)
+				correr(m, 0.5)
+			end
+			-- Rebuzno de alguien que está al costado.
+			local rx, ry, rz = ReglasPoderes.empujeRebuzno(5, 0, R.Radio, R.Fuerza, R.Arriba)
+			empujar(m, rx or 0, ry, rz, R.SinControl)
+			correr(m, 1)
+			-- Herradura: frena según la velocidad que lleva.
+			local vz = -m.rapidez
+			local hx, hy, hz = ReglasPoderes.golpeHerradura(0, vz, H.Frenado, H.Arriba)
+			empujar(m, hx, hy, hz, H.SinControl)
+			correr(m, 1)
+			-- Globo (lo usa ella misma).
+			local gx, gy, gz = ReglasPoderes.saltoGlobo(0, -1, G.Adelante, G.Arriba)
+			empujar(m, gx, gy, gz, G.SinControl)
+			correr(m, 3)
+		end
+		sinCastigo(m, "golpes de poderes, turbo=" .. tostring(conTurbo))
+	end
 end
 
 -- ── Trampas: sí se castigan ─────────────────────────────────────────────────
