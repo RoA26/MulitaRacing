@@ -12,7 +12,7 @@ Si la conversación se resume: releer `CLAUDE.md` y este archivo antes de seguir
 | Fase | Estado | Etiqueta |
 |------|--------|----------|
 | Paso 0 — limpieza (B3, B6, B13, B14) | hecho | — |
-| Fase 2 — carrera completa | en curso | fase-2 |
+| Fase 2 — carrera completa | hecho | fase-2 |
 | Fase 3 — mulitas con IA | pendiente | fase-3 |
 | Fase 4 — poderes | pendiente | fase-4 |
 | Fase 5 — súper turbo | pendiente | fase-5 |
@@ -51,8 +51,8 @@ Lo que falta es separar la lógica pura y probarla. Plan:
 1. `ReglasCarrera`: vueltas, siguiente checkpoint, avance creíble y orden de
    posiciones, con prueba. Incluye B8 (posiciones en las curvas: el avance se mide
    a lo largo del tramo entre checkpoints, no en línea recta). Hecho.
-2. `ReglasEstamina`: recarga, cobro y si alcanza para galopar, con prueba.
-3. Pruebas para Studio con 1 y 3 jugadores; etiqueta `fase-2`.
+2. `ReglasEstamina`: recarga, cobro y si alcanza para galopar, con prueba. Hecho.
+3. Pruebas para Studio con 1 y 3 jugadores; etiqueta `fase-2`. Hecho.
 ## Fase 3 — mulitas con IA (pendiente)
 ## Fase 4 — poderes (pendiente)
 ## Fase 5 — súper turbo (pendiente)

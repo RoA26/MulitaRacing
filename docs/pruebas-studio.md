@@ -103,3 +103,28 @@ Son cambios de orden, sin cambiar lo que se ve. Con 1 jugador, revisar que todo
 siga igual que antes: cuenta del lobby, 3-2-1 y "¡YA!", panel de posición/vuelta/
 tiempo, mensajes del galope (perfecto, débil, perdido), velocímetro, pantalla final
 y cámara con turbo.
+
+## Fase 2 — carrera completa
+
+La fase ya estaba hecha; en este trabajo solo se separaron las cuentas en módulos
+probados (`ReglasCarrera`, `ReglasEstamina`) y cambió cómo se ordenan las posiciones
+dentro de un tramo. Hay que confirmar que todo sigue funcionando.
+
+### Con 1 jugador
+- Lobby: "La carrera empieza en 15", cuenta hacia abajo, 3-2-1, "¡YA!".
+- Dar 3 vueltas: "Vuelta 1/3 → 2/3 → 3/3"; al cruzar la meta la tercera vez sale
+  "¡Terminaste 1º!" y luego el podio con el tiempo; a los 10 s, de vuelta al lobby.
+- Saltarse un checkpoint (cortar por dentro de una curva si se puede, o dar
+  marcha atrás hasta antes de un checkpoint y volver): la vuelta no debe contar
+  hasta pasar por el que falta.
+- Caerse (o apretar R): reaparece después del último checkpoint cruzado.
+- Quedarse quieto 5 s: reaparece solo.
+- Estamina: la barra baja 35 por galope, no sube durante el turbo y se llena en
+  unos 8 s.
+
+### Con 3 jugadores
+- Las posiciones del panel cambian al adelantarse, también **en las curvas**: dos
+  mulitas lado a lado (una por adentro y otra por afuera) no deben estar alternando
+  el 1º y el 2º todo el tiempo.
+- El panel dice "/ 3" y el podio muestra a los tres con sus tiempos (o "No terminó"
+  a quien no llegó en los 30 s después del ganador).
