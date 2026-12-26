@@ -321,3 +321,38 @@ B5 (margen de velocidad) y el duelo de tiempo.
 2. O probar a mano siguiendo `docs/pruebas-studio.md` (sección "Estado" y
    "Segunda tanda").
 3. Subir los cambios (lo hace Aatenea): `git push origin trabajo-autonomo --tags`
+
+---
+
+# Tercera tanda: probar en Studio de verdad (26/12/2026)
+
+Encargo: con Studio conectado por MCP, arreglar los errores de la consola, jugar
+carreras completas en las 3 pistas siguiendo `docs/pruebas-studio.md`, medir el
+rendimiento con 8 mulitas y repetir hasta una carrera sin errores en cada pista.
+Mismas reglas: un commit por arreglo, `comprobar.sh` antes, sin push, sin
+mecánicas nuevas, sin tocar B5 ni el duelo de tiempo.
+
+## Conexión (comprobada con Aatenea presente)
+- Studio con el lugar MulitaRacing (placeId 101317461154219) y todo el código de
+  `src/` sincronizado por Rojo.
+- Play → consola → Stop: funciona. Al principio faltaba "API Services" (errores
+  403 del DataStore) y Studio pedía reiniciarse; Aatenea lo arregló.
+- Guardado comprobado: al entrar, los datos cargan (`DatosGuardables = true`) y
+  la sesión queda marcada en el DataStore; al detener, se guarda y la marca se
+  suelta (leído directo del DataStore).
+- Queda en la consola `rbxassetid://203785492 failed due to: Asset type does not
+  match requested type` (6 veces al entrar). Es un sonido ("Pop Close Sound") que
+  no está en `src/` ni en ninguna propiedad del lugar: lo pide Studio o un plugin,
+  no el juego.
+
+## Cómo se prueba
+- **Carreras completas**: un piloto automático en el cliente (código suelto por
+  MCP, no del juego) maneja la mulita del jugador con el mismo `ManejoArcade`,
+  siguiendo la línea central de la pista, y galopa con los remotos reales.
+- **Controles reales**: teclado (y mando) simulados con la herramienta de
+  teclado del MCP, por separado.
+- Un registro en el servidor (también por MCP) anota vueltas, reapariciones,
+  castigos y la consola.
+
+## Registro de arreglos
+(ninguno todavía)
