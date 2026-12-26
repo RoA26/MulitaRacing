@@ -169,7 +169,14 @@ function ManejoArcade.paso(
 	-- Pendientes: si el suelo se inclina hacia adelante (bajada), la normal
 	-- apunta un poco hacia "adelante" y el producto da positivo: acelera.
 	-- En subida da negativo: frena.
-	rapidez += Workspace.Gravity * normal:Dot(adelante) * Manejo.EmpujePendientes * dt
+	-- Ojo: la mulita no tiene roce, así que la gravedad de Roblox ya la empuja
+	-- cuesta abajo con TODA su fuerza en cada cuadro (unos Gravity × normal.Y ×
+	-- inclinación). Si no la descontáramos, la pendiente se sentiría dos veces:
+	-- en la rampa de la Pradera una mulita sin turbo no llegaba arriba y se
+	-- quedaba resbalando para atrás. Por eso aquí se resta lo que pone Roblox y
+	-- se suma solo lo que pide EmpujePendientes (0 = las pendientes no afectan).
+	local inclinacion = normal:Dot(adelante)
+	rapidez += Workspace.Gravity * inclinacion * (Manejo.EmpujePendientes - normal.Y) * dt
 
 	-- 2. Giro. Despacio gira menos (y quieta no gira); marcha atrás el giro se
 	-- invierte, como en un auto.

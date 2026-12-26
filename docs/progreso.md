@@ -355,4 +355,11 @@ mecánicas nuevas, sin tocar B5 ni el duelo de tiempo.
   castigos y la consola.
 
 ## Registro de arreglos
-(ninguno todavía)
+1. **Pendientes contadas dos veces** (`ManejoArcade`). Visto en Studio: en la
+   primera carrera de la Pradera, 6 de las 7 IA quedaron toda la carrera
+   resbalando hacia atrás en la rampa (Tramo7, 10,6°). La mulita no tiene roce,
+   así que la gravedad de Roblox ya la frena en la subida (~35 studs/s²), y
+   encima el código sumaba `EmpujePendientes`. Sin turbo, una mulita a 45 studs/s
+   se frenaba en ~42 studs y la rampa mide 82. Ahora se descuenta lo que pone
+   Roblox y la pendiente se siente solo con `EmpujePendientes`, como dice su
+   comentario (y como suponía `FrenadoMinimo` de la validación).

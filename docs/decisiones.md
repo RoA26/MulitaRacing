@@ -216,3 +216,12 @@ y cambiarla si no convence.
     queda tomada hasta que vence (6 minutos). En ese rato, el jugador que entra a
     otro servidor espera unos 30 s y corre sin guardar. Se prefiere eso a arriesgar
     que se pisen datos.
+
+## Tercera tanda — pruebas en Studio
+
+64. **La pendiente se siente solo con `EmpujePendientes`** (0,5). Se resta en
+    `ManejoArcade` el empujón que ya da la gravedad de Roblox (la mulita no tiene
+    roce). Es lo más simple y hace que el número de la configuración signifique lo
+    que dice su comentario. Subir una rampa de 10° ahora frena unos 17 studs/s² en
+    vez de 53: se llega arriba sin turbo. Bajarla acelera menos que antes (antes
+    la mulita seguía acelerando en la bajada por encima de la velocidad máxima).
