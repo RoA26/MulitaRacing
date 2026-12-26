@@ -172,6 +172,23 @@ do -- Súper turbos de distintos tamaños: el servidor los escribe como un turbo
 	end
 end
 
+do -- El súper turbo real: con alfalfa, dos perfectos y el súper turbo, en
+	-- recta y terminando en la bajada.
+	local Super = ConfiguracionMulita.SuperTurbo
+	for _, pendiente in { 0, 0.15 } do
+		local m = nueva()
+		correr(m, 5)
+		turbo(m, Galope.Perfecto.VelocidadExtra, Galope.Perfecto.Duracion)
+		correr(m, Galope.Perfecto.Duracion + Galope.EsperaEntreGalopes + Galope.DuracionAnillo)
+		turbo(m, Galope.Perfecto.VelocidadExtra, Galope.Perfecto.Duracion)
+		correr(m, Galope.Perfecto.Duracion + Galope.EsperaEntreGalopes + Galope.DuracionAnillo)
+		turbo(m, Super.VelocidadExtra, Super.Duracion)
+		correr(m, Super.Duracion)
+		correr(m, 10, pendiente)
+		sinCastigo(m, "súper turbo real, pendiente " .. pendiente)
+	end
+end
+
 do -- Choques entre mulitas (sin autorización): un golpe corto de 1,5 veces.
 	local m = nueva()
 	correr(m, 5)

@@ -86,6 +86,29 @@ local ConfiguracionInterfaz = {
 		ColorAvisoAlfalfa = Color3.fromRGB(150, 255, 120),
 	}),
 
+	-- Efectos del súper turbo (solo en la pantalla de quien lo tiene).
+	-- Sin destellos: el color cambia de tono despacio (una vuelta entera de
+	-- colores cada PeriodoColor segundos) y nunca cambia el brillo.
+	SuperTurbo = table.freeze({
+		-- Segundos para recorrer todos los colores. Lento a propósito (4 o más:
+		-- lo comprueba la prueba) para no molestar ni marear.
+		PeriodoColor = 6,
+		-- Cuánto tiñe la pantalla (0 = nada, 1 = color puro). Suave.
+		Saturacion = 0.3,
+		-- Segundos que tarda el tinte en aparecer y en irse.
+		TiempoTransicion = 0.8,
+		-- Botón para reducir efectos (arriba a la derecha).
+		AnchoBoton = 200,
+		AltoBoton = 32,
+		MargenBoton = 20,
+		TamanoTextoBoton = 16,
+		ColorBoton = Color3.fromRGB(20, 20, 20),
+		TransparenciaBoton = 0.4,
+		-- Aviso en el centro mientras dura ("¡SÚPER TURBO!") y la cadena (2/3).
+		TamanoTextoAviso = 40,
+		ColorAviso = Color3.fromRGB(255, 240, 150),
+	}),
+
 	-- Pantalla final con el podio y la tabla de tiempos.
 	PantallaFinal = table.freeze({
 		-- Fondo oscuro que cubre toda la pantalla, para que se lea bien.

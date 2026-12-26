@@ -1,0 +1,81 @@
+--!strict
+-- Prueba de ReglasSuperTurbo con la configuración real.
+
+local Prueba = require("./Prueba")
+local ReglasSuperTurbo = require("../src/server/ReglasSuperTurbo")
+local ReglasEstamina = require("../src/server/ReglasEstamina")
+local ConfiguracionMulita = require("../.herramientas/pruebas/ConfiguracionMulita")
+local ConfiguracionPoderes = require("../.herramientas/pruebas/ConfiguracionPoderes")
+local ConfiguracionInterfaz = require("../.herramientas/pruebas/ConfiguracionInterfaz")
+
+local prueba = Prueba.nueva("ReglasSuperTurbo")
+local Super = ConfiguracionMulita.SuperTurbo
+local Galope = ConfiguracionMulita.Galope
+local N = Super.PerfectosNecesarios
+
+-- N perfectos con alfalfa: súper turbo justo en el último.
+local cadena = 0
+for i = 1, N do
+	local dispara
+	cadena, dispara = ReglasSuperTurbo.registrar(cadena, true, true, Super)
+	prueba.igual(dispara, i == N, "perfecto " .. i)
+end
+prueba.igual(cadena, 0, "la cadena vuelve a 0 después del súper turbo")
+
+-- Un débil en el medio corta la cadena.
+cadena = 0
+cadena = ReglasSuperTurbo.registrar(cadena, true, true, Super)
+cadena = ReglasSuperTurbo.registrar(cadena, false, true, Super)
+prueba.igual(cadena, 0, "un débil corta la cadena")
+for i = 1, N - 1 do
+	local dispara
+	cadena, dispara = ReglasSuperTurbo.registrar(cadena, true, true, Super)
+	prueba.igual(dispara, false, "después de cortar, no dispara antes de tiempo " .. i)
+end
+
+-- Sin alfalfa no cuenta nada, por más perfectos que haga.
+cadena = 0
+for _ = 1, 10 do
+	local dispara
+	cadena, dispara = ReglasSuperTurbo.registrar(cadena, true, false, Super)
+	prueba.igual(dispara, false, "sin alfalfa no hay súper turbo")
+end
+
+-- Se acaba la alfalfa a mitad de cadena: se corta.
+cadena = 0
+cadena = ReglasSuperTurbo.registrar(cadena, true, true, Super)
+cadena = ReglasSuperTurbo.registrar(cadena, true, false, Super)
+prueba.igual(cadena, 0, "se acaba la alfalfa: se corta")
+
+-- La alfalfa dura lo suficiente para N galopes perfectos, con margen para
+-- reaccionar (medio segundo por galope).
+local minimo = ReglasSuperTurbo.tiempoMinimo(N, Galope.DuracionAnillo, Galope.Perfecto.Duracion, Galope.EsperaEntreGalopes)
+local margen = 0.5 * N
+prueba.comprobar(minimo + margen <= ConfiguracionPoderes.Alfalfa.Duracion,
+	string.format("la alfalfa (%g s) no alcanza para %d galopes (%g s + margen)", ConfiguracionPoderes.Alfalfa.Duracion, N, minimo))
+
+-- La estamina alcanza para N galopes con la barra llena (la alfalfa la llena),
+-- recargando mientras tanto.
+local Estamina = ConfiguracionMulita.Estamina
+local estamina = Estamina.Maxima
+for i = 1, N do
+	prueba.comprobar(ReglasEstamina.alcanza(estamina, Estamina), "estamina para el galope " .. i)
+	estamina = ReglasEstamina.cobrar(estamina, Estamina)
+	-- Entre galopes recarga durante la espera (en el turbo no recarga).
+	estamina = ReglasEstamina.recargar(estamina, Galope.EsperaEntreGalopes + Galope.DuracionAnillo, false, Estamina)
+end
+
+-- Sin destellos: el color da una vuelta cada 4 segundos o más, y el tono
+-- avanza de a poco (en un cuadro, muy poco).
+local Efectos = ConfiguracionInterfaz.SuperTurbo
+prueba.comprobar(Efectos.PeriodoColor >= 4, "el color cambia demasiado rápido")
+prueba.comprobar(Efectos.Saturacion <= 0.5, "el tinte es demasiado fuerte")
+prueba.comprobar(Efectos.TiempoTransicion >= 0.3, "el tinte aparece de golpe")
+local salto = ReglasSuperTurbo.tono(1 / 60, Efectos.PeriodoColor) - ReglasSuperTurbo.tono(0, Efectos.PeriodoColor)
+prueba.comprobar(salto < 0.01, "el tono salta mucho en un cuadro")
+prueba.comprobar(math.abs(ReglasSuperTurbo.tono(Efectos.PeriodoColor * 2.5, Efectos.PeriodoColor) - 0.5) < 1e-9, "tono a media vuelta")
+
+-- El súper turbo entra en la validación de velocidad (ver ReglasVelocidad).
+prueba.comprobar(Super.VelocidadExtra <= ConfiguracionMulita.ValidacionVelocidad.ExtraMaximoAutorizado, "súper turbo razonable")
+
+prueba.terminar()

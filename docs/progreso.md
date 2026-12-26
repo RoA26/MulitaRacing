@@ -15,7 +15,7 @@ Si la conversación se resume: releer `CLAUDE.md` y este archivo antes de seguir
 | Fase 2 — carrera completa | hecho | fase-2 |
 | Fase 3 — mulitas con IA | hecho | fase-3 |
 | Fase 4 — poderes | hecho | fase-4 |
-| Fase 5 — súper turbo | pendiente | fase-5 |
+| Fase 5 — súper turbo | en curso | fase-5 |
 | Fase 6 — contenido (3 pistas, 4 mulitas) | pendiente | fase-6 |
 | Fase 7 — monedas y skins | pendiente | fase-7 |
 | Auditoría final | pendiente | — |
@@ -107,7 +107,21 @@ Plan:
 Hecho. Límites conocidos: el volante invertido lo aplica la computadora del jugador
 (un tramposo podría ignorarlo, pero solo se quita una desventaja), y el salto del
 globo puede pasar un muro en curva (cae y reaparece, como cualquier caída).
-## Fase 5 — súper turbo (pendiente)
+## Fase 5 — súper turbo
+
+Con la Alfalfa cósmica activa, 3 galopes perfectos seguidos dan un súper turbo
+(+60 studs/s durante 4 s) en lugar del tercer turbo normal.
+
+Plan:
+1. `ReglasSuperTurbo` (pura, con prueba: la cadena, que la alfalfa alcance para 3
+   galopes, que el color no cambie rápido) y la configuración.
+2. En el servidor: ControlGalope lleva la cadena y da el súper turbo por los mismos
+   atributos del turbo (así la validación y el seguimiento ya lo aceptan); estela
+   arcoíris que ven todos.
+3. En el cliente: tinte de color que cambia de tono despacio, campo de visión más
+   abierto, aviso "¡SÚPER TURBO!" y la cadena (2/3). Opción de reducir efectos:
+   respeta la opción de movimiento reducido de Roblox y tiene un botón propio.
+4. Revisión, pruebas para Studio y etiqueta `fase-5`.
 ## Fase 6 — contenido (pendiente)
 ## Fase 7 — monedas (pendiente)
 

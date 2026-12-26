@@ -209,6 +209,19 @@ local ValidacionVelocidad = {
 	MargenTrasImpulso = 0.5,
 }
 
+-- ── Súper turbo ─────────────────────────────────────────────────────────────
+-- Con la Alfalfa cósmica activa (poder), tres galopes PERFECTOS seguidos dan un
+-- turbo enorme en lugar del tercer turbo normal. Un galope débil o perdido, o
+-- que se acabe la alfalfa, corta la cadena.
+local SuperTurbo = {
+	PerfectosNecesarios = 3,
+	VelocidadExtra = 60,
+	Duracion = 4,
+	-- La estela arcoíris que deja la mulita (la ven todos).
+	AnchoEstela = 2.5,
+	DuracionEstela = 0.6,
+}
+
 -- ── Apariencia ──────────────────────────────────────────────────────────────
 -- Provisional: un bloque marrón hasta que tengamos el modelo de la mula.
 local Apariencia = {
@@ -307,6 +320,9 @@ local Camara = {
 	-- velocidad (un truco clásico de los juegos de carreras).
 	CampoVisionNormal = 70,
 	CampoVisionTurbo = 85,
+	-- Durante el súper turbo, más abierto todavía (con efectos reducidos se
+	-- queda en el del turbo normal).
+	CampoVisionSuperTurbo = 95,
 	-- Si la cámara queda más lejos que esto de su lugar ideal (porque la mulita
 	-- se teletransportó), salta directo en vez de viajar suavemente.
 	DistanciaSalto = 80,
@@ -324,6 +340,7 @@ local ConfiguracionMulita = {
 	Estamina = table.freeze(Estamina),
 	Galope = table.freeze(Galope),
 	ValidacionVelocidad = table.freeze(ValidacionVelocidad),
+	SuperTurbo = table.freeze(SuperTurbo),
 	Apariencia = table.freeze(Apariencia),
 	Fisica = table.freeze(Fisica),
 	Aparicion = table.freeze(Aparicion),

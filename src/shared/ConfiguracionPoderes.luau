@@ -110,10 +110,12 @@ local Globo = {
 }
 
 -- Alfalfa cósmica: llena la estamina y, durante unos segundos, abre la
--- posibilidad del súper turbo (fase 5: tres galopes perfectos seguidos).
+-- posibilidad del súper turbo (tres galopes perfectos seguidos).
+-- La duración debe alcanzar para tres galopes: cada uno tarda anillo (1 s) +
+-- turbo (1,5 s) + espera (1,5 s). La prueba de ReglasSuperTurbo lo comprueba.
 local Alfalfa = {
 	Nombre = "Alfalfa cósmica",
-	Duracion = 8,
+	Duracion = 14,
 	Particulas = 20,
 	Color = Color3.fromRGB(150, 255, 120),
 }
