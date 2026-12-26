@@ -10,6 +10,7 @@ local Servidor = script.Parent
 
 local ConstruirPista = require(Servidor.ConstruirPista)
 local ServicioMulitas = require(Servidor.ServicioMulitas)
+local ControladorIA = require(Servidor.ControladorIA)
 local ControlGalope = require(Servidor.ControlGalope)
 local ValidarVelocidad = require(Servidor.ValidarVelocidad)
 local Partida = require(Servidor.Partida)
@@ -26,6 +27,7 @@ ServicioMulitas.definirAlturaCaida(datosPista.alturaCaida)
 ServicioMulitas.iniciar()
 ControlGalope.iniciar()
 ValidarVelocidad.iniciar()
+ControladorIA.iniciar(datosPista)
 
 -- 4. Al final, los pilotos: recién ahora se avisa de los jugadores que ya
 -- estaban, cuando todos los sistemas de arriba ya están escuchando.

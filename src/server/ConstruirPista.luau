@@ -24,6 +24,9 @@ export type DatosPista = {
 	lobby: { CFrame },
 	-- Por debajo de esta altura, una mulita se cayó.
 	alturaCaida: number,
+	-- La línea central del camino, punto por punto, en orden de carrera (el
+	-- último se une con el primero). La IA la sigue.
+	centro: { Vector3 },
 }
 
 -- ── Ayudas de geometría ─────────────────────────────────────────────────────
@@ -244,11 +247,17 @@ function ConstruirPista.construir(): DatosPista
 	-- la pista armándose pieza por pieza.
 	carpeta.Parent = Workspace
 
+	local centro: { Vector3 } = {}
+	for i = 1, #Pista.Puntos do
+		table.insert(centro, punto(i))
+	end
+
 	return {
 		checkpoints = checkpoints,
 		parrilla = calcularParrilla(checkpoints[1]),
 		lobby = lobby,
 		alturaCaida = Pista.Origen.Y - Pista.AlturaCaida,
+		centro = centro,
 	}
 end
 

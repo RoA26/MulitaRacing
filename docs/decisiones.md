@@ -87,3 +87,9 @@ y cambiarla si no convence.
     94 %. Las IA de relleno se reparten fácil, normal, difícil, fácil… (configurable
     en `ConfiguracionIA.DificultadesRelleno`).
 22. **Nombres de las IA** propios ("Pocha", "Rulo", "Chispa"…), sin personajes ajenos.
+23. **Las IA solo existen durante la carrera**: se crean en la largada (solo si corre
+    al menos un jugador) y se borran al volver al lobby.
+24. **La carrera termina cuando terminan todos los JUGADORES** (o se van, o se acaba
+    el tiempo). No se espera a las IA: las que no llegaron salen "No terminó".
+25. **La IA sigue la línea central de la pista** (los puntos con que se construye),
+    apuntando al próximo punto con un desvío lateral al azar por tramo.

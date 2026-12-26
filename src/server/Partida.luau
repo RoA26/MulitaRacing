@@ -12,10 +12,12 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local ConfiguracionCarrera = require(ReplicatedStorage.Compartido.ConfiguracionCarrera)
+local ConfiguracionIA = require(ReplicatedStorage.Compartido.ConfiguracionIA)
 local ConfiguracionPista = require(ReplicatedStorage.Compartido.ConfiguracionPista)
 local Nombres = require(ReplicatedStorage.Compartido.Nombres)
 local Reloj = require(ReplicatedStorage.Compartido.Reloj)
 local ConstruirPista = require(script.Parent.ConstruirPista)
+local ControladorIA = require(script.Parent.ControladorIA)
 local ControlGalope = require(script.Parent.ControlGalope)
 local SeguimientoCarrera = require(script.Parent.SeguimientoCarrera)
 local Pilotos = require(script.Parent.Pilotos)
@@ -148,6 +150,14 @@ local function prepararLargada(): { Piloto }
 		end
 	end
 
+	-- Los lugares vacíos se llenan con IA (solo si corre al menos un jugador).
+	if #lista > 0 then
+		local faltan = math.min(ConfiguracionIA.LlenarHasta, cupo) - #lista
+		for _, ia in ControladorIA.crear(math.max(faltan, 0)) do
+			table.insert(lista, ia)
+		end
+	end
+
 	participantes = {}
 	EstadoPartida:SetAttribute("CantidadCorredores", #lista)
 	for lugar, piloto in lista do
@@ -209,14 +219,21 @@ local function correr()
 		SeguimientoCarrera.actualizar(t, dt)
 		publicarProgreso()
 
+		-- Se mira solo a los jugadores: cuando todos terminaron (o se fueron), no
+		-- tiene sentido esperar a las IA; las que no llegaron salen "No terminó".
 		local corredores = SeguimientoCarrera.lista()
-		local todosTerminaron = true
+		local quedanJugadores = false
+		local jugadoresTerminaron = true
 		local algunoTermino = false
 		for _, corredor in corredores do
 			if corredor.terminado then
 				algunoTermino = true
-			else
-				todosTerminaron = false
+			end
+			if corredor.piloto.jugador ~= nil then
+				quedanJugadores = true
+				if not corredor.terminado then
+					jugadoresTerminaron = false
+				end
 			end
 		end
 
@@ -229,8 +246,7 @@ local function correr()
 
 		local seAcaboElLimite = finPorGanador ~= nil and t >= finPorGanador
 		local seAcaboElMaximo = t - inicio >= ConfiguracionCarrera.TiempoMaximoCarrera
-		-- "#corredores == 0": se fueron todos del juego.
-		if #corredores == 0 or todosTerminaron or seAcaboElLimite or seAcaboElMaximo then
+		if not quedanJugadores or jugadoresTerminaron or seAcaboElLimite or seAcaboElMaximo then
 			return
 		end
 	end
@@ -264,9 +280,13 @@ local function devolverAlLobby()
 		ponerEnJugador(piloto, "Posicion", nil)
 		ponerEnJugador(piloto, "Vuelta", nil)
 		ponerEnJugador(piloto, "TiempoFinal", nil)
-		ServicioMulitas.congelar(piloto, false)
-		ServicioMulitas.reaparecer(piloto)
+		if piloto.jugador ~= nil then
+			ServicioMulitas.congelar(piloto, false)
+			ServicioMulitas.reaparecer(piloto)
+		end
 	end
+	-- Las IA solo existen durante la carrera.
+	ControladorIA.quitarTodas()
 end
 
 local function terminarCarrera()
