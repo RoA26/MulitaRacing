@@ -1,0 +1,257 @@
+--!strict
+-- ImpactoCarrera
+-- Le da vida a TODAS las mulitas en tu pantalla:
+--   - se inclinan hacia adentro en las curvas y rebotan un poco al trotar;
+--   - en el aire levantan o bajan la nariz, y al aterrizar se hunden y
+--     levantan polvo;
+--   - al usar rebuzno o herradura se encabritan (golpear);
+--   - al recibir un golpe se tambalean y sueltan polvo y estrellitas.
+-- Si le pasa algo fuerte a TU mulita (golpe, choque contra un muro,
+-- aterrizaje), la cámara tiembla un poco (SacudidaCamara).
+-- Con "efectos reducidos": movimientos más chicos, sin temblor ni partículas.
+--
+-- Cómo se mueve sin tocar la física: el aspecto de la mulita cuelga de una
+-- soldadura ("Animacion", ver AparienciaMulita). Aquí se cambia su C0 (dónde
+-- queda el cuerpo respecto de la caja) en cada cuadro. Ese cambio queda en esta
+-- computadora: no viaja al servidor ni a los demás, y la caja que choca no se
+-- mueve.
+
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
+local Workspace = game:GetService("Workspace")
+
+local ConfiguracionImpacto = require(ReplicatedStorage.Compartido.ConfiguracionImpacto)
+local ConfiguracionMulitas = require(ReplicatedStorage.Compartido.ConfiguracionMulitas)
+local Mulitas = require(ReplicatedStorage.Compartido.Mulitas)
+local PreferenciasEfectos = require(script.Parent.PreferenciasEfectos)
+local SacudidaCamara = require(script.Parent.SacudidaCamara)
+
+local C = ConfiguracionImpacto
+local AvisoEfecto = ReplicatedStorage:WaitForChild("Remotos"):WaitForChild("AvisoEfecto") :: RemoteEvent
+local carpetaMulitas = Workspace:WaitForChild(Mulitas.NombreCarpeta)
+local miNombre = Mulitas.nombreDe(Players.LocalPlayer)
+
+-- Las inclinaciones giran alrededor de los cascos (abajo de la caja), no del
+-- centro: así la mulita se inclina "parada" en el suelo, como un animal.
+local alturaCascos = ConfiguracionMulitas.Piezas.Pata.Casco.Y
+
+-- Lo que se recuerda de cada mulita de un cuadro al siguiente.
+type Estado = {
+	inclinacion: number,
+	recorrido: number,
+	enAire: boolean,
+	aireDesde: number,
+	aterrizoEn: number,
+	encabritoEn: number,
+	golpeEn: number,
+	rapidezAnterior: number,
+	rumboAnterior: number?,
+	polvo: ParticleEmitter?,
+	estrellas: ParticleEmitter?,
+}
+-- Tabla "débil" en las claves: cuando una mulita se borra, su estado también.
+local estados: { [BasePart]: Estado } = setmetatable({}, { __mode = "k" }) :: any
+
+local rayo = RaycastParams.new()
+rayo.FilterType = Enum.RaycastFilterType.Exclude
+rayo.FilterDescendantsInstances = { carpetaMulitas }
+
+local function estadoDe(mulita: BasePart): Estado
+	local estado = estados[mulita]
+	if estado == nil then
+		estado = {
+			inclinacion = 0,
+			recorrido = 0,
+			enAire = false,
+			aireDesde = 0,
+			aterrizoEn = -math.huge,
+			encabritoEn = -math.huge,
+			golpeEn = -math.huge,
+			rapidezAnterior = 0,
+			rumboAnterior = nil,
+			polvo = nil,
+			estrellas = nil,
+		}
+		estados[mulita] = estado
+	end
+	return estado
+end
+
+-- ── Partículas ───────────────────────────────────────────────────────────────
+-- Dos emisores por mulita, apagados (Rate 0): solo sueltan partículas cuando se
+-- les pide con :Emit(cantidad). Viven en esta computadora.
+local function crearEmisor(mulita: BasePart, nombre: string, color: Color3, tamano: number): ParticleEmitter
+	local punto = Instance.new("Attachment")
+	punto.Name = "Impacto" .. nombre
+	punto.Position = Vector3.new(0, alturaCascos, 0)
+	punto.Parent = mulita
+	local emisor = Instance.new("ParticleEmitter")
+	emisor.Name = nombre
+	emisor.Rate = 0
+	emisor.Color = ColorSequence.new(color)
+	emisor.LightEmission = 0 -- no brilla: sin destellos
+	emisor.Lifetime = NumberRange.new(0.5, 0.9)
+	emisor.Speed = NumberRange.new(4, 9)
+	emisor.SpreadAngle = Vector2.new(70, 70)
+	emisor.Acceleration = Vector3.new(0, -6, 0)
+	emisor.Size = NumberSequence.new(tamano, tamano * 1.8)
+	-- Se desvanece de a poco (de casi opaco a transparente), nunca parpadea.
+	emisor.Transparency = NumberSequence.new(0.2, 1)
+	emisor.Parent = punto
+	return emisor
+end
+
+local function soltar(mulita: BasePart, estado: Estado, polvo: number, estrellas: number)
+	if PreferenciasEfectos.reducidos() then
+		return
+	end
+	if estado.polvo == nil then
+		estado.polvo = crearEmisor(mulita, "Polvo", C.ColorPolvo, 0.8)
+		estado.estrellas = crearEmisor(mulita, "Estrellas", C.ColorEstrellas, 0.35)
+	end
+	local p, e = estado.polvo, estado.estrellas
+	if p ~= nil and polvo > 0 then
+		p:Emit(polvo)
+	end
+	if e ~= nil and estrellas > 0 then
+		e:Emit(estrellas)
+	end
+end
+
+-- ── Avisos del servidor ──────────────────────────────────────────────────────
+AvisoEfecto.OnClientEvent:Connect(function(tipo: any, mulita: any, poder: any)
+	if typeof(mulita) ~= "Instance" or not mulita:IsA("BasePart") then
+		return
+	end
+	local estado = estadoDe(mulita)
+	local ahora = os.clock()
+	if tipo == "Golpe" then
+		estado.golpeEn = ahora
+		soltar(mulita, estado, C.PolvoGolpe, C.EstrellasGolpe)
+		if mulita.Name == miNombre then
+			SacudidaCamara.sacudir(C.SacudidaGolpe)
+		end
+	elseif tipo == "Poder" and typeof(poder) == "string" and C.PoderesQueGolpean[poder] then
+		estado.encabritoEn = ahora
+	end
+end)
+
+-- ── Cada cuadro ──────────────────────────────────────────────────────────────
+-- Cuánto queda de un efecto que empezó en "desde" y dura "duracion": 1 al
+-- empezar, 0 al terminar.
+local function queda(ahora: number, desde: number, duracion: number): number
+	return math.clamp(1 - (ahora - desde) / duracion, 0, 1)
+end
+
+local function animar(mulita: BasePart, dt: number, ahora: number)
+	local cuerpo = mulita:FindFirstChild("Aspecto")
+	local pieza = cuerpo and cuerpo:FindFirstChild("Cuerpo")
+	local soldadura = pieza and pieza:FindFirstChild("Animacion")
+	if soldadura == nil or not soldadura:IsA("Weld") then
+		return
+	end
+	local estado = estadoDe(mulita)
+	local escala = if PreferenciasEfectos.reducidos() then C.ProporcionReducida else 1
+
+	if mulita.Anchored then
+		-- Congelada (cuenta regresiva, teletransporte): quieta y derecha.
+		soldadura.C0 = CFrame.identity
+		estado.inclinacion = 0
+		estado.rumboAnterior = nil
+		return
+	end
+
+	local velocidad = mulita.AssemblyLinearVelocity
+	local rapidez = Vector3.new(velocidad.X, 0, velocidad.Z).Magnitude
+	local mia = mulita.Name == miNombre
+
+	-- ¿En el aire? Un rayo corto hacia abajo.
+	local suelo = Workspace:Raycast(mulita.Position, Vector3.new(0, -C.LargoRayoSuelo, 0), rayo)
+	if suelo == nil and not estado.enAire then
+		estado.enAire = true
+		estado.aireDesde = ahora
+	elseif suelo ~= nil and estado.enAire then
+		estado.enAire = false
+		if ahora - estado.aireDesde >= C.TiempoMinimoAire then
+			estado.aterrizoEn = ahora
+			soltar(mulita, estado, C.PolvoAterrizaje, 0)
+			if mia then
+				SacudidaCamara.sacudir(C.SacudidaAterrizaje)
+			end
+		end
+	end
+
+	-- Choque contra un muro (solo la tuya, para la cámara).
+	if mia and estado.rapidezAnterior - rapidez > C.PerdidaChoque and not estado.enAire then
+		soltar(mulita, estado, C.PolvoChoque, 0)
+		SacudidaCamara.sacudir(C.SacudidaChoque)
+	end
+	estado.rapidezAnterior = rapidez
+
+	-- 1. Inclinación en las curvas: hacia adentro, según qué tan rápido gira.
+	-- El giro se calcula por cuánto cambió hacia dónde mira desde el cuadro
+	-- anterior (radianes por segundo). No sirve AssemblyAngularVelocity: el
+	-- orientador gira la caja de golpe a su rumbo y la física marca 0.
+	local mirada = mulita.CFrame.LookVector
+	local rumbo = math.atan2(-mirada.X, -mirada.Z)
+	local giro = 0
+	local anterior = estado.rumboAnterior
+	if anterior ~= nil and dt > 0 then
+		giro = ((rumbo - anterior + math.pi) % (2 * math.pi) - math.pi) / dt
+	end
+	estado.rumboAnterior = rumbo
+	local buscada = math.clamp(giro * C.FactorInclinacion, -C.InclinacionMaxima, C.InclinacionMaxima)
+	if estado.enAire then
+		buscada = 0
+	end
+	estado.inclinacion += (buscada - estado.inclinacion) * (1 - math.exp(-C.SuavizadoInclinacion * dt))
+
+	-- Tambaleo al recibir un golpe: se suma a la inclinación y se va apagando.
+	local tambaleo = 0
+	local restoGolpe = queda(ahora, estado.golpeEn, C.DuracionTambaleo)
+	if restoGolpe > 0 then
+		local t = ahora - estado.golpeEn
+		tambaleo = C.Tambaleo * restoGolpe * math.sin(t * C.OscilacionesTambaleo * 2 * math.pi)
+	end
+
+	-- 2. Cabeceo: en el aire según si sube o baja; al encabritarse, nariz arriba.
+	local cabeceo = 0
+	if estado.enAire then
+		cabeceo = math.clamp(velocidad.Y * C.FactorCabeceo, -C.CabeceoMaximo, C.CabeceoMaximo)
+	end
+	local restoPatada = queda(ahora, estado.encabritoEn, C.DuracionEncabritado)
+	if restoPatada > 0 then
+		-- Sube y baja en forma de lomo (seno de medio ciclo).
+		cabeceo += C.Encabritado * math.sin((1 - restoPatada) * math.pi)
+	end
+
+	-- 3. Altura: trote al correr por el suelo y hundida al aterrizar.
+	local altura = 0
+	if not estado.enAire then
+		estado.recorrido += rapidez * dt
+		local fuerzaTrote = math.clamp(rapidez / 20, 0, 1)
+		altura = math.abs(math.sin(estado.recorrido * C.RebotesPorStud * math.pi)) * C.AlturaTrote * fuerzaTrote
+	end
+	local restoAterrizaje = queda(ahora, estado.aterrizoEn, C.DuracionAterrizaje)
+	altura -= C.Hundimiento * math.sin(restoAterrizaje * math.pi)
+
+	-- Armamos el giro alrededor de los cascos: bajar hasta los cascos, girar y
+	-- volver a subir.
+	local giroTotal = CFrame.Angles(
+		math.rad(cabeceo * escala),
+		0,
+		math.rad((estado.inclinacion + tambaleo) * escala)
+	)
+	local alrededorCascos = CFrame.new(0, alturaCascos, 0) * giroTotal * CFrame.new(0, -alturaCascos, 0)
+	soldadura.C0 = CFrame.new(0, altura * escala, 0) * alrededorCascos
+end
+
+RunService.RenderStepped:Connect(function(dt: number)
+	local ahora = os.clock()
+	for _, mulita in carpetaMulitas:GetChildren() do
+		if mulita:IsA("BasePart") then
+			animar(mulita, dt, ahora)
+		end
+	end
+end)

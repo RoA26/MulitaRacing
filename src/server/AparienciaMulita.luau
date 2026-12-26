@@ -19,8 +19,8 @@ local NOMBRE_CARPETA = "Aspecto"
 
 type Colores = ConfiguracionMulitas.Colores
 
--- Una pieza pegada a la mulita en "relativa" (posición y giro respecto del
--- centro de la caja).
+-- Una pieza pegada a "mulita" (la caja o el cuerpo de la animación) en
+-- "relativa" (posición y giro respecto de su centro).
 local function pieza(
 	mulita: BasePart,
 	padre: Instance,
@@ -77,6 +77,28 @@ function AparienciaMulita.vestir(mulita: BasePart, nombreModelo: string, colores
 	-- La caja de choque se vuelve invisible: se ven las piezas.
 	mulita.Transparency = 1
 
+	-- Todas las piezas van pegadas a "Cuerpo", una pieza invisible unida a la
+	-- caja con una soldadura (Weld) llamada "Animacion". Cada computadora puede
+	-- mover esa soldadura solo en su pantalla para inclinar a la mulita en las
+	-- curvas, en los saltos y cuando la golpean (ver ImpactoCarrera). La física
+	-- no cambia: el cuerpo no pesa ni choca, y quien choca es la caja.
+	local cuerpo = Instance.new("Part")
+	cuerpo.Name = "Cuerpo"
+	cuerpo.Size = Vector3.new(0.2, 0.2, 0.2)
+	cuerpo.Transparency = 1
+	cuerpo.CanCollide = false
+	cuerpo.CanQuery = false
+	cuerpo.CanTouch = false
+	cuerpo.Massless = true
+	cuerpo.CastShadow = false
+	cuerpo.CFrame = mulita.CFrame
+	local animacion = Instance.new("Weld")
+	animacion.Name = "Animacion"
+	animacion.Part0 = mulita
+	animacion.Part1 = cuerpo
+	animacion.Parent = cuerpo
+	cuerpo.Parent = carpeta
+
 	local function en(posicion: Vector3): CFrame
 		return CFrame.new(posicion)
 	end
@@ -89,41 +111,41 @@ function AparienciaMulita.vestir(mulita: BasePart, nombreModelo: string, colores
 	local aLoLargo = CFrame.Angles(0, math.rad(90), 0)
 
 	-- Cuerpo: barril, pecho y anca.
-	pieza(mulita, carpeta, "Barril", Vector3.new(Piezas.Barril.Largo, Piezas.Barril.Diametro, Piezas.Barril.Diametro),
+	pieza(cuerpo, carpeta, "Barril", Vector3.new(Piezas.Barril.Largo, Piezas.Barril.Diametro, Piezas.Barril.Diametro),
 		en(Piezas.Barril.Posicion) * aLoLargo, c.Cuerpo, Enum.PartType.Cylinder)
-	pieza(mulita, carpeta, "Pecho", bola(Piezas.Pecho.Diametro), en(Piezas.Pecho.Posicion), c.Cuerpo, Enum.PartType.Ball)
-	pieza(mulita, carpeta, "Anca", bola(Piezas.Anca.Diametro), en(Piezas.Anca.Posicion), c.Cuerpo, Enum.PartType.Ball)
+	pieza(cuerpo, carpeta, "Pecho", bola(Piezas.Pecho.Diametro), en(Piezas.Pecho.Posicion), c.Cuerpo, Enum.PartType.Ball)
+	pieza(cuerpo, carpeta, "Anca", bola(Piezas.Anca.Diametro), en(Piezas.Anca.Posicion), c.Cuerpo, Enum.PartType.Ball)
 
 	-- Cuello inclinado hacia adelante, con la crin por la nuca.
 	local cuello = en(Piezas.Cuello.Posicion) * girarX(-Piezas.InclinacionCuello)
-	pieza(mulita, carpeta, "Cuello", Piezas.Cuello.Tamano, cuello, c.Cuerpo)
+	pieza(cuerpo, carpeta, "Cuello", Piezas.Cuello.Tamano, cuello, c.Cuerpo)
 	local Crin = Piezas.Crin
 	local fondoCuello = Piezas.Cuello.Tamano.Z / 2
-	pieza(mulita, carpeta, "Crin", Vector3.new(Crin.Ancho, Crin.Largo, modelo.AltoCrin),
+	pieza(cuerpo, carpeta, "Crin", Vector3.new(Crin.Ancho, Crin.Largo, modelo.AltoCrin),
 		cuello * en(Vector3.new(0, 0.1, fondoCuello + modelo.AltoCrin / 2 - 0.1)), c.Crin)
 
 	-- Cabeza larga, nariz abajo. Todo lo de la cabeza se ubica desde "cabeza".
 	local cabeza = en(Piezas.Cabeza.Posicion) * girarX(-Piezas.InclinacionCabeza)
-	pieza(mulita, carpeta, "Cabeza", Piezas.Cabeza.Tamano, cabeza, c.Cuerpo)
-	pieza(mulita, carpeta, "Hocico", Piezas.Hocico.Tamano, cabeza * en(Piezas.Hocico.Posicion), c.Hocico)
-	pieza(mulita, carpeta, "Mechon", Piezas.Mechon.Tamano, cabeza * en(Piezas.Mechon.Posicion), c.Crin)
+	pieza(cuerpo, carpeta, "Cabeza", Piezas.Cabeza.Tamano, cabeza, c.Cuerpo)
+	pieza(cuerpo, carpeta, "Hocico", Piezas.Hocico.Tamano, cabeza * en(Piezas.Hocico.Posicion), c.Hocico)
+	pieza(cuerpo, carpeta, "Mechon", Piezas.Mechon.Tamano, cabeza * en(Piezas.Mechon.Posicion), c.Crin)
 	local Ojo = Piezas.Ojo
 	local Oreja = Piezas.Oreja
 	for _, lado in { -1, 1 } do
-		pieza(mulita, carpeta, "Ojo", bola(Ojo.Diametro),
+		pieza(cuerpo, carpeta, "Ojo", bola(Ojo.Diametro),
 			cabeza * en(Vector3.new(Ojo.Posicion.X * lado, Ojo.Posicion.Y, Ojo.Posicion.Z)), Piezas.ColorOjo, Enum.PartType.Ball)
 		-- Oreja: se abre hacia afuera y se echa hacia atrás; la base queda sobre la
 		-- cabeza y la punta sube "LargoOrejas".
 		local base = cabeza * en(Vector3.new(Oreja.Posicion.X * lado, Oreja.Posicion.Y, Oreja.Posicion.Z))
 			* girarX(Oreja.Atras) * CFrame.Angles(0, 0, math.rad(-Oreja.Apertura * lado))
-		pieza(mulita, carpeta, "Oreja", Vector3.new(Oreja.Ancho, modelo.LargoOrejas, Oreja.Grosor),
+		pieza(cuerpo, carpeta, "Oreja", Vector3.new(Oreja.Ancho, modelo.LargoOrejas, Oreja.Grosor),
 			base * en(Vector3.new(0, modelo.LargoOrejas / 2, 0)), c.Cuerpo)
 		-- Por dentro, más clara (del color del hocico).
-		pieza(mulita, carpeta, "OrejaAdentro", Vector3.new(Oreja.Ancho * 0.55, modelo.LargoOrejas * 0.75, 0.05),
+		pieza(cuerpo, carpeta, "OrejaAdentro", Vector3.new(Oreja.Ancho * 0.55, modelo.LargoOrejas * 0.75, 0.05),
 			base * en(Vector3.new(0, modelo.LargoOrejas * 0.45, -Oreja.Grosor / 2)), c.Hocico)
 	end
 	if modelo.Lucero then
-		pieza(mulita, carpeta, "Lucero", Piezas.Lucero.Tamano, cabeza * en(Piezas.Lucero.Posicion), c.Manchas)
+		pieza(cuerpo, carpeta, "Lucero", Piezas.Lucero.Tamano, cabeza * en(Piezas.Lucero.Posicion), c.Manchas)
 	end
 
 	-- Cuatro patas (espejadas adelante/atrás e izquierda/derecha): muslo del
@@ -132,9 +154,9 @@ function AparienciaMulita.vestir(mulita: BasePart, nombreModelo: string, colores
 	for _, x in { -1, 1 } do
 		for _, z in { Pata.ZAdelante, Pata.ZAtras } do
 			local px = Pata.X * x
-			pieza(mulita, carpeta, "Muslo", Pata.Muslo.Tamano, en(Vector3.new(px, Pata.Muslo.Y, z)), c.Cuerpo)
-			pieza(mulita, carpeta, "Cana", Pata.Cana.Tamano, en(Vector3.new(px, Pata.Cana.Y, z)), c.Patas)
-			pieza(mulita, carpeta, "Casco", Pata.Casco.Tamano, en(Vector3.new(px, Pata.Casco.Y, z)), Piezas.ColorCasco)
+			pieza(cuerpo, carpeta, "Muslo", Pata.Muslo.Tamano, en(Vector3.new(px, Pata.Muslo.Y, z)), c.Cuerpo)
+			pieza(cuerpo, carpeta, "Cana", Pata.Cana.Tamano, en(Vector3.new(px, Pata.Cana.Y, z)), c.Patas)
+			pieza(cuerpo, carpeta, "Casco", Pata.Casco.Tamano, en(Vector3.new(px, Pata.Casco.Y, z)), Piezas.ColorCasco)
 		end
 	end
 
@@ -142,30 +164,30 @@ function AparienciaMulita.vestir(mulita: BasePart, nombreModelo: string, colores
 	local Cola = Piezas.Cola
 	-- La cola apunta hacia atrás (+Z): girar en positivo baja la punta.
 	local cola = en(Cola.Posicion) * girarX(Piezas.InclinacionCola)
-	pieza(mulita, carpeta, "Cola", Vector3.new(Cola.Grosor, Cola.Grosor, modelo.LargoCola),
+	pieza(cuerpo, carpeta, "Cola", Vector3.new(Cola.Grosor, Cola.Grosor, modelo.LargoCola),
 		cola * en(Vector3.new(0, 0, modelo.LargoCola / 2)), c.Crin)
-	pieza(mulita, carpeta, "PuntaCola", bola(Cola.DiametroPunta), cola * en(Vector3.new(0, 0, modelo.LargoCola)), c.Crin, Enum.PartType.Ball)
+	pieza(cuerpo, carpeta, "PuntaCola", bola(Cola.DiametroPunta), cola * en(Vector3.new(0, 0, modelo.LargoCola)), c.Crin, Enum.PartType.Ball)
 
 	-- Manchas: bolas hundidas en el cuerpo.
 	for _, m in modelo.Manchas do
-		pieza(mulita, carpeta, "Mancha", bola(m.Diametro), en(m.Posicion), c.Manchas, Enum.PartType.Ball)
+		pieza(cuerpo, carpeta, "Mancha", bola(m.Diametro), en(m.Posicion), c.Manchas, Enum.PartType.Ball)
 	end
 
 	-- Manta del color del modelo: arriba del lomo y cayendo por los costados.
 	local Manta = Piezas.Manta
 	local radio = Piezas.Barril.Diametro / 2
 	local arriba = Piezas.Barril.Posicion.Y + radio
-	pieza(mulita, carpeta, "Manta", Vector3.new(Manta.AnchoArriba, Manta.Grosor, Manta.Largo),
+	pieza(cuerpo, carpeta, "Manta", Vector3.new(Manta.AnchoArriba, Manta.Grosor, Manta.Largo),
 		en(Vector3.new(0, arriba + Manta.Grosor / 2, Manta.Z)), modelo.ColorManta)
 	for _, lado in { -1, 1 } do
 		local x = (radio + Manta.Grosor / 2) * lado
 		local y = arriba - Manta.AltoCostado / 2
-		pieza(mulita, carpeta, "Manta", Vector3.new(Manta.Grosor, Manta.AltoCostado, Manta.Largo),
+		pieza(cuerpo, carpeta, "Manta", Vector3.new(Manta.Grosor, Manta.AltoCostado, Manta.Largo),
 			en(Vector3.new(x, y, Manta.Z)), modelo.ColorManta)
-		pieza(mulita, carpeta, "Ribete", Vector3.new(Manta.Grosor + 0.02, 0.14, Manta.Largo + 0.02),
+		pieza(cuerpo, carpeta, "Ribete", Vector3.new(Manta.Grosor + 0.02, 0.14, Manta.Largo + 0.02),
 			en(Vector3.new(x, y - Manta.AltoCostado / 2 + 0.07, Manta.Z)), Piezas.ColorRibete)
 	end
-	pieza(mulita, carpeta, "Mono", bola(Piezas.Mono.Diametro), en(Piezas.Mono.Posicion), modelo.ColorManta, Enum.PartType.Ball)
+	pieza(cuerpo, carpeta, "Mono", bola(Piezas.Mono.Diametro), en(Piezas.Mono.Posicion), modelo.ColorManta, Enum.PartType.Ball)
 
 	carpeta.Parent = mulita
 	-- Para la pantalla (qué mulita tienes elegida).

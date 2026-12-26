@@ -861,3 +861,20 @@ que un número de audio existe y se puede usar.
 clientes (`FireAllClients`) y solo sirve para sonido e imagen. Si un cliente lo
 usara al revés, el servidor lo ignora (`LimiteMensajes.ignorar`).
 
+**Weld y C0 para animar sin física**: un `Weld` une dos piezas y su `C0` dice
+dónde queda una respecto de la otra. Si un script del cliente cambia el `C0`,
+el cambio se ve solo en esa computadora (no viaja al servidor). Con piezas
+`Massless` y sin choque, sirve para animar el aspecto sin cambiar la física.
+
+**ParticleEmitter:Emit**: un emisor con `Rate = 0` no suelta nada solo; con
+`:Emit(10)` suelta 10 partículas de una vez. Es lo ideal para un golpe o un
+aterrizaje (una nube de polvo y listo). `LightEmission = 0` hace que no brillen.
+
+**math.noise**: da números "suaves": si le pasas valores cercanos, devuelve
+resultados cercanos. Para temblar la cámara es mejor que `math.random`, que
+salta de un lado a otro y marea.
+
+**Tabla débil (`__mode = "k"`)**: una tabla cuyas claves no "retienen" a los
+objetos: cuando una mulita se borra, su fila en la tabla también desaparece
+sola, sin tener que limpiarla a mano.
+

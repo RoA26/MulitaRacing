@@ -295,3 +295,15 @@ y cambiarla si no convence.
     no hay lugar para tres botones más arriba a la derecha. El volumen no se
     guarda entre visitas (lo más simple; se puede guardar después con
     ServicioDatos si hace falta).
+76. **Impacto solo de imagen, con una soldadura animable.** El aspecto de cada
+    mulita cuelga de una pieza invisible ("Cuerpo") unida a la caja con una
+    soldadura que cada computadora mueve en su pantalla. Así se inclina, rebota,
+    se encabrita y se tambalea sin tocar la física ni la validación de
+    velocidad (la caja que choca no se mueve). El giro se mide por el cambio de
+    rumbo entre cuadros, porque el orientador pone la caja en su rumbo de golpe y
+    la física marca 0 de giro.
+77. **Sacudida de cámara suave y solo para lo tuyo.** Tiembla solo cuando le
+    pasa algo a tu mulita (golpe, choque contra un muro, aterrizaje), con ruido
+    suave (math.noise) y lento (9 cambios por segundo), y se apaga en 0,35 s.
+    Con "efectos reducidos" no hay temblor ni partículas, y los movimientos de
+    las mulitas se hacen al 40 %.

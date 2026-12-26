@@ -13,6 +13,7 @@ local ConfiguracionMulita = require(ReplicatedStorage.Compartido.ConfiguracionMu
 local MiMulita = require(script.Parent.MiMulita)
 local Mulitas = require(ReplicatedStorage.Compartido.Mulitas)
 local PreferenciasEfectos = require(script.Parent.PreferenciasEfectos)
+local SacudidaCamara = require(script.Parent.SacudidaCamara)
 local Reloj = require(ReplicatedStorage.Compartido.Reloj)
 
 local Camara = ConfiguracionMulita.Camara
@@ -109,11 +110,13 @@ local function actualizarCamara(dt: number)
 	-- final, sobre la posición ya suavizada, así nunca atraviesa un muro.
 	local haciaCamara = suave.Position - puntoMirado
 	local pared = Workspace:Raycast(puntoMirado, haciaCamara, parametrosPared)
+	-- Temblor de un golpe o un choque (0 si no hay, o con efectos reducidos).
+	local temblor = SacudidaCamara.desplazamiento()
 	if pared ~= nil then
 		local libre = math.max((pared.Position - puntoMirado).Magnitude - Camara.MargenPared, 0)
-		camara.CFrame = suave + (haciaCamara.Unit * libre - haciaCamara)
+		camara.CFrame = suave + (haciaCamara.Unit * libre - haciaCamara) + temblor
 	else
-		camara.CFrame = suave
+		camara.CFrame = suave + temblor
 	end
 end
 

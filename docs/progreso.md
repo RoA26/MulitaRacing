@@ -611,4 +611,24 @@ rendimiento en un teléfono de verdad. La lista para Aatenea está en
    perdido, y la música cambió de pista; los clics en Opciones bajan el volumen
    de verdad. No probado: el galope débil (mismo código que los otros) y si se
    oye bien en parlantes reales (Studio no deja escuchar desde aquí).
+3. **Impacto** (ImpactoCarrera, SacudidaCamara, ConfiguracionImpacto;
+   AparienciaMulita y CamaraMulita): todas las mulitas se inclinan hacia adentro
+   en las curvas y rebotan al trotar; en el aire levantan o bajan la nariz y al
+   aterrizar se hunden y levantan polvo; al usar rebuzno o herradura se
+   encabritan; al recibir un golpe se tambalean con polvo y estrellitas. Si le
+   pasa a tu mulita (o chocas un muro), la cámara tiembla un poco. Sin
+   destellos (partículas que no brillan y se desvanecen despacio) y con
+   "efectos reducidos": sin temblor ni partículas, movimientos al 40 %.
+   Probado en Studio: las IA se inclinan en las curvas (hasta ~12°, captura en
+   la Pradera); un golpe hizo tambalear a una IA hasta 17° y se calmó en 0,6 s,
+   con polvo; la masa de la mulita no cambió (las piezas no pesan) y la consola
+   quedó sin errores. No medido con exactitud: el temblor de cámara (se ve en
+   juego, pero no se puede medir desde aquí por separado del movimiento
+   normal) y el encabritado y el aterrizaje (pasan en carrera, no los capturé).
+
+   De paso: en Studio había quedado todo duplicado (dos copias del plugin de
+   Rojo conectadas a la vez crearon dos veces cada archivo nuevo; con dos
+   scripts "Principal" corrían dos partidas y no aparecían mulitas). Se
+   desconectaron las dos, se borraron las copias y Rojo las volvió a crear
+   desde src/ con un solo plugin. No se tocó código dentro de Studio.
 
