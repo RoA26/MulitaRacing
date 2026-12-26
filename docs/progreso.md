@@ -395,3 +395,11 @@ mecánicas nuevas, sin tocar B5 ni el duelo de tiempo.
    `VelocidadParaGiroCompleto`, acelera igual. Comprobado en Studio: en la
    siguiente carrera ninguna IA se trabó en medio de la pista (solo junto a mi
    mulita, que estaba quieta en la largada a propósito).
+5. **Agujeros en las curvas cerradas** (`ConstruirPista`). Visto en Studio: dos IA
+   se cayeron en el Glaciar. Un escaneo de todo lo que queda entre los muros
+   encontró suelo faltante en la esquina de afuera de las curvas de más de ~60°
+   (P11 de 99° y P14 de 94° en el Glaciar; la "curva cerrada" ya estaba antes de
+   esta tanda): ahí la esquina queda a ~31 studs del centro y el disco solo tapa
+   23. Ahora cada curva plana tapa su esquina de afuera exacta con dos cuñas.
+   Comprobado en Studio: 0 agujeros en las 3 pistas (solo queda una rendija de
+   centésimas en la unión de dos muros) y ninguna cuña asoma fuera de los muros.

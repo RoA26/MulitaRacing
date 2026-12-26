@@ -149,6 +149,52 @@ local function construirUnaPista(tema: Tema, padre: Instance): DatosPista
 		return (b.Y - a.Y) / aplanar(b - a).Magnitude
 	end
 
+	-- En una curva, entre las puntas de los dos tramos queda un hueco con forma
+	-- de cometa en la esquina de afuera. El disco lo tapa en las curvas suaves,
+	-- pero en las cerradas (más de ~60°) la punta de la esquina queda más lejos
+	-- que el borde del disco (visto en Studio: en el Glaciar, IA que se caían por
+	-- ahí). Lo tapamos exacto con dos cuñas (triángulos rectángulos): una pegada
+	-- al final del tramo que llega y otra al principio del que sale.
+	local function taparEsquina(i: number, materialCamino: Enum.Material)
+		local a = punto(i)
+		local llega = aplanar(a - punto(i - 1))
+		local sale = aplanar(punto(i + 1) - a)
+		local coseno = math.clamp(llega:Dot(sale), -1, 1)
+		local angulo = math.acos(coseno)
+		if angulo < math.rad(1) then
+			return
+		end
+		local medio = Pista.Ancho / 2
+		-- Largo del borde de afuera desde la punta de cada tramo hasta la esquina.
+		local largo = medio * math.tan(angulo / 2)
+		-- El lado de afuera de cada tramo es el contrario al que dobla.
+		local afueraLlega = -(sale - llega * coseno).Unit
+		local afueraSale = (llega - sale * coseno).Unit
+		local nivel = a - Vector3.new(0, Pista.Grosor / 2, 0)
+		-- Una WedgePart tiene el ángulo recto atrás y abajo (local Y-, Z+). La
+		-- acostamos: su eje X queda vertical (el grosor del camino), un cateto va
+		-- hacia el centro del camino (eje Y) y el otro a lo largo del borde (eje Z).
+		local cunas = {
+			{ recto = nivel + afueraLlega * medio, haciaAfuera = afueraLlega, ejeZ = -llega },
+			{ recto = nivel + afueraSale * medio, haciaAfuera = afueraSale, ejeZ = sale },
+		}
+		for _, datos in cunas do
+			local ejeY = -datos.haciaAfuera
+			local ejeZ = datos.ejeZ
+			local ejeX = ejeY:Cross(ejeZ)
+			local centro = datos.recto + ejeY * (medio / 2) - ejeZ * (largo / 2)
+			local cuna = Instance.new("WedgePart")
+			cuna.Name = "Esquina" .. i
+			cuna.Size = Vector3.new(Pista.Grosor, medio, largo)
+			cuna.CFrame = CFrame.fromMatrix(centro, ejeX, ejeY, ejeZ)
+			cuna.Color = tema.ColorCamino
+			cuna.Material = materialCamino
+			cuna.CustomPhysicalProperties = fisicaCamino
+			cuna.Anchored = true
+			cuna.Parent = carpeta
+		end
+	end
+
 	-- Camino.
 	local materialCamino = material(tema.MaterialCamino)
 	for i = 1, cantidad do
@@ -182,6 +228,7 @@ local function construirUnaPista(tema: Tema, padre: Instance): DatosPista
 			local disco = crearBloque("Curva" .. i, Vector3.new(Pista.Grosor, diametro, diametro), ubicacionDisco, tema.ColorCamino, carpeta)
 			disco.Shape = Enum.PartType.Cylinder
 			disco.Material = materialCamino
+			taparEsquina(i, materialCamino)
 		end
 	end
 
