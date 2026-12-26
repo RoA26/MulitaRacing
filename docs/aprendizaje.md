@@ -915,3 +915,10 @@ requieren a él.
 
 **ScrollingFrame**: un marco con barra para desplazar. Con
 `AutomaticCanvasSize` Roblox calcula solo cuánto mide lo de adentro.
+
+**BillboardGui**: un cartel que flota sobre una pieza y siempre mira a la
+cámara. Lo usa el "Zzz" del bostezo.
+
+**Weld.C0 que cambia**: una soldadura (Weld) une dos piezas con una distancia
+y un giro fijos (C0). Si el servidor cambia C0 un poco en cada cuadro, la pieza
+soldada gira alrededor de la otra: así gira el poncho.

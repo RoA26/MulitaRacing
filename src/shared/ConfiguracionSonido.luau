@@ -41,6 +41,10 @@ local ConfiguracionSonido = {
 		Pulgas = sonido(9117960506, 0.6),
 		Globo = sonido(9126284289, 0.8, 0.7),
 		Alfalfa = sonido(9113248001, 0.9),
+		-- Sin audios oficiales de bostezo ni de remolino: el bostezo es el
+		-- rebuzno muy lento y el poncho, el silbido del globo más rápido.
+		Bostezo = sonido(9118862163, 0.9, 0.45),
+		Poncho = sonido(9126284289, 0.8, 1.4),
 	} :: { [string]: Sonido }),
 
 	-- ── Cascos ──

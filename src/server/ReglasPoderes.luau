@@ -90,6 +90,11 @@ function ReglasPoderes.empujeRebuzno(dx: number, dz: number, radio: number, fuer
 	return dx / distancia * fuerza, arriba, dz / distancia * fuerza
 end
 
+-- ¿Está a (dx, dz) dentro del radio? (El bostezo contagia a quien lo está.)
+function ReglasPoderes.dentroDelRadio(dx: number, dz: number, radio: number): boolean
+	return dx * dx + dz * dz <= radio * radio
+end
+
 -- Golpe de la herradura a una mulita que va a (vx, vz): le quita parte de la
 -- velocidad horizontal y la lanza hacia arriba.
 function ReglasPoderes.golpeHerradura(vx: number, vz: number, frenado: number, arriba: number): (number, number, number)

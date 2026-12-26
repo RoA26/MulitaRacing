@@ -97,6 +97,26 @@ local titulo = ElementosInterfaz.crearTexto("Titulo", "Tienda de skins", Estilo.
 titulo.Size = UDim2.new(1, 0, 0, Estilo.TamanoTitulo + 14)
 titulo.LayoutOrder = 0
 
+-- La lista de skins se desplaza (con la rueda del mouse o el dedo): con 14
+-- skins, el panel entero no entraba en una pantalla.
+local desplazable = Instance.new("ScrollingFrame")
+desplazable.Name = "Lista"
+desplazable.LayoutOrder = 1
+desplazable.Size = UDim2.new(1, 0, 0, Estilo.FilasVisibles * (Estilo.AltoFila + 4))
+desplazable.BackgroundTransparency = 1
+desplazable.BorderSizePixel = 0
+desplazable.ScrollBarThickness = 6
+-- El alto de lo que hay adentro lo calcula Roblox.
+desplazable.AutomaticCanvasSize = Enum.AutomaticSize.Y
+desplazable.CanvasSize = UDim2.new()
+desplazable.ScrollingDirection = Enum.ScrollingDirection.Y
+desplazable.Parent = panel
+local listaDentro = Instance.new("UIListLayout")
+listaDentro.SortOrder = Enum.SortOrder.LayoutOrder
+listaDentro.HorizontalAlignment = Enum.HorizontalAlignment.Center
+listaDentro.Padding = UDim.new(0, 4)
+listaDentro.Parent = desplazable
+
 -- Una fila: muestra de color, nombre y botón. Devuelve el botón para
 -- actualizar su texto. Las filas tienen un fondo apenas más claro, para que se
 -- vea qué botón va con qué nombre.
@@ -107,7 +127,7 @@ local function fila(orden: number, nombre: string, colores: ConfiguracionTienda.
 	marco.BackgroundColor3 = Estilo.ColorFila
 	marco.BackgroundTransparency = Estilo.TransparenciaFila
 	marco.Size = UDim2.new(1, -2 * Estilo.Relleno, 0, Estilo.AltoFila)
-	marco.Parent = panel
+	marco.Parent = desplazable
 	redondear(marco)
 	local izquierda = 10
 	if colores ~= nil then
@@ -161,7 +181,8 @@ for indice, id in ConfiguracionTienda.Orden do
 	end)
 end
 
-local filasTotales = #ConfiguracionTienda.Orden + 1 -- + "sin skin"
+-- Lo que va debajo de la lista desplazable (que es la 1).
+local filasTotales = 1
 local mensaje = ElementosInterfaz.crearTexto("Mensaje", "", Estilo.TamanoTexto, panel)
 mensaje.Size = UDim2.new(1, 0, 0, Estilo.AltoFila - 10)
 mensaje.LayoutOrder = filasTotales + 1

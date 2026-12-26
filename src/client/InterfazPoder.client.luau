@@ -102,6 +102,12 @@ local function actualizar(dt: number)
 	if m ~= nil and activo(m, "ControlesInvertidosHasta") then
 		aviso.Text = "¡Pulgas! Volante invertido"
 		aviso.TextColor3 = Estilo.ColorAvisoPulgas
+	elseif m ~= nil and activo(m, "SuenoHasta") then
+		aviso.Text = "¡Bostezo! Te dio sueño: vas más lento"
+		aviso.TextColor3 = Estilo.ColorAvisoSueno
+	elseif m ~= nil and activo(m, "ProtegidaHasta") then
+		aviso.Text = "¡Poncho giratorio! Ningún poder te toca"
+		aviso.TextColor3 = Estilo.ColorAvisoPoncho
 	elseif m ~= nil and activo(m, "AlfalfaHasta") then
 		-- La cadena de perfectos para el súper turbo (la lleva el servidor).
 		local cadena = m:GetAttribute("CadenaPerfectos")

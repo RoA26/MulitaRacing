@@ -695,3 +695,22 @@ rendimiento en un teléfono de verdad. La lista para Aatenea está en
    - No probado: dos servidores a la vez escribiendo la tabla, el cambio de día
      con el juego abierto (está en las pruebas, no en Studio) y la tabla con
      muchos jugadores.
+2. **Dos poderes absurdos y 8 skins** (ConfiguracionPoderes, ControlPoderes,
+   ReglasPoderes, Mulitas, ManejoArcade, ServicioMulitas, InterfazPoder,
+   ConfiguracionSonido; ConfiguracionTienda y TiendaCliente).
+   - **Bostezo contagioso**: medio segundo después de usarlo, los rivales
+     cercanos se duermen 2,5 s (60 % de velocidad, cartel "Zzz").
+   - **Poncho giratorio**: un poncho gira a tu alrededor 4 s y ningún poder te
+     toca.
+   - **8 skins**: Dulce de leche, Yerba, Sandía, Cebra, Atardecer, Tormenta,
+     Chicle y Lava (150 a 380 monedas). La lista de la tienda ahora se
+     desplaza. Decisiones 90 a 92.
+   - Pruebas: radio del bostezo, valores con sentido, cada poder con su sonido
+     y su nombre; la prueba de la tienda revisa los precios nuevos (ninguna
+     skin pide más de 15 carreras).
+   - Probado en Studio (carreras con IA): un bostezo durmió a 3 rivales a la
+     vez; dos ponchos protegieron 4 s y ningún golpe tocó a la mulita
+     protegida en ese tiempo (el siguiente golpe llegó después). Consola sin
+     errores.
+   - No probado: comprar las skins nuevas una por una (usan el mismo código que
+     las 6 de antes) y desplazar la lista con el dedo en un celular.

@@ -34,9 +34,11 @@ local Cajas = {
 -- Quien va atrás recibe los mejores (pulgas contra el primero y alfalfa para el
 -- súper turbo); quien va adelante, sobre todo los de defensa y empujón.
 local Pesos = {
-	Adelante = table.freeze({ Rebuzno = 40, Herradura = 25, Globo = 25, Pulgas = 5, Alfalfa = 5 }),
-	Medio = table.freeze({ Rebuzno = 25, Herradura = 30, Globo = 20, Pulgas = 15, Alfalfa = 10 }),
-	Atras = table.freeze({ Rebuzno = 10, Herradura = 25, Globo = 15, Pulgas = 25, Alfalfa = 25 }),
+	-- El poncho (defensa) sale más adelante; el bostezo (frena a los de
+	-- alrededor), más atrás.
+	Adelante = table.freeze({ Rebuzno = 35, Herradura = 20, Globo = 20, Pulgas = 5, Alfalfa = 5, Bostezo = 5, Poncho = 10 }),
+	Medio = table.freeze({ Rebuzno = 20, Herradura = 25, Globo = 15, Pulgas = 15, Alfalfa = 10, Bostezo = 10, Poncho = 5 }),
+	Atras = table.freeze({ Rebuzno = 10, Herradura = 20, Globo = 10, Pulgas = 20, Alfalfa = 20, Bostezo = 15, Poncho = 5 }),
 }
 
 -- ── Los poderes ──────────────────────────────────────────────────────────────
@@ -113,11 +115,37 @@ local Alfalfa = {
 	Color = Color3.fromRGB(150, 255, 120),
 }
 
+-- Bostezo contagioso: tu mulita bosteza tan fuerte que a las de alrededor les
+-- da sueño: por unos segundos van más lento (con "Zzz" arriba). Contagia a
+-- todas las rivales dentro del radio, adelante o atrás.
+local Bostezo = {
+	Nombre = "Bostezo contagioso",
+	Radio = 45,
+	-- Las dormidas van como mucho a esta proporción de su velocidad máxima.
+	FactorVelocidad = 0.6,
+	Duracion = 2.5,
+	-- Lo que tarda en contagiar (lo que dura el bostezo).
+	Demora = 0.5,
+	DuracionOnda = 0.8,
+	Color = Color3.fromRGB(170, 140, 230),
+}
+
+-- Poncho giratorio: un poncho gira alrededor de tu mulita como un remolino y,
+-- mientras gira, ningún poder te toca (rebuzno, herradura, pulgas ni bostezo).
+local Poncho = {
+	Nombre = "Poncho giratorio",
+	Duracion = 4,
+	-- Ancho del poncho (el disco que gira) y vueltas por segundo.
+	Tamano = 7,
+	VueltasPorSegundo = 1.5,
+	Color = Color3.fromRGB(200, 60, 50),
+}
+
 local ConfiguracionPoderes = {
 	-- Interruptor general: false = no hay cajas ni poderes.
 	Activados = true,
 	-- Orden en que se muestran (y se prueban).
-	Lista = table.freeze({ "Rebuzno", "Herradura", "Pulgas", "Globo", "Alfalfa" }),
+	Lista = table.freeze({ "Rebuzno", "Herradura", "Pulgas", "Globo", "Alfalfa", "Bostezo", "Poncho" }),
 	Cajas = table.freeze(Cajas),
 	Pesos = table.freeze(Pesos),
 	Rebuzno = table.freeze(Rebuzno),
@@ -125,6 +153,8 @@ local ConfiguracionPoderes = {
 	Pulgas = table.freeze(Pulgas),
 	Globo = table.freeze(Globo),
 	Alfalfa = table.freeze(Alfalfa),
+	Bostezo = table.freeze(Bostezo),
+	Poncho = table.freeze(Poncho),
 }
 
 return table.freeze(ConfiguracionPoderes)

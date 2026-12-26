@@ -44,4 +44,16 @@ function Mulitas.turboActivo(mulita: BasePart): (boolean, number)
 	return Reloj.ahora() < hasta, extra
 end
 
+-- ¿Sigue activo un efecto que dura "hasta" la hora guardada en un atributo?
+-- (Lo escribe el servidor; por ejemplo SuenoHasta o ProtegidaHasta.)
+function Mulitas.efectoActivo(mulita: BasePart, atributo: string): boolean
+	local hasta = mulita:GetAttribute(atributo)
+	return typeof(hasta) == "number" and Reloj.ahora() < hasta
+end
+
+-- ¿La protege el poncho giratorio? Entonces ningún poder de otro la toca.
+function Mulitas.protegida(mulita: BasePart): boolean
+	return Mulitas.efectoActivo(mulita, "ProtegidaHasta")
+end
+
 return Mulitas

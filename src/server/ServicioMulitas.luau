@@ -157,6 +157,11 @@ function ServicioMulitas.aplicarImpulso(piloto: Piloto, velocidad: Vector3, dura
 	if mulita == nil or mulita.Anchored then
 		return
 	end
+	-- Con el poncho giratorio, los golpes de otros no la mueven (el salto de su
+	-- propio globo, que no es golpe, sí).
+	if esGolpe ~= false and Mulitas.protegida(mulita) then
+		return
+	end
 	-- Autorizamos ANTES de mover: la validación corre en cada cuadro.
 	-- Se autoriza el largo completo del empujón (no solo lo horizontal) porque
 	-- el seguimiento de la carrera mide el avance en 3D.

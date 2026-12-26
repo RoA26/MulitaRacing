@@ -18,6 +18,7 @@ local Workspace = game:GetService("Workspace")
 
 local ConfiguracionDuelo = require(ReplicatedStorage.Compartido.ConfiguracionDuelo)
 local ConfiguracionMulita = require(ReplicatedStorage.Compartido.ConfiguracionMulita)
+local ConfiguracionPoderes = require(ReplicatedStorage.Compartido.ConfiguracionPoderes)
 local Mulitas = require(ReplicatedStorage.Compartido.Mulitas)
 local Reloj = require(ReplicatedStorage.Compartido.Reloj)
 
@@ -113,6 +114,11 @@ function ManejoArcade.paso(
 	local velocidadMaxima = Manejo.VelocidadMaxima
 	if enTurbo then
 		velocidadMaxima += velocidadExtra
+	end
+	-- Bostezo contagioso: con sueño, la mulita va más lento (lo decide el
+	-- servidor en SuenoHasta). Ir más lento nunca molesta a la validación.
+	if Mulitas.efectoActivo(mulita, "SuenoHasta") then
+		velocidadMaxima *= ConfiguracionPoderes.Bostezo.FactorVelocidad
 	end
 	-- Duelo de tiempo: cámara lenta para TODOS mientras dura (lo decide el
 	-- servidor en LentoHasta). El tope baja y nadie puede ir más rápido, ni con

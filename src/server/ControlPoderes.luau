@@ -18,6 +18,7 @@ local Workspace = game:GetService("Workspace")
 
 local ConfiguracionPoderes = require(ReplicatedStorage.Compartido.ConfiguracionPoderes)
 local Nombres = require(ReplicatedStorage.Compartido.Nombres)
+local Mulitas = require(ReplicatedStorage.Compartido.Mulitas)
 local Reloj = require(ReplicatedStorage.Compartido.Reloj)
 local ConstruirPista = require(script.Parent.ConstruirPista)
 local ControlGalope = require(script.Parent.ControlGalope)
@@ -198,7 +199,7 @@ local function pulgas(lista: { SeguimientoCarrera.Corredor }, posicion: number)
 	local objetivo = lista[indice].piloto
 	task.delay(P.Demora, function()
 		local suMulita = mulitaGolpeable(objetivo)
-		if suMulita == nil or not enCarrera() then
+		if suMulita == nil or not enCarrera() or Mulitas.protegida(suMulita) then
 			return
 		end
 		suMulita:SetAttribute("ControlesInvertidosHasta", Reloj.ahora() + P.Duracion)
@@ -240,6 +241,92 @@ local function alfalfa(piloto: Piloto, mulita: BasePart)
 	particulasEn(mulita, A.Color, A.Particulas, A.Duracion)
 end
 
+-- Un cartelito que flota arriba de una mulita unos segundos ("Zzz").
+local function cartelEn(mulita: BasePart, texto: string, color: Color3, duracion: number)
+	local cartel = Instance.new("BillboardGui")
+	cartel.Name = "Cartel"
+	cartel.Size = UDim2.fromOffset(80, 40)
+	cartel.StudsOffset = Vector3.new(0, 5, 0)
+	cartel.AlwaysOnTop = false
+	local etiqueta = Instance.new("TextLabel")
+	etiqueta.Size = UDim2.fromScale(1, 1)
+	etiqueta.BackgroundTransparency = 1
+	etiqueta.Font = Enum.Font.GothamBold
+	etiqueta.TextSize = 28
+	etiqueta.TextColor3 = color
+	etiqueta.TextStrokeTransparency = 0.4
+	etiqueta.Text = texto
+	etiqueta.Parent = cartel
+	cartel.Parent = mulita
+	task.delay(duracion, function()
+		cartel:Destroy()
+	end)
+end
+
+local function bostezo(piloto: Piloto, mulita: BasePart, lista: { SeguimientoCarrera.Corredor })
+	local B = ConfiguracionPoderes.Bostezo
+	-- La onda del bostezo: lenta y violeta (se ve venir el sueño).
+	local onda = piezaAdorno("Bostezo", B.Color, Enum.PartType.Ball, 1)
+	onda.Anchored = true
+	onda.Transparency = 0.6
+	onda.Material = Enum.Material.SmoothPlastic
+	onda.Position = mulita.Position
+	onda.Parent = carpetaEfectos
+	local crecer = TweenService:Create(onda, TweenInfo.new(B.DuracionOnda), {
+		Size = Vector3.new(B.Radio * 2, B.Radio * 2, B.Radio * 2),
+		Transparency = 1,
+	})
+	crecer:Play()
+	crecer.Completed:Once(function()
+		onda:Destroy()
+	end)
+	-- Contagia al terminar de bostezar, a quien esté cerca en ese momento.
+	task.delay(B.Demora, function()
+		if not enCarrera() or mulita.Parent == nil then
+			return
+		end
+		for _, corredor in lista do
+			local otro = corredor.piloto
+			local suMulita = if otro ~= piloto then mulitaGolpeable(otro) else nil
+			if suMulita ~= nil and not Mulitas.protegida(suMulita) then
+				local d = suMulita.Position - mulita.Position
+				if ReglasPoderes.dentroDelRadio(d.X, d.Z, B.Radio) then
+					suMulita:SetAttribute("SuenoHasta", Reloj.ahora() + B.Duracion)
+					cartelEn(suMulita, "Zzz", B.Color, B.Duracion)
+					AvisoEfecto:FireAllClients("Sueno", suMulita)
+				end
+			end
+		end
+	end)
+end
+
+local function poncho(mulita: BasePart)
+	local P = ConfiguracionPoderes.Poncho
+	mulita:SetAttribute("ProtegidaHasta", Reloj.ahora() + P.Duracion)
+	-- Lo que se ve: una tela rectangular (no redonda: un disco girando sobre sí
+	-- mismo parece quieto) que da vueltas alrededor de la mulita.
+	local tela = piezaAdorno("Poncho", P.Color, Enum.PartType.Block, 1)
+	tela.Material = Enum.Material.Fabric
+	tela.Transparency = 0.3
+	tela.Size = Vector3.new(P.Tamano, 0.3, P.Tamano * 0.5)
+	local union = Instance.new("Weld")
+	union.Part0 = mulita
+	union.Part1 = tela
+	union.Parent = tela
+	tela.Parent = mulita
+	local inicio = os.clock()
+	local conexion: RBXScriptConnection
+	conexion = RunService.Heartbeat:Connect(function()
+		local t = os.clock() - inicio
+		if t >= P.Duracion or tela.Parent == nil then
+			conexion:Disconnect()
+			tela:Destroy()
+			return
+		end
+		union.C0 = CFrame.Angles(0, t * P.VueltasPorSegundo * 2 * math.pi, 0)
+	end)
+end
+
 -- ── Usar ─────────────────────────────────────────────────────────────────────
 
 -- Usa el poder que tiene el piloto, si puede. Lo llama el remoto (jugadores) y
@@ -275,6 +362,10 @@ function ControlPoderes.usar(piloto: Piloto)
 		globo(piloto, mulita)
 	elseif poder == "Alfalfa" then
 		alfalfa(piloto, mulita)
+	elseif poder == "Bostezo" then
+		bostezo(piloto, mulita, lista)
+	elseif poder == "Poncho" then
+		poncho(mulita)
 	end
 end
 
@@ -340,6 +431,8 @@ local function alCambiarFase()
 		if mulita ~= nil then
 			mulita:SetAttribute("Poder", nil)
 			mulita:SetAttribute("AlfalfaHasta", nil)
+			mulita:SetAttribute("SuenoHasta", nil)
+			mulita:SetAttribute("ProtegidaHasta", nil)
 		end
 	end
 	table.clear(poderDe)

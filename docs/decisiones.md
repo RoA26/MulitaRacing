@@ -383,3 +383,22 @@ y cambiarla si no convence.
 89. **Nada se compra con dinero real.** Las misiones solo dan monedas del juego y
     ninguna pide pagar (las pruebas lo comprueban). No hay atajos pagos para
     los récords.
+90. **Dos poderes nuevos: "Bostezo contagioso" y "Poncho giratorio".**
+    El bostezo lanza una onda: medio segundo después, los rivales a menos de
+    45 studs se duermen 2,5 s (van al 60 % de su velocidad máxima, con un
+    cartel "Zzz"). Ese medio segundo de aviso deja esquivarlo alejándose. El
+    poncho gira alrededor de tu mulita 4 s, y mientras tanto ningún poder te
+    toca (ni golpes, ni pulgas, ni el bostezo); los muros sí te frenan. Salen
+    poco cuando vas primero (el bostezo 5 %, el poncho 10 %) para no agrandar
+    la ventaja de quien ya gana. El "sueño" baja la velocidad máxima en
+    ManejoArcade (lo mismo que hace el duelo), así que la validación de
+    velocidad no puede castigar a nadie por él.
+91. **Sonidos de los poderes nuevos con audio oficial reutilizado.** En la
+    biblioteca oficial no hay un bostezo ni un "zumbido de tela" que sirvan,
+    así que el bostezo usa el rebuzno muy lento (pitch 0,45) y el poncho el
+    silbido del globo acelerado (pitch 1,4), los dos ya oficiales.
+92. **8 skins nuevas que solo se compran con monedas.** Precios de 150 a 380:
+    la más cara se consigue en unas 15 carreras (la prueba de la tienda lo
+    exige). No hay Robux ni cajas al azar: cada skin muestra su precio y se
+    compra directo. Como ya son 14 skins, la lista de la tienda se desplaza
+    (ScrollingFrame) en vez de crecer más que la pantalla.

@@ -124,4 +124,23 @@ for _, lateral in ConfiguracionPoderes.Cajas.Laterales do
 	prueba.comprobar(math.abs(lateral) < ConfiguracionPista.Ancho / 2, "caja fuera del camino")
 end
 
+-- ── Bostezo contagioso y poncho giratorio ──
+do
+	local B = ConfiguracionPoderes.Bostezo
+	prueba.comprobar(ReglasPoderes.dentroDelRadio(0, 0, B.Radio), "bostezo: encima contagia")
+	prueba.comprobar(ReglasPoderes.dentroDelRadio(B.Radio, 0, B.Radio), "bostezo: justo en el borde contagia")
+	prueba.comprobar(not ReglasPoderes.dentroDelRadio(B.Radio, 1, B.Radio), "bostezo: fuera del radio no")
+	prueba.comprobar(ReglasPoderes.dentroDelRadio(-30, -30, B.Radio), "bostezo: atrás también")
+	prueba.comprobar(B.FactorVelocidad > 0.3 and B.FactorVelocidad < 1, "bostezo: frena pero no para")
+	prueba.comprobar(B.Duracion <= 4, "bostezo: el sueño dura poco")
+	local P = ConfiguracionPoderes.Poncho
+	prueba.comprobar(P.Duracion > 0 and P.Duracion <= 6, "poncho: dura un rato, no toda la carrera")
+	-- El sonido de cada poder existe (si falta uno, no suena).
+	local ConfiguracionSonido = require("../.herramientas/pruebas/ConfiguracionSonido")
+	for _, nombre in Lista do
+		prueba.comprobar((ConfiguracionSonido.Poderes :: any)[nombre] ~= nil, "sonido de " .. nombre)
+		prueba.comprobar(typeof((ConfiguracionPoderes :: any)[nombre].Nombre) == "string", "nombre visible de " .. nombre)
+	end
+end
+
 prueba.terminar()

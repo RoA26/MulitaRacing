@@ -98,6 +98,8 @@ local ConfiguracionInterfaz = {
 		AlturaAviso = 0.25,
 		ColorAvisoPulgas = Color3.fromRGB(255, 170, 90),
 		ColorAvisoAlfalfa = Color3.fromRGB(150, 255, 120),
+		ColorAvisoSueno = Color3.fromRGB(190, 160, 255),
+		ColorAvisoPoncho = Color3.fromRGB(255, 130, 110),
 	}),
 
 	-- Botón "Opciones" (arriba a la derecha) y su panel: efectos completos o
@@ -201,6 +203,8 @@ local ConfiguracionInterfaz = {
 		-- Panel de la tienda, en el centro.
 		AnchoPanel = 460,
 		AltoFila = 42,
+		-- Filas de skins que se ven a la vez (las demás, desplazando).
+		FilasVisibles = 7,
 		TamanoTitulo = 30,
 		TamanoTexto = 20,
 		TamanoMuestra = 30,

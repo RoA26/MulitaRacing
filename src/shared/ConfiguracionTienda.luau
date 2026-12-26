@@ -55,6 +55,47 @@ local Skins: { [string]: Skin } = {
 		Precio = 300,
 		Colores = colores(rgb(225, 180, 60), rgb(255, 235, 150), rgb(180, 135, 40), rgb(255, 240, 200), rgb(255, 235, 150)),
 	},
+	-- Las 8 de la quinta tanda: también solo con monedas del juego.
+	DulceDeLeche = {
+		Nombre = "Dulce de leche",
+		Precio = 150,
+		Colores = colores(rgb(190, 130, 70), rgb(240, 215, 170), rgb(150, 95, 50), rgb(250, 235, 210), rgb(240, 215, 170)),
+	},
+	Yerba = {
+		Nombre = "Yerba",
+		Precio = 200,
+		Colores = colores(rgb(110, 140, 60), rgb(200, 190, 110), rgb(75, 100, 40), rgb(225, 215, 150), rgb(200, 190, 110)),
+	},
+	Sandia = {
+		Nombre = "Sandía",
+		Precio = 200,
+		Colores = colores(rgb(235, 80, 90), rgb(60, 150, 70), rgb(40, 110, 50), rgb(255, 190, 190), rgb(30, 30, 30)),
+	},
+	Cebra = {
+		Nombre = "Cebra",
+		Precio = 250,
+		Colores = colores(rgb(240, 240, 240), rgb(25, 25, 25), rgb(40, 40, 40), rgb(200, 200, 200), rgb(25, 25, 25)),
+	},
+	Atardecer = {
+		Nombre = "Atardecer",
+		Precio = 250,
+		Colores = colores(rgb(250, 140, 80), rgb(160, 70, 140), rgb(200, 90, 90), rgb(255, 210, 150), rgb(160, 70, 140)),
+	},
+	Tormenta = {
+		Nombre = "Tormenta",
+		Precio = 300,
+		Colores = colores(rgb(90, 100, 115), rgb(240, 230, 120), rgb(55, 60, 75), rgb(170, 180, 190), rgb(240, 230, 120)),
+	},
+	Chicle = {
+		Nombre = "Chicle",
+		Precio = 350,
+		Colores = colores(rgb(255, 150, 200), rgb(130, 210, 255), rgb(230, 110, 170), rgb(255, 225, 240), rgb(130, 210, 255)),
+	},
+	Lava = {
+		Nombre = "Lava",
+		Precio = 380,
+		Colores = colores(rgb(45, 30, 30), rgb(255, 110, 20), rgb(30, 20, 20), rgb(120, 60, 40), rgb(255, 160, 40)),
+	},
 }
 for id, skin in Skins do
 	Skins[id] = table.freeze(skin)
@@ -62,7 +103,22 @@ end
 
 local ConfiguracionTienda = {
 	-- Orden en que aparecen en la tienda.
-	Orden = table.freeze({ "Nieve", "Menta", "Lavanda", "Brasa", "Medianoche", "Dorada" }),
+	Orden = table.freeze({
+		"Nieve",
+		"Menta",
+		"Lavanda",
+		"DulceDeLeche",
+		"Brasa",
+		"Yerba",
+		"Sandia",
+		"Medianoche",
+		"Cebra",
+		"Atardecer",
+		"Dorada",
+		"Tormenta",
+		"Chicle",
+		"Lava",
+	}),
 	Skins = table.freeze(Skins),
 
 	-- Monedas por carrera, según el puesto de llegada (1º, 2º, …). Del 8º para
