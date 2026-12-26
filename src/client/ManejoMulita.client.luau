@@ -87,6 +87,10 @@ end
 -- ── Cada cuadro ─────────────────────────────────────────────────────────────
 -- PreSimulation se dispara justo ANTES de que Roblox calcule la física del
 -- cuadro: es el mejor momento para decirle a la mulita qué velocidad tener.
+-- El giro del cuadro anterior y el que se mantiene durante un duelo.
+local ultimoGiro = 0
+local giroDuelo: number? = nil
+
 local function alSimular(dt: number)
 	local m = mulita
 	local o = orientador
@@ -119,6 +123,20 @@ local function alSimular(dt: number)
 		local frenarTactil = ControlesTactiles.apretado("Frenar")
 		frenar = frenar or frenarTactil
 		acelerar = acelerar or (ConfiguracionControles.Tactil.AceleraSola and not frenarTactil)
+	end
+
+	-- En un duelo de tiempo las flechas y WASD sirven para la combinación (lo
+	-- marca el servidor en el atributo EnDuelo). Mientras tanto la mulita
+	-- acelera y mantiene el giro que llevaba al empezar el duelo: si te agarra
+	-- en una curva, sigue doblando en vez de irse derecho contra el muro.
+	if m:GetAttribute("EnDuelo") == true then
+		if giroDuelo == nil then
+			giroDuelo = ultimoGiro
+		end
+		giro, acelerar, frenar = giroDuelo or 0, true, false
+	else
+		giroDuelo = nil
+		ultimoGiro = giro
 	end
 
 	local entradas: ManejoArcade.Entradas = {

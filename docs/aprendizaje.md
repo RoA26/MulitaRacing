@@ -878,3 +878,21 @@ salta de un lado a otro y marea.
 objetos: cuando una mulita se borra, su fila en la tabla también desaparece
 sola, sin tener que limpiarla a mano.
 
+
+**BindActionAtPriority**: como `BindAction` de ContextActionService, pero con
+prioridad. Si dos acciones usan la misma tecla, gana la de prioridad más alta, y
+con `Sink` la tecla no le llega a nadie más. El duelo la usa para que las
+flechas vayan a la combinación y no al manejo mientras dura.
+
+**ColorCorrectionEffect**: un efecto en Lighting que cambia el color de toda la
+pantalla. Con `Saturation` negativo los colores se apagan (hacia el gris). Con
+TweenService se cambia despacio para que no haya destellos.
+
+**Genéricos en funciones (`function f<K>(...)`)**: la `K` es un tipo "a
+elegir". ReglasDuelo trabaja con participantes de tipo K: en el juego son
+Pilotos y en las pruebas son textos ("ana", "beto"). Así la misma regla se
+prueba sin Roblox.
+
+**Juzgar con el reloj del servidor**: si el cliente dijera "apreté a tiempo",
+un tramposo podría mentir. Por eso el cliente solo manda qué tecla apretó y el
+servidor mira la hora en que le llegó, con un pequeño margen por el lag.

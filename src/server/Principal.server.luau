@@ -14,6 +14,7 @@ local Autorizaciones = require(Servidor.Autorizaciones)
 local ControladorIA = require(Servidor.ControladorIA)
 local ControlGalope = require(Servidor.ControlGalope)
 local ControlPoderes = require(Servidor.ControlPoderes)
+local ControlDuelo = require(Servidor.ControlDuelo)
 local EleccionMulitas = require(Servidor.EleccionMulitas)
 local ServicioDatos = require(Servidor.ServicioDatos)
 local ValidarVelocidad = require(Servidor.ValidarVelocidad)
@@ -37,12 +38,13 @@ Autorizaciones.iniciar()
 ValidarVelocidad.iniciar()
 ControladorIA.iniciar()
 ControlPoderes.iniciar(mundo)
+ControlDuelo.iniciar()
 
 -- Los remotos que van solo del servidor al cliente: lo que manden los clientes
 -- por ahí se descarta.
 local LimiteMensajes = require(Servidor.LimiteMensajes)
 local Remotos = game:GetService("ReplicatedStorage"):WaitForChild("Remotos")
-for _, nombre in { "ResultadoGalope", "ResultadosCarrera", "ResultadoTienda", "AvisoEfecto" } do
+for _, nombre in { "ResultadoGalope", "ResultadosCarrera", "ResultadoTienda", "AvisoEfecto", "AvisoDuelo" } do
 	LimiteMensajes.ignorar(Remotos:WaitForChild(nombre) :: RemoteEvent)
 end
 

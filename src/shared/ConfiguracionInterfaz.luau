@@ -115,6 +115,27 @@ local ConfiguracionInterfaz = {
 		ColorFila = Color3.fromRGB(45, 50, 65),
 	}),
 
+	-- Duelo de tiempo: aviso, combinación de flechas y botones táctiles.
+	Duelo = table.freeze({
+		-- Altura del aviso y de la fila de flechas (0 = arriba, 1 = abajo).
+		AlturaAviso = 0.22,
+		AlturaCombinacion = 0.36,
+		TamanoTextoAviso = 30,
+		AnchoAviso = 700,
+		-- Cada flecha de la combinación: un cuadrado.
+		TamanoFlecha = 64,
+		SeparacionFlechas = 12,
+		TamanoTextoFlecha = 40,
+		ColorFlecha = Color3.fromRGB(30, 30, 40),
+		ColorAcierto = Color3.fromRGB(60, 170, 80),
+		ColorError = Color3.fromRGB(190, 60, 60),
+		ColorSiguiente = Color3.fromRGB(240, 200, 60),
+		-- Botones de flecha en el celular (debajo de la combinación).
+		TamanoBotonTactil = 90,
+		AlturaBotonesTactiles = 0.55,
+		ColorAviso = Color3.fromRGB(255, 220, 90),
+	}),
+
 	-- Efectos del súper turbo (solo en la pantalla de quien lo tiene).
 	-- Sin destellos: el color cambia de tono despacio (una vuelta entera de
 	-- colores cada PeriodoColor segundos) y nunca cambia el brillo.

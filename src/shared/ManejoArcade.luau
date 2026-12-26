@@ -16,12 +16,14 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
 
+local ConfiguracionDuelo = require(ReplicatedStorage.Compartido.ConfiguracionDuelo)
 local ConfiguracionMulita = require(ReplicatedStorage.Compartido.ConfiguracionMulita)
 local Mulitas = require(ReplicatedStorage.Compartido.Mulitas)
 local Reloj = require(ReplicatedStorage.Compartido.Reloj)
 
 local Manejo = ConfiguracionMulita.Manejo
 local Galope = ConfiguracionMulita.Galope
+local EstadoPartida = ReplicatedStorage:WaitForChild("EstadoPartida")
 
 local ManejoArcade = {}
 
@@ -112,6 +114,14 @@ function ManejoArcade.paso(
 	if enTurbo then
 		velocidadMaxima += velocidadExtra
 	end
+	-- Duelo de tiempo: cámara lenta para TODOS mientras dura (lo decide el
+	-- servidor en LentoHasta). El tope baja y nadie puede ir más rápido, ni con
+	-- turbo. Ir más lento nunca molesta a la validación de velocidad.
+	local lentoHasta = EstadoPartida:GetAttribute("LentoHasta")
+	local lento = typeof(lentoHasta) == "number" and Reloj.ahora() < lentoHasta
+	if lento then
+		velocidadMaxima = Manejo.VelocidadMaxima * ConfiguracionDuelo.FactorLento
+	end
 
 	-- ¿Toca el suelo? Lanzamos un rayo hacia abajo desde el centro de la mulita.
 	local largoRayo = mulita.Size.Y / 2 + Manejo.DistanciaSuelo
@@ -176,6 +186,11 @@ function ManejoArcade.paso(
 	-- se suma solo lo que pide EmpujePendientes (0 = las pendientes no afectan).
 	local inclinacion = normal:Dot(adelante)
 	rapidez += Workspace.Gravity * inclinacion * (Manejo.EmpujePendientes - normal.Y) * dt
+	-- En la cámara lenta, la velocidad queda dentro del tope de golpe (si no,
+	-- una mulita que venía rápido tardaría en frenar y no se notaría).
+	if lento then
+		rapidez = math.clamp(rapidez, -velocidadMaxima, velocidadMaxima)
+	end
 
 	-- 2. Giro. Despacio gira menos (y quieta no gira); marcha atrás el giro se
 	-- invierte, como en un auto.

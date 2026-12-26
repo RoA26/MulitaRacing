@@ -64,6 +64,15 @@
         },
         "AvisoEfecto": {
           "$className": "RemoteEvent"
+        },
+        "PedirDuelo": {
+          "$className": "RemoteEvent"
+        },
+        "TeclaDuelo": {
+          "$className": "RemoteEvent"
+        },
+        "AvisoDuelo": {
+          "$className": "RemoteEvent"
         }
       }
     }

@@ -10,6 +10,7 @@ local ReglasVelocidad = require("../src/server/ReglasVelocidad")
 local ConfiguracionMulita = require("../.herramientas/pruebas/ConfiguracionMulita")
 local ConfiguracionPoderes = require("../.herramientas/pruebas/ConfiguracionPoderes")
 local ReglasPoderes = require("../src/server/ReglasPoderes")
+local ConfiguracionDuelo = require("../.herramientas/pruebas/ConfiguracionDuelo")
 
 local prueba = Prueba.nueva("ReglasVelocidad")
 local Manejo = ConfiguracionMulita.Manejo
@@ -269,6 +270,26 @@ do -- Los golpes reales de los poderes (con la configuración de los poderes):
 		end
 		sinCastigo(m, "golpes de poderes, turbo=" .. tostring(conTurbo))
 	end
+end
+
+do -- Duelo de tiempo: cámara lenta (frena de golpe), y después el turbo del
+	-- ganador con el máximo de aciertos, en bajada. Y otra vez, encadenado con
+	-- un galope perfecto (ControlGalope.darTurbo se queda con el más fuerte).
+	local D = ConfiguracionDuelo
+	local m = nueva()
+	correr(m, 4)
+	local lento = Manejo.VelocidadMaxima * D.FactorLento
+	for _ = 1, math.floor((D.VentanaUnirse + D.TiempoCombinacion) / DT) do
+		m.rapidez = math.min(m.rapidez, lento)
+		paso(m, 0, 0)
+		m.rapidez = math.min(m.rapidez, lento)
+	end
+	turbo(m, D.LargoCombinacion * D.ExtraPorAcierto, D.DuracionTurbo)
+	correr(m, D.DuracionTurbo, 0.3)
+	correr(m, 2)
+	turbo(m, math.max(D.LargoCombinacion * D.ExtraPorAcierto, Galope.Perfecto.VelocidadExtra), D.DuracionTurbo)
+	correr(m, D.DuracionTurbo + 2, 0.3)
+	sinCastigo(m, "duelo: cámara lenta y turbo del ganador")
 end
 
 -- ── Trampas: sí se castigan ─────────────────────────────────────────────────

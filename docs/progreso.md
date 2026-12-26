@@ -632,3 +632,41 @@ rendimiento en un teléfono de verdad. La lista para Aatenea está en
    desconectaron las dos, se borraron las copias y Rojo las volvió a crear
    desde src/ con un solo plugin. No se tocó código dentro de Studio.
 
+4. **Duelo de tiempo** (ReglasDuelo, ControlDuelo, ConfiguracionDuelo,
+   DueloCliente; cámara lenta en ManejoArcade; botón DUELO en
+   ControlesTactiles; `ControlGalope.gastarEstamina` y `darTurbo`; remotos
+   PedirDuelo, TeclaDuelo y AvisoDuelo). Q, el botón B del mando o DUELO en el
+   celular empiezan un duelo (cuesta 40 de estamina). Todas las mulitas van en
+   cámara lenta ≈1,35 s, los demás tienen 0,35 s para unirse y después hay 1 s
+   para apretar 5 flechas (flechas, WASD, cruz del mando o botones en el
+   celular). El servidor juzga cada tecla. Quien más acierta gana un turbo de
+   7 por acierto; un empate arriba se anula. Las IA también empiezan duelos, se
+   unen y aprietan con las mismas reglas. Todo en ConfiguracionDuelo, con el
+   interruptor `Activado`. El documento `duelo-de-tiempo.md` describía otro
+   modo (fantasmas): se hizo lo del pedido (decisiones 78 a 85).
+   - Pruebas nuevas (`pruebas/ReglasDuelo.prueba.luau`, 19.308
+     comprobaciones): empate (arriba se anula, abajo no importa, dos completos,
+     nadie acierta), desconexión (se va el que ganaba, se deshace un empate,
+     se van todos), lag (dentro del margen vale, fuera no y no es error, con lag
+     y mismos aciertos no pierde), trampas (antes de ver la combinación, todas
+     de golpe, probar todas, datos raros, pasarse del largo) y las IA. En
+     `ReglasVelocidad.prueba.luau`: cámara lenta + turbo del ganador en bajada,
+     sin castigo.
+   - Probado en Studio: un duelo empezado con Q se unió con 4 IA y llegó la
+     combinación; con respuestas automáticas a 0,15 s por tecla, el servidor
+     contó los aciertos, la pantalla las pintó y se apagó el color; un empate
+     de 5 contra 5 se anuló; las IA solas hicieron duelos y ganó la que más
+     acertó. La validación de velocidad no castigó a nadie (consola sin
+     avisos). Carreras con el duelo activado, con el piloto automático:
+     Pradera terminada en 94,5 s, Cañón en 90,2 s y 92,8 s, Glaciar en 110,8 s
+     (en otras quedó "No terminó" por choques del piloto automático, sobre todo
+     en la primera vuelta, con mucho tráfico).
+   - Ajustes tras probar: con 4 flechas había empates seguidos y se unían 5
+     IA, así que pasaron a 5 flechas y se unen menos. La espera entre duelos
+     subió de 6 a 12 s (con 6 había unos 4 duelos por carrera y todo se hacía
+     lento). Mientras dura el duelo, la mulita mantiene su giro en vez de ir
+     recta, para no irse contra el muro en una curva.
+   - No probado: el mando y el celular de verdad (los botones B, la cruz y los
+     botones táctiles están programados pero no tengo un mando ni un celular;
+     el emulador no se usó para esto) y un duelo entre dos personas de verdad
+     (solo jugador + IA).

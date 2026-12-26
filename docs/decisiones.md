@@ -307,3 +307,54 @@ y cambiarla si no convence.
     suave (math.noise) y lento (9 cambios por segundo), y se apaga en 0,35 s.
     Con "efectos reducidos" no hay temblor ni partículas, y los movimientos de
     las mulitas se hacen al 40 %.
+78. **El "duelo de tiempo" que se programó es el del pedido, no el del
+    documento.** `docs/duelo-de-tiempo.md` describe un modo con fantasmas para
+    correr solo contra un récord. El pedido de la quinta tanda describe otra cosa:
+    un momento en cámara lenta dentro de la carrera en que los corredores
+    compiten apretando combinaciones de teclas. Se programó lo del pedido. Lo
+    del documento que sigue sirviendo (récords personales y tabla de mejores
+    tiempos) se hace en la tanda siguiente. Las tres preguntas abiertas del
+    documento hablan del modo fantasma, así que no aplican a este duelo:
+    1. ¿Mismo servidor o uno aparte? El duelo ocurre en la carrera normal: no
+       hace falta otro servidor.
+    2. ¿Fantasmas de cualquiera o solo de amigos? No hay fantasmas.
+    3. ¿Duelo directo entre dos jugadores en el MVP? Sí: cualquier jugador o IA
+       de la carrera puede unirse a un duelo.
+79. **Cómo se activa: una tecla propia, no un poder de las cajas.** Q en el
+    teclado, B en el mando y un botón DUELO en el celular (arriba de ▶). Empezar
+    o unirse cuesta 40 de estamina, la misma barra del galope: así no es gratis
+    y compite con galopar. Cada corredor espera 12 s entre duelos, y entre un
+    duelo y el siguiente pasan al menos 12 s, para que la carrera no sea una
+    cámara lenta continua.
+80. **"Varios lo activan a la vez" = se unen en una ventana de 0,35 s.** El
+    primero que aprieta abre el duelo; los que aprietan en los 0,35 s
+    siguientes se unen. Después aparece una combinación de 5 flechas, la misma
+    para todos, y hay 1 s para apretarla. La cámara lenta dura las dos partes
+    (≈1,35 s): todas las mulitas van como mucho al 35 % de la velocidad máxima.
+81. **Cómo se cuenta: aciertos seguidos, el primer error corta.** Gana quien
+    tiene más aciertos y su turbo es de 7 de velocidad por acierto durante 2 s
+    (35 con los 5, un poco más que un galope perfecto). Si los que más acertaron
+    empatan, se anula y nadie gana turbo. La velocidad NO desempata: así el lag
+    no decide quién gana. Si estaba solo, gana el turbo de sus aciertos.
+82. **El servidor juzga cada tecla con su propio reloj.** El cliente solo manda
+    "apreté ▲". Una tecla vale si llega entre 0,1 s después de mostrar la
+    combinación (antes nadie reacciona: es un programa) y el final más 0,2 s de
+    margen por el lag. Dos teclas a menos de 0,06 s: la segunda no cuenta. Las
+    teclas tempranas, tardías o raras se ignoran sin contar como error. Si
+    alguien se va en medio de un duelo, sale y el duelo sigue para los demás.
+83. **Mientras aprietas la combinación, la mulita mantiene su giro.** Las
+    flechas y WASD son las mismas teclas de manejo: durante el duelo (atributo
+    EnDuelo) las teclas van solo a la combinación, y la mulita acelera
+    manteniendo el giro que llevaba al empezar. Primero se probó que fuera
+    derecho, pero en el Glaciar el piloto automático se iba contra los muros
+    cuando el duelo lo agarraba en una curva.
+84. **Las IA juegan con las mismas reglas.** Cada dificultad tiene su
+    probabilidad de empezar un duelo, de unirse y de acertar cada flecha (60 %,
+    75 % y 85 %). Sus teclas pasan por la misma función del servidor que las de
+    un jugador.
+85. **La cámara lenta no castiga a nadie.** Ir más lento nunca molesta a la
+    validación de velocidad, y el turbo del ganador usa los mismos atributos que
+    el del galope, que ya están autorizados. Está probado en
+    `pruebas/ReglasVelocidad.prueba.luau` y no hubo avisos en Studio. El
+    interruptor `ConfiguracionDuelo.Activado = false` apaga todo: el servidor
+    rechaza los pedidos y el botón no aparece.

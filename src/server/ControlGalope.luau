@@ -266,6 +266,34 @@ function ControlGalope.llenarEstamina(piloto: Piloto)
 	end
 end
 
+-- Gasta "cantidad" de estamina si alcanza (lo usa el duelo de tiempo).
+-- Devuelve si se pudo.
+function ControlGalope.gastarEstamina(piloto: Piloto, cantidad: number): boolean
+	local estado = estados[piloto]
+	if estado == nil or estado.estamina < cantidad then
+		return false
+	end
+	estado.estamina -= cantidad
+	return true
+end
+
+-- Da un turbo de "extra" velocidad por "duracion" segundos (premio del duelo).
+-- Usa los mismos atributos que el turbo del galope, así la validación de
+-- velocidad y el seguimiento de la carrera ya lo aceptan. Si ya había un turbo
+-- más fuerte, se queda el más fuerte.
+function ControlGalope.darTurbo(piloto: Piloto, duracion: number, extra: number)
+	local estado = estados[piloto]
+	if estado == nil then
+		return
+	end
+	local t = ahora()
+	if t < estado.turboTerminaEn then
+		extra = math.max(extra, estado.velocidadExtra)
+	end
+	estado.turboTerminaEn = math.max(estado.turboTerminaEn, t + duracion)
+	estado.velocidadExtra = extra
+end
+
 -- Llena la estamina y borra galopes a medias. La partida lo usa antes de cada
 -- largada para que todos salgan en igualdad de condiciones.
 function ControlGalope.reiniciarEstamina(piloto: Piloto)
