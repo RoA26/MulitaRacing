@@ -243,3 +243,24 @@ y cambiarla si no convence.
     castigaba sin trampa. Lo más simple fue pedir que dure más de
     `TiempoExtremo` (0,1 s, unos 6 cuadros). Un tramposo que se lanza a 400 igual
     cae enseguida, porque el manejo conserva esa velocidad varios cuadros.
+
+## Cuarta tanda — aspecto visual
+
+68. **La manta va con el modelo, no con la skin.** Para que las 4 mulitas se
+    distingan de lejos, cada modelo lleva una manta y un moño de un color fuerte
+    y distinto (roja, azul, verde, amarilla). Si la manta cambiara con la skin,
+    dos jugadores con la misma skin serían iguales. El moño va en la cola porque
+    la cámara de carrera mira desde atrás.
+69. **El código borra la Baseplate y el SpawnLocation de la plantilla.** No se
+    usan (no hay personajes) y el piso gris se veía debajo de las pistas. Lo más
+    simple, sin tocar el lugar dentro de Studio, fue borrarlos al construir la
+    pista.
+70. **Atmosphere en vez de niebla, y el ambiente cambia al elegir la pista.** El
+    lugar ya trae un Atmosphere, y con él Roblox ignora `FogEnd`: la niebla de
+    cada tema no hacía nada. Ahora cada tema define su aire y sus nubes. Se
+    aplica al elegir la próxima pista (en el lobby), así el lobby anticipa a
+    dónde se va. El cambio dura 3 s para que no sea brusco.
+71. **El paisaje queda debajo de la altura de caída y no choca.** Suelo a 70
+    studs por debajo de la pista y piezas grandes a más de 45 studs del centro
+    del camino: nadie puede apoyarse en ellas para cortar camino, y la prueba de
+    pistas comprueba la altura del suelo.

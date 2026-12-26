@@ -804,3 +804,23 @@ pendiente se siente dos veces.
 de otra, Roblox las separa de golpe y una puede tener, durante un solo cuadro,
 una velocidad enorme. Por eso una regla contra trampas no debe castigar por un
 solo cuadro: tiene que pedir que dure un poquito (0,1 s).
+
+## Cuarta tanda
+
+**Bola hundida como mancha**: para pintar una mancha sobre un cuerpo redondo,
+se mete una bola (`Shape = Ball`) casi entera dentro del cuerpo. Lo que asoma
+por fuera se ve como una pinta redonda pegada a la piel. Una placa plana, en
+cambio, queda flotando sobre la curva.
+
+**Atmosphere**: un objeto dentro de `Lighting` que pinta el aire: con
+`Density` el fondo se pierde antes, `Color` y `Decay` le dan color al horizonte,
+`Haze` agrega bruma y `Glare` brillo alrededor del sol. Si hay un Atmosphere,
+Roblox ignora la niebla vieja (`FogEnd` y `FogColor`).
+
+**Clouds**: un objeto dentro de `Workspace.Terrain` que dibuja nubes que se
+mueven solas, despacio. `Cover` dice cuánto cielo tapan y `Density` qué tan
+espesas son. No necesita imágenes ni recursos de la tienda.
+
+**Tween sobre varias cosas a la vez**: `TweenService:Create` sirve para
+cualquier propiedad que sea número, color o posición, no solo para piezas. Aquí
+cambia de a poco la luz (`Lighting`), el aire (`Atmosphere`) y las nubes.

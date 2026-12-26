@@ -14,6 +14,7 @@ local C = ConfiguracionPista
 local MATERIALES = {
 	Ground = true, WoodPlanks = true, Grass = true, Sand = true, Slate = true,
 	Glacier = true, Snow = true, Ice = true, SmoothPlastic = true, Rock = true,
+	Sandstone = true,
 }
 
 type P = { X: number, Y: number, Z: number }
@@ -176,6 +177,15 @@ for _, pista in C.Pistas do
 	prueba.comprobar(#pista.Decoracion.Colores > 0, nombre .. ": decoración sin colores")
 	prueba.comprobar(pista.Decoracion.TamanoMinimo <= pista.Decoracion.TamanoMaximo, nombre .. ": tamaños de decoración")
 	prueba.comprobar(pista.Ambiente.Hora >= 0 and pista.Ambiente.Hora <= 24, nombre .. ": hora")
+	local A = pista.Ambiente
+	prueba.comprobar(A.Atmosfera.Densidad >= 0 and A.Atmosfera.Densidad <= 1, nombre .. ": densidad del aire")
+	prueba.comprobar(A.Nubes.Cobertura >= 0 and A.Nubes.Cobertura <= 1, nombre .. ": cobertura de nubes")
+	prueba.comprobar(A.Nubes.Densidad >= 0 and A.Nubes.Densidad <= 1, nombre .. ": densidad de nubes")
+	-- Paisaje: un tipo conocido, materiales que existen y colores.
+	local Pa = pista.Paisaje
+	prueba.comprobar(Pa.Tipo == "Arboles" or Pa.Tipo == "Mesetas" or Pa.Tipo == "Hielos", nombre .. ": tipo de paisaje desconocido")
+	prueba.comprobar(MATERIALES[Pa.MaterialSuelo] == true and MATERIALES[Pa.Material] == true, nombre .. ": material de paisaje desconocido")
+	prueba.comprobar(#Pa.Colores > 0 and Pa.Cantidad >= 0, nombre .. ": paisaje sin colores")
 
 	-- Rectángulo que ocupa (con muros y un margen) para ver que no se encime.
 	local minX, maxX, minZ, maxZ = math.huge, -math.huge, math.huge, -math.huge
@@ -192,6 +202,9 @@ for _, pista in C.Pistas do
 		nombre = nombre,
 	})
 end
+
+-- El suelo del paisaje queda debajo de la altura de caída: nadie llega a tocarlo.
+prueba.comprobar(C.Paisaje.AlturaSuelo < -C.AlturaCaida, "el suelo del paisaje está por encima de la altura de caída")
 
 -- El lobby también ocupa lugar.
 local L = C.Lobby

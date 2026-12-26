@@ -170,9 +170,6 @@ local function prepararLargada(): { Piloto }
 		end
 	end
 
-	-- Luz y niebla del tema de esta pista.
-	AmbientePista.aplicar(datos.tema)
-
 	participantes = {}
 	EstadoPartida:SetAttribute("CantidadCorredores", #lista)
 	for lugar, piloto in lista do
@@ -334,6 +331,8 @@ local function elegirPista(numero: number)
 	numeroPista = ((numero - 1) % #mundo.pistas) + 1
 	datos = mundo.pistas[numeroPista]
 	EstadoPartida:SetAttribute("Pista", datos.nombre)
+	-- Luz, aire y nubes del tema: ya en el lobby, así se nota a qué pista se va.
+	AmbientePista.aplicar(datos.tema)
 end
 
 -- Una vuelta completa del ciclo: lobby, largada, carrera y fin.

@@ -54,14 +54,47 @@ type Decoracion = {
 	Material: string,
 }
 
--- Luz y niebla del tema (se aplican al empezar cada carrera en esa pista).
+-- Luz, aire y nubes del tema (se aplican cuando se elige la pista: el lobby ya
+-- muestra el ambiente de la próxima carrera).
+-- Se usa Atmosphere y no la niebla vieja (FogEnd): con un Atmosphere en
+-- Lighting, Roblox ignora FogEnd, y el lugar ya trae uno.
 type Ambiente = {
 	-- Hora del día (0 a 24): cambia la posición del sol.
 	Hora: number,
 	ColorAmbiente: Color3,
-	ColorNiebla: Color3,
-	-- Distancia (studs) donde la niebla tapa todo. Muy grande = sin niebla.
-	FinNiebla: number,
+	-- Fuerza de la luz del sol (Lighting.Brightness).
+	Brillo: number,
+	Atmosfera: {
+		-- Cuánto aire se ve: más alto = el fondo se pierde antes.
+		Densidad: number,
+		-- Color del aire cerca y en el horizonte.
+		Color: Color3,
+		Decaimiento: Color3,
+		-- Bruma (0 a 10) y brillo alrededor del sol (0 a 10).
+		Neblina: number,
+		Resplandor: number,
+	},
+	Nubes: {
+		-- Cuánto cielo tapan (0 a 1) y qué tan espesas son (0 a 1).
+		Cobertura: number,
+		Densidad: number,
+		Color: Color3,
+	},
+}
+
+-- El paisaje de abajo: un suelo lejos debajo de la pista y piezas grandes
+-- (árboles, mesetas de roca o hielos) alrededor, nunca encima del camino.
+-- Todo es adorno: no choca ni lo ven los rayos.
+type Paisaje = {
+	-- "Arboles", "Mesetas" o "Hielos".
+	Tipo: string,
+	-- Cuántas piezas grandes se intentan poner (las que caen sobre el camino o
+	-- el lobby se descartan).
+	Cantidad: number,
+	ColorSuelo: Color3,
+	MaterialSuelo: string,
+	Colores: { Color3 },
+	Material: string,
 }
 
 -- Todo lo que cambia de una pista a otra.
@@ -83,6 +116,7 @@ type Tema = {
 	MaterialMuro: string,
 	Decoracion: Decoracion,
 	Ambiente: Ambiente,
+	Paisaje: Paisaje,
 	-- Número fijo para el azar de la decoración: así la pista se ve igual en
 	-- cada servidor.
 	Semilla: number,
@@ -156,8 +190,27 @@ local Pradera: Tema = {
 	Ambiente = table.freeze({
 		Hora = 13,
 		ColorAmbiente = Color3.fromRGB(130, 130, 130),
-		ColorNiebla = Color3.fromRGB(190, 220, 255),
-		FinNiebla = 100000,
+		Brillo = 2.5,
+		Atmosfera = table.freeze({
+			Densidad = 0.28,
+			Color = Color3.fromRGB(200, 222, 240),
+			Decaimiento = Color3.fromRGB(110, 145, 185),
+			Neblina = 0.6,
+			Resplandor = 0,
+		}),
+		Nubes = table.freeze({ Cobertura = 0.55, Densidad = 0.6, Color = Color3.fromRGB(255, 255, 255) }),
+	}),
+	Paisaje = table.freeze({
+		Tipo = "Arboles",
+		Cantidad = 70,
+		ColorSuelo = Color3.fromRGB(95, 150, 70),
+		MaterialSuelo = "Grass",
+		Colores = table.freeze({
+			Color3.fromRGB(60, 130, 55),
+			Color3.fromRGB(80, 150, 60),
+			Color3.fromRGB(105, 160, 70),
+		}),
+		Material = "Grass",
 	}),
 	Semilla = 1,
 }
@@ -231,8 +284,27 @@ local Canon: Tema = {
 	Ambiente = table.freeze({
 		Hora = 17.6, -- atardecer
 		ColorAmbiente = Color3.fromRGB(150, 110, 90),
-		ColorNiebla = Color3.fromRGB(235, 165, 115),
-		FinNiebla = 1500,
+		Brillo = 2.2,
+		Atmosfera = table.freeze({
+			Densidad = 0.35,
+			Color = Color3.fromRGB(240, 185, 135),
+			Decaimiento = Color3.fromRGB(190, 105, 70),
+			Neblina = 1.5,
+			Resplandor = 0.6,
+		}),
+		Nubes = table.freeze({ Cobertura = 0.35, Densidad = 0.5, Color = Color3.fromRGB(255, 205, 175) }),
+	}),
+	Paisaje = table.freeze({
+		Tipo = "Mesetas",
+		Cantidad = 70,
+		ColorSuelo = Color3.fromRGB(200, 150, 95),
+		MaterialSuelo = "Sand",
+		Colores = table.freeze({
+			Color3.fromRGB(185, 95, 55),
+			Color3.fromRGB(210, 125, 75),
+			Color3.fromRGB(160, 80, 50),
+		}),
+		Material = "Sandstone",
 	}),
 	Semilla = 2,
 }
@@ -306,8 +378,27 @@ local Glaciar: Tema = {
 	Ambiente = table.freeze({
 		Hora = 9,
 		ColorAmbiente = Color3.fromRGB(140, 160, 190),
-		ColorNiebla = Color3.fromRGB(205, 225, 245),
-		FinNiebla = 1200,
+		Brillo = 2.6,
+		Atmosfera = table.freeze({
+			Densidad = 0.4,
+			Color = Color3.fromRGB(215, 230, 250),
+			Decaimiento = Color3.fromRGB(150, 180, 220),
+			Neblina = 1.2,
+			Resplandor = 0.2,
+		}),
+		Nubes = table.freeze({ Cobertura = 0.7, Densidad = 0.7, Color = Color3.fromRGB(240, 245, 255) }),
+	}),
+	Paisaje = table.freeze({
+		Tipo = "Hielos",
+		Cantidad = 60,
+		ColorSuelo = Color3.fromRGB(235, 242, 250),
+		MaterialSuelo = "Snow",
+		Colores = table.freeze({
+			Color3.fromRGB(160, 215, 255),
+			Color3.fromRGB(200, 235, 255),
+			Color3.fromRGB(130, 185, 240),
+		}),
+		Material = "Ice",
 	}),
 	Semilla = 3,
 }
@@ -411,8 +502,25 @@ local ConfiguracionPista = {
 		AlturaAparicion = 3,
 	}),
 
-	-- Segundos que tarda en cambiar la luz al pasar de una pista a otra.
-	TiempoCambioAmbiente = 2,
+	-- Segundos que tarda en cambiar la luz al pasar de una pista a otra. Lento a
+	-- propósito: un cambio brusco de luz molesta a la vista.
+	TiempoCambioAmbiente = 3,
+
+	-- Medidas comunes del paisaje de abajo (ver el tipo Paisaje).
+	Paisaje = table.freeze({
+		-- Altura del suelo respecto del Origen: muy por debajo de la altura de
+		-- caída, así nadie llega a tocarlo (y no choca igual).
+		AlturaSuelo = -70,
+		-- Cada pista tiene su suelo de este tamaño, centrado en su Origen. Las
+		-- pistas están a 600 studs: los suelos se tocan sin encimarse.
+		AnchoSuelo = 600,
+		LargoSuelo = 2000,
+		-- Las piezas grandes se ponen dentro de este cuadrado alrededor del Origen.
+		RadioPiezas = 280,
+		-- Distancia mínima (en el plano) entre una pieza grande y el centro del
+		-- camino, o el borde del lobby.
+		DistanciaCamino = 45,
+	}),
 
 	-- Colores comunes (los del camino y los muros son de cada tema).
 	ColorMuroLobby = Color3.fromRGB(200, 60, 50),

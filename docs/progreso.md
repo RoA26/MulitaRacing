@@ -506,3 +506,13 @@ el manejo, B5 ni el duelo de tiempo.
    redondo, una placa plana quedaba flotando). Capturas antes y después: de
    cerca, a ~85 studs y desde atrás; las 4 se distinguen bien de lejos. La
    prueba de mulitas ahora también exige mantas de distinto color.
+2. **Ambiente de cada pista** (PaisajePista nuevo, AmbientePista,
+   ConfiguracionPista): debajo de cada pista hay un suelo propio (pasto, arena o
+   nieve) con piezas grandes alrededor: árboles y colinas en la Pradera, mesetas
+   de roca con franjas y cactus en el Cañón, picos de hielo y pinos nevados en el
+   Glaciar. Cada tema tiene su aire (Atmosphere) y sus nubes (Clouds); antes la
+   niebla de cada tema no hacía nada porque el lugar trae un Atmosphere
+   (decisión 70). El ambiente cambia en 3 s al elegir la pista, ya en el lobby.
+   Se borran la Baseplate gris y el SpawnLocation de la plantilla (decisión 69).
+   Capturas antes y después de las tres pistas desde arriba y del Cañón desde la
+   cámara de carrera: el camino se sigue leyendo bien con la bruma.

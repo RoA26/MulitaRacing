@@ -12,6 +12,7 @@ local Workspace = game:GetService("Workspace")
 
 local ConfiguracionPoderes = require(ReplicatedStorage.Compartido.ConfiguracionPoderes)
 local Pista = require(ReplicatedStorage.Compartido.ConfiguracionPista)
+local PaisajePista = require(script.Parent.PaisajePista)
 
 local ConstruirPista = {}
 
@@ -356,6 +357,9 @@ local function construirUnaPista(tema: Tema, padre: Instance): DatosPista
 		end
 	end
 
+	-- El paisaje de abajo (suelo, árboles, rocas o hielos), lejos del camino.
+	PaisajePista.construir(tema, centro, carpeta)
+
 	return {
 		nombre = tema.Nombre,
 		tema = tema,
@@ -407,6 +411,16 @@ end
 
 -- Construye todo y devuelve los datos. Se llama una sola vez.
 function ConstruirPista.construir(): Mundo
+	-- La plantilla de Roblox trae un piso gris enorme (Baseplate) y un lugar de
+	-- aparición (SpawnLocation). No se usan (no hay personajes: cada uno maneja
+	-- su mulita) y el piso gris se veía debajo de las pistas, tapando el paisaje.
+	for _, nombre in { "Baseplate", "SpawnLocation" } do
+		local sobra = Workspace:FindFirstChild(nombre)
+		if sobra ~= nil then
+			sobra:Destroy()
+		end
+	end
+
 	local carpeta = Instance.new("Folder")
 	carpeta.Name = "Pistas"
 
