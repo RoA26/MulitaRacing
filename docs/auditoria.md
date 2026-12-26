@@ -1,0 +1,176 @@
+# Auditoría del código — diciembre 2026
+
+Revisión de todo `src/` como si fuera código de otra persona. Las líneas son las del
+código **antes** de los arreglos (commit `62fb7fe`); después de cada arreglo cambian.
+
+Gravedad:
+- **Alta**: rompe la carrera o deja hacer trampa con ventaja clara.
+- **Media**: pasa en casos menos comunes, o la trampa da poca ventaja o molesta a otros.
+- **Baja**: calidad de código, detalles visuales o riesgos chicos.
+
+Las altas y medias están arregladas en la rama `trabajo-autonomo`, un commit cada una
+(la columna "Estado" dice cuál). Las bajas quedan anotadas para decidir juntos.
+
+Nada de esto se probó en Studio: lo que hay que probar está en `docs/pruebas-studio.md`.
+
+## Resumen
+
+| #  | Gravedad | Archivo | Problema | Estado |
+|----|----------|---------|----------|--------|
+| A1 | Alta  | Partida.luau:154 | Quien se va durante la cuenta regresiva sigue "corriendo" como fantasma | Arreglado |
+| A2 | Alta  | SeguimientoCarrera.luau:164 | Con lag se pierden cruces de checkpoint y hay que volver atrás | Arreglado |
+| A3 | Alta  | ValidarVelocidad.luau:56 | La validación no ve teletransportes ni trampas "a pulsos" | Arreglado |
+| M1 | Media | ValidarVelocidad.luau:56-61 | Golpes de velocidad cortos y enormes para lanzar a otros | Arreglado |
+| M2 | Media | ServicioMulitas.luau:142 | Se puede flotar sobre el vacío para cortar camino | Arreglado |
+| M3 | Media | ServicioMulitas.luau:69,113 | Un `task.delay` viejo suelta la mulita antes de tiempo | Arreglado |
+| M4 | Media | Partida.luau:253 | Un error dentro del ciclo detiene las carreras para siempre | Arreglado |
+| B1–B16 | Baja | varios | ver abajo | Pendiente |
+
+## Comprobaciones pedidas
+
+### ¿El doble toque rápido da turbo gratis?
+
+**No.** `ControlGalope.luau:113`: si el segundo toque llega antes de
+`TiempoMinimoConfirmacion` (0,4 s), el servidor da el galope por **perdido**, la
+estamina ya se cobró al abrir el anillo (línea 92) y además empieza la espera entre
+galopes. El servidor mide el tiempo con su propio reloj entre la llegada de los dos
+mensajes, así que el cliente no puede mentir sobre cuándo apretó.
+
+La regla quedó en una función aparte (`src/server/ReglasGalope.luau`) con una prueba
+automática (`pruebas/ReglasGalope.prueba.luau`, ver `docs/pruebas-studio.md` para
+correrla) que recorre todos los tiempos entre 0 y 2 segundos y confirma: antes de
+0,4 s → perdido; nunca hay turbo sin pasar por la regla.
+
+Matiz (ver B2): si entre los dos mensajes hay un pico de lag de más de ~0,35 s, el
+segundo llega "tarde" y un doble toque se convierte en turbo **débil**. Pagó la
+estamina igual, así que no es gratis, pero tampoco perdido.
+
+### ¿El servidor valida la velocidad máxima?
+
+**Sí, pero tenía agujeros** (A3 y M1). Solo miraba la velocidad que *dice* la pieza
+(`AssemblyLinearVelocity`). El jugador es dueño de la física de su mulita, así que un
+tramposo puede moverla cambiando su posición directamente sin que esa velocidad suba,
+o ir rápido 0,45 s y normal 0,45 s y nunca juntar los 0,5 s de tolerancia. Ahora se
+mide también la distancia real recorrida en una ventana de 2 s, y los golpes enormes
+se castigan al instante.
+
+## Problemas de gravedad alta
+
+### A1 — Corredor fantasma si alguien se va durante la cuenta regresiva
+- **Archivo**: `src/server/Partida.luau:154` (`correr`) y `:103` (`prepararLargada`).
+- **Qué pasa**: `prepararLargada` arma la lista de corredores. Si alguien se va
+  durante los 3 s de cuenta regresiva, `alSalirJugador` lo saca de `participantes`,
+  pero `correr` le pasa a `SeguimientoCarrera.empezar` la lista vieja, que todavía lo
+  tiene. Ese corredor nunca termina: la carrera espera los 30 s de límite después del
+  ganador, aparece "No terminó" en los resultados, y si se van todos los corredores
+  la carrera dura 5 minutos vacía mientras el lobby espera.
+- **Solución**: `correr` filtra la lista y deja solo a quienes siguen en
+  `participantes` y en el juego.
+
+### A2 — Con lag se pierden cruces de checkpoint
+- **Archivo**: `src/server/SeguimientoCarrera.luau:164`, `ConfiguracionCarrera.luau:44`.
+- **Qué pasa**: si entre dos revisiones la mulita avanzó más de 25 studs, se ignora
+  ese movimiento (para no contar teletransportes). Pero con lag las posiciones le
+  llegan al servidor a saltos: a 75 studs/s (turbo perfecto) basta un corte de 0,33 s.
+  Si justo en ese salto cruzó el checkpoint, no cuenta, y como solo se revisa el
+  siguiente checkpoint, el jugador tiene que dar la vuelta y cruzarlo otra vez.
+- **Solución**: el avance permitido depende del tiempo que pasó desde la última
+  posición *nueva* que llegó (velocidad tope × margen × tiempo + un poco fijo). Con
+  lag el tiempo crece y el salto se acepta; un teletransporte instantáneo sigue sin
+  contar. Además se olvida la posición anterior cuando la mulita es una pieza nueva
+  (se recreó), no solo cuando está anclada.
+
+### A3 — La validación de velocidad no ve teletransportes ni trampas "a pulsos"
+- **Archivo**: `src/server/ValidarVelocidad.luau:56-61`.
+- **Qué pasa**: (1) solo mira `AssemblyLinearVelocity`. Un cliente tramposo puede
+  mover su mulita cambiando la posición (CFrame) con esa velocidad en 0: no se
+  detecta nada. (2) El tiempo excedido baja tan rápido como sube, así que alternando
+  0,45 s muy rápido y 0,45 s normal nunca llega a 0,5 s y va el doble de rápido en
+  promedio. (3) El castigo (frenar) no deshace la distancia ganada.
+- **Solución**: guardar las posiciones de los últimos 2 segundos y medir la velocidad
+  real (distancia horizontal ÷ tiempo). Si supera la permitida, **se la devuelve a
+  donde estaba hace 2 s** (antes de la trampa). Volver atrás quita lo ganado; los
+  checkpoints que haya "cruzado" no le sirven porque igual tiene que pasar por ahí.
+  La velocidad reportada se sigue revisando con su tolerancia, con el mismo castigo.
+
+## Problemas de gravedad media
+
+### M1 — Golpes de velocidad cortos y enormes
+- **Archivo**: `src/server/ValidarVelocidad.luau:56-61`.
+- **Qué pasa**: con 0,5 s de tolerancia, un tramposo puede ponerse a 500 studs/s
+  durante 0,05 s para chocar y lanzar fuera de la pista a otra mulita. Recorre poco
+  (no lo nota la ventana de A3) y dura menos que la tolerancia.
+- **Solución**: si la velocidad reportada pasa del doble de la permitida
+  (`FactorExtremo`), castigo inmediato, sin tolerancia. Ningún choque normal llega a
+  eso porque las mulitas son livianas y no rebotan.
+
+### M2 — Flotar sobre el vacío para cortar camino
+- **Archivo**: `src/server/ServicioMulitas.luau:142` (`revisarCaidas`).
+- **Qué pasa**: solo se considera caída bajar de cierta altura. Un tramposo puede
+  anular la gravedad (es dueño de la física) y cruzar en línea recta por encima del
+  vacío, por ejemplo por dentro de una curva, a velocidad legal.
+- **Solución**: el servidor lanza un rayo hacia abajo desde cada mulita. Si no hay
+  pista ni lobby debajo durante más de `TiempoMaximoSobreVacio` (2 s; una caída real
+  llega a la altura de caída en ~0,5 s), reaparece.
+
+### M3 — Un `task.delay` viejo suelta la mulita antes de tiempo
+- **Archivo**: `src/server/ServicioMulitas.luau:69` (`quitarControl`) y `:113` (`colocar`).
+- **Qué pasa**: cada `colocar` programa `devolverControl` para 0,5 s después. Si hay
+  dos teletransportes seguidos (se cae, y enseguida el castigo de velocidad o el
+  atasco), el primer aviso llega cuando el segundo apenas empezó y suelta la mulita
+  antes de que su computadora vea la nueva posición: la física del jugador la "pisa"
+  con la vieja y la mulita vuelve atrás (o cae otra vez).
+- **Solución**: un número de turno por jugador. Cada `colocar` lo sube y el aviso
+  programado solo suelta la mulita si sigue siendo el último turno. `quitarControl`
+  desaparece (ya no lo usa nadie después de A3).
+
+### M4 — Un error dentro del ciclo detiene las carreras para siempre
+- **Archivo**: `src/server/Partida.luau:253`.
+- **Qué pasa**: el ciclo lobby → carrera → fin corre dentro de un `task.spawn`. Si
+  cualquier línea da error (por ejemplo `SetNetworkOwner` con un jugador que se está
+  yendo), el hilo muere y el servidor queda sin carreras hasta que se cierre.
+- **Solución**: cada vuelta del ciclo corre dentro de `xpcall`. Si falla, se escribe
+  el error en la consola, se limpia la carrera (descongelar y mandar al lobby) y se
+  vuelve a empezar.
+
+## Problemas de gravedad baja (pendientes)
+
+| #   | Archivo y línea | Problema | Solución propuesta |
+|-----|-----------------|----------|--------------------|
+| B1  | ControlGalope.luau:113-135 | Un script (macro) puede acertar el perfecto siempre: el servidor solo ve dos mensajes. Es inevitable en cualquier juego de ritmo. | Aceptarlo. Más adelante, si hace falta, detectar tiempos demasiado exactos carrera tras carrera. |
+| B2  | ControlGalope.luau:113 | El servidor mide la llegada de los mensajes: un pico de lag entre los dos toques cambia el resultado (doble toque → débil; buen toque → perdido). | Aceptable con `VentanaPerfecta` de 0,1. Si molesta, que el cliente mande su propio tiempo y el servidor lo acepte solo si se parece al medido. |
+| B3  | ControlGalope.luau:88, 217; ServicioMulitas (PedirReaparecer) | Los RemoteEvents no tienen límite de frecuencia: un cliente puede mandar miles por segundo, y a cada `IniciarGalope` rechazado el servidor le contesta. | Un contador de pedidos por segundo por jugador que ignore el exceso. |
+| B4  | ConfiguracionMulita.luau:202; ServicioMulitas.luau:113 | `TiempoAncladaAlColocar` fijo (0,5 s): con ping mayor, al soltarla la computadora del jugador todavía no vio el teletransporte y la devuelve atrás. | Probar con lag simulado (ver pruebas). Si pasa, sumar el ping del jugador (`GetNetworkPing`). |
+| B5  | ConfiguracionMulita.luau:150 | Margen de velocidad generoso: × 1,2 + 8 permite ir ~38 % más rápido (62 contra 45 studs/s) sin castigo. | Con la ventana de A3 (menos ruido) se puede bajar, pero solo después de probar en Studio con lag. |
+| B6  | Partida.luau:48, 107 | Con más de 8 jugadores en el servidor corren siempre los primeros 8 en llegar, y los lugares del lobby se repiten. | Limitar el servidor a 8 en la configuración del juego, o rotar quién corre. |
+| B7  | Partida.luau:145 | Los atributos de progreso se escriben en cada cuadro; dos corredores casi empatados pueden alternar la posición muchas veces por segundo. | Usar un "poner si cambió" compartido y un pequeño margen antes de cambiar el orden. |
+| B8  | SeguimientoCarrera.luau:201 | La distancia al siguiente checkpoint es en línea recta: en una curva puede ordenar mal a dos corredores con el mismo checkpoint. | Medir la distancia a lo largo de la pista (proyección sobre el segmento). |
+| B9  | Partida.luau:215 | Quien entra durante la fase "Fin" no ve los resultados (se mandan una sola vez). | Guardar los resultados y mandarlos al que entra en esa fase. |
+| B10 | GalopeCliente.client.luau:166 | Durante la cuenta regresiva el cliente dibuja el anillo y el servidor lo rechaza (se ve un parpadeo). | Que el cliente no abra el anillo si la mulita está anclada. |
+| B11 | ManejoMulita.client.luau:58 | `WaitForChild("Orientador")` espera dentro del aviso de mulita nueva; si no llegara nunca, el manejo seguiría con la pieza vieja. | Usar un tiempo límite y avisar con `warn`. |
+| B12 | Partida.luau (correr) | Los que ya terminaron siguen en la pista y pueden chocar a los que siguen corriendo. | Decisión de diseño: hacerlos fantasmas (sin colisión) o llevarlos aparte. |
+| B13 | varios | Números sueltos fuera de configuración: `ConstruirPista.luau:160-161` (0.2 y 0.1 de la línea de salida), `ManejoMulita.client.luau:149,196` (0.1) y `:199` (0.001), `CamaraMulita.client.luau:41` (0.01), `GalopeCliente.client.luau:115` y `Velocimetro.client.luau:85` (`Color3.new(1, 1, 1)`). | Llevarlos a `ConfiguracionPista`, `ConfiguracionMulita.Manejo` y `ConfiguracionInterfaz`. Los umbrales tipo 0.001 pueden quedar como constantes con nombre arriba del archivo. |
+| B14 | varios | Código repetido: `ahora()` en ControlGalope:56 y Partida:35; `crearTexto` en InterfazCarrera:31 y PantallaFinal:27; leer el turbo de los atributos en ManejoMulita:121, CamaraMulita:54 y ValidarVelocidad:31; `altoTotal`/`subida` de los muros en ConstruirPista:128 y :201; los textos de fase ("Lobby", "Carrera"…) y de resultado ("Perfecto", "Debil"…) escritos a mano en servidor y cliente; `Mulitas.buscar` (ControlGalope:78, 176) en vez de `ServicioMulitas.obtener`. | Un módulo compartido con los nombres de fases y resultados (un error de tipeo hoy falla en silencio), y una función `Mulitas.turboActivo(mulita)`. |
+| B15 | ControlGalope.luau:178 | La estamina de cada jugador viaja a todos los clientes aunque solo la usa el dueño (8 jugadores recargando ≈ 100 cambios por segundo en total). | Poco tráfico hoy. Si molesta, mandarla solo al dueño con un RemoteEvent. |
+| B16 | default.project.json | `ResultadosCarrera` y `ResultadoGalope` son solo servidor → cliente, pero un cliente puede dispararlos hacia el servidor; sin nadie escuchando, Roblox los guarda en cola. | Conectar un `OnServerEvent` vacío o ignorarlo (riesgo muy bajo). |
+
+## Conexiones y objetos que no se limpian
+
+No se encontraron fugas reales:
+- Servidor: cada módulo borra sus tablas por jugador en `PlayerRemoving`
+  (ServicioMulitas, ControlGalope, ValidarVelocidad, Partida, SeguimientoCarrera).
+  La conexión `AncestryChanged` de cada mulita se desconecta sola al destruirla.
+- Cliente: las conexiones (`RenderStepped`, `ChildAdded`, `OnClientEvent`) viven
+  mientras dura la sesión, y los scripts de `StarterPlayerScripts` no se reinician,
+  así que no se acumulan. `PantallaFinal` borra la tabla anterior con
+  `ClearAllChildren`.
+- Los `task.delay` de ServicioMulitas sí podían actuar tarde sobre una mulita que ya
+  estaba en otro teletransporte: eso es M3.
+
+## Con 8 jugadores y con lag
+
+- Costo por cuadro en el servidor: unas pocas cuentas por mulita (8) y un
+  `table.sort` de 8 elementos. No es un problema.
+- Red: ver B7 y B15. Ninguno es grave con 8 jugadores.
+- Lag: A2 (checkpoints), A3 (la ventana de 2 s está pensada para no castigar por
+  error con picos de lag normales), B2 (galope) y B4 (teletransporte).

@@ -1,0 +1,22 @@
+# Pruebas pendientes en Studio
+
+Nada del trabajo autónomo de diciembre 2026 se probó en Roblox Studio: solo se
+comprobó que `luau-lsp` no da errores, que la prueba de `ReglasGalope` pasa y que
+`rojo build` construye el juego (`bash scripts/comprobar.sh`).
+
+Esta es la lista de lo que hay que probar en Studio, con qué mirar en cada caso.
+
+## Cómo preparar las pruebas
+
+- **Varios jugadores**: pestaña *Test* → *Clients and Servers* → elegir 2 o 3 jugadores
+  → *Start*. Se abre una ventana por jugador y una del servidor.
+- **Lag simulado**: *File* → *Studio Settings* → *Network* → *Incoming Replication Lag*
+  (en segundos). Probar con 0,2 y con 0,5. Volver a 0 al terminar.
+- **Consola**: ventana *Output* del servidor. Los avisos con `warn` salen en naranja.
+
+## Prueba fuera de Studio (ya pasa)
+
+- `bash scripts/comprobar.sh` → corre `pruebas/ReglasGalope.prueba.luau` con los números
+  reales del galope. Comprueba que un doble toque rápido nunca da turbo.
+
+## Lista

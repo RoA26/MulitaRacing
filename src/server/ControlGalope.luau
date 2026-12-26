@@ -24,6 +24,7 @@ local Workspace = game:GetService("Workspace")
 
 local ConfiguracionMulita = require(ReplicatedStorage.Compartido.ConfiguracionMulita)
 local Mulitas = require(ReplicatedStorage.Compartido.Mulitas)
+local ReglasGalope = require(script.Parent.ReglasGalope)
 
 local Estamina = ConfiguracionMulita.Estamina
 local Galope = ConfiguracionMulita.Galope
@@ -109,35 +110,19 @@ local function alConfirmarGalope(jugador: Player)
 	local t = ahora()
 	estado.inicioAnillo = nil
 
-	-- Demasiado pronto: fue un doble toque, no un intento de acertar el anillo.
-	if t - inicio < Galope.TiempoMinimoConfirmacion then
+	-- La regla (perfecto, débil o perdido) vive en ReglasGalope para poder
+	-- probarla fuera de Studio.
+	local resultado = ReglasGalope.clasificar(t - inicio, Galope)
+	if resultado == "Perdido" then
+		-- Doble toque demasiado rápido, o demasiado tarde (normalmente el bucle de
+		-- abajo ya lo habría dado por perdido, pero el mensaje pudo llegar justo
+		-- entre dos vueltas del bucle). La estamina ya se cobró al empezar.
 		estado.esperaHasta = t + Galope.EsperaEntreGalopes
-		ResultadoGalope:FireClient(jugador, "Perdido")
+		ResultadoGalope:FireClient(jugador, resultado)
 		return
 	end
 
-	-- desvio: cuánto se adelantó (negativo) o se atrasó (positivo) respecto del
-	-- momento en que el anillo se cierra.
-	local desvio = (t - inicio) - Galope.DuracionAnillo
-
-	local turbo
-	local resultado: string
-	if math.abs(desvio) <= Galope.VentanaPerfecta then
-		turbo = Galope.Perfecto
-		resultado = "Perfecto"
-	elseif desvio <= Galope.TiempoMaximoAtraso then
-		-- Algo adelantado (pero después del tiempo mínimo) o un poco atrasado:
-		-- turbo débil.
-		turbo = Galope.Debil
-		resultado = "Debil"
-	else
-		-- Demasiado tarde. Normalmente el bucle de abajo ya lo habría dado por
-		-- perdido, pero el mensaje pudo llegar justo entre dos vueltas del bucle.
-		estado.esperaHasta = t + Galope.EsperaEntreGalopes
-		ResultadoGalope:FireClient(jugador, "Perdido")
-		return
-	end
-
+	local turbo = if resultado == "Perfecto" then Galope.Perfecto else Galope.Debil
 	estado.turboTerminaEn = t + turbo.Duracion
 	estado.velocidadExtra = turbo.VelocidadExtra
 	-- La espera se cuenta desde que TERMINA el turbo, para no poder encadenarlos.
