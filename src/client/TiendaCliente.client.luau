@@ -129,12 +129,10 @@ local function fila(orden: number, nombre: string, colores: ConfiguracionTienda.
 	etiqueta.Position = UDim2.fromOffset(izquierda, 0)
 	etiqueta.Size = UDim2.new(1, -(izquierda + Estilo.AnchoBotonFila + 10), 1, 0)
 	etiqueta.TextXAlignment = Enum.TextXAlignment.Left
-	-- Si no entra, se achica (hasta un mínimo que se lee) en vez de cortarse.
-	etiqueta.TextScaled = true
-	local limite = Instance.new("UITextSizeConstraint")
-	limite.MaxTextSize = Estilo.TamanoTexto
-	limite.MinTextSize = 14
-	limite.Parent = etiqueta
+	-- Si no entra, termina en "…" en vez de meterse debajo del botón. (No se
+	-- usa TextScaled: con la escala del celular, quedaba de otro tamaño que el
+	-- resto de los textos.)
+	etiqueta.TextTruncate = Enum.TextTruncate.AtEnd
 	local b = boton("Accion", "", UDim2.new(0, Estilo.AnchoBotonFila, 1, -10), Estilo.ColorBoton, marco)
 	b.AnchorPoint = Vector2.new(1, 0.5)
 	b.Position = UDim2.new(1, -5, 0.5, 0)

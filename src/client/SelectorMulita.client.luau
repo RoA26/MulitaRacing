@@ -102,10 +102,9 @@ for orden, nombre in ConfiguracionMulitas.Orden do
 	texto.Position = UDim2.fromOffset(izquierda, 0)
 	texto.Size = UDim2.new(1, -izquierda - Estilo.MargenMuestra, 1, 0)
 	texto.TextXAlignment = Enum.TextXAlignment.Left
-	texto.TextScaled = true
-	local limite = Instance.new("UITextSizeConstraint")
-	limite.MaxTextSize = Estilo.TamanoTexto
-	limite.Parent = texto
+	-- Si no entra, termina en "…". (No se usa TextScaled: con la escala del
+	-- celular, los textos achicados así quedaban de distinto tamaño que el resto.)
+	texto.TextTruncate = Enum.TextTruncate.AtEnd
 
 	-- UIStroke dibuja un borde; se ve solo en la elegida.
 	local borde = Instance.new("UIStroke")

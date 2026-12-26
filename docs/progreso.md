@@ -550,3 +550,11 @@ el manejo, B5 ni el duelo de tiempo.
    antes y después.
 9. **Panel de carrera con esquinas redondeadas** (InterfazCarrera), como los
    demás recuadros (poder, tutorial, tienda). Visto en la captura del Cañón.
+10. **Textos del mismo tamaño en el celular** (SelectorMulita, TiendaCliente,
+    PantallaFinal): con `TextScaled` y `UITextSizeConstraint`, el límite no se
+    achica con la escala del celular, y en el emulador del iPhone 14 unos nombres
+    salían más grandes que el resto y otros más chicos ("Mulita tordilla"). Ahora
+    tienen tamaño fijo y, si no entran, terminan en "…". El selector es un poco
+    más ancho para que "Mulita tordilla" entre entera, y el panel de la tienda
+    bajó para no tapar en el celular el aviso de la cuenta del lobby. Capturas
+    en el emulador del iPhone 14: lobby, tienda, carrera y pantalla final.

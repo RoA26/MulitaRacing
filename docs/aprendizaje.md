@@ -832,3 +832,13 @@ pueden poner textos e imágenes como en la interfaz normal. Con
 **string.upper y los acentos**: `string.upper` solo pasa a mayúscula las letras
 sin acento del inglés. Con "Cañón" daría "CAñóN", porque la ñ y la ó ocupan más
 de un byte. Por eso el nombre de la pista se muestra tal como está escrito.
+
+**UIScale y UITextSizeConstraint**: un `UIScale` achica todo lo que está
+adentro, pero el tamaño máximo de un `UITextSizeConstraint` se mide en píxeles
+reales y no se achica. Con `TextScaled`, en un celular unos textos quedan más
+grandes que los demás. Para nombres que pueden no entrar es más parejo usar un
+tamaño fijo con `TextTruncate = AtEnd` (termina en "…").
+
+**AutomaticSize**: con `AutomaticSize = Y`, un Frame mide de alto lo que ocupa
+lo que tiene adentro. Así no hay que sumar a mano el alto de cada fila (y no se
+olvida ninguna).

@@ -76,11 +76,9 @@ local function celda(texto: string, x: number, ancho: number, alineacion: Enum.T
 	etiqueta.Position = UDim2.new(0, x, 0, 0)
 	etiqueta.Size = UDim2.new(0, ancho, 1, 0)
 	etiqueta.TextXAlignment = alineacion
-	-- Un nombre largo se achica en vez de pisar la columna de al lado.
-	etiqueta.TextScaled = true
-	local limite = Instance.new("UITextSizeConstraint")
-	limite.MaxTextSize = Estilo.TamanoTextoTabla
-	limite.Parent = etiqueta
+	-- Un nombre largo termina en "…" en vez de pisar la columna de al lado. (No
+	-- se usa TextScaled: con la escala del celular quedaba de otro tamaño.)
+	etiqueta.TextTruncate = Enum.TextTruncate.AtEnd
 	return etiqueta
 end
 
@@ -158,11 +156,8 @@ local function mostrar(resultados: { TiposCarrera.Resultado })
 		nombre.AnchorPoint = Vector2.new(0.5, 1)
 		nombre.Position = UDim2.new(0.5, x, 0, base - altura)
 		nombre.Size = UDim2.fromOffset(Estilo.AnchoColumna + Estilo.SeparacionColumnas, Estilo.AltoNombre)
-		-- Si el nombre es muy largo, se achica para entrar en vez de salirse.
-		nombre.TextScaled = true
-		local limite = Instance.new("UITextSizeConstraint")
-		limite.MaxTextSize = Estilo.TamanoTextoNombre
-		limite.Parent = nombre
+		-- Si el nombre es muy largo, termina en "…" en vez de salirse.
+		nombre.TextTruncate = Enum.TextTruncate.AtEnd
 	end
 
 	-- Tabla con todos, debajo del podio, en columnas: puesto, nombre, tiempo y

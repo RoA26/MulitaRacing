@@ -129,7 +129,8 @@ local ConfiguracionInterfaz = {
 	-- Selector de mulita, en el lobby: una columna de botones a la izquierda.
 	Selector = table.freeze({
 		Margen = 20,
-		AnchoBoton = 200,
+		-- Ancho para que "Mulita tordilla" entre entera con la muestra al lado.
+		AnchoBoton = 230,
 		AltoBoton = 44,
 		Separacion = 8,
 		TamanoTexto = 20,
@@ -156,7 +157,7 @@ local ConfiguracionInterfaz = {
 		ColorAvisoNoGuarda = Color3.fromRGB(255, 140, 120),
 		-- Panel de la tienda, en el centro.
 		AnchoPanel = 460,
-		AltoFila = 48,
+		AltoFila = 42,
 		TamanoTitulo = 30,
 		TamanoTexto = 20,
 		TamanoMuestra = 30,
@@ -164,8 +165,9 @@ local ConfiguracionInterfaz = {
 		ColorPanel = Color3.fromRGB(25, 28, 40),
 		TransparenciaPanel = 0.1,
 		ColorBordePanel = Color3.fromRGB(255, 215, 90),
-		-- Altura del centro del panel (0 = arriba, 1 = abajo).
-		AlturaPanel = 0.45,
+		-- Altura del centro del panel (0 = arriba, 1 = abajo). Algo abajo del
+		-- centro: en un celular, más arriba tapaba el aviso de la cuenta del lobby.
+		AlturaPanel = 0.55,
 		-- Espacio entre el borde del panel y lo de adentro.
 		Relleno = 12,
 		ColorFila = Color3.fromRGB(255, 255, 255),
