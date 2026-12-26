@@ -14,7 +14,7 @@ Si la conversación se resume: releer `CLAUDE.md` y este archivo antes de seguir
 | Paso 0 — limpieza (B3, B6, B13, B14) | hecho | — |
 | Fase 2 — carrera completa | hecho | fase-2 |
 | Fase 3 — mulitas con IA | hecho | fase-3 |
-| Fase 4 — poderes | pendiente | fase-4 |
+| Fase 4 — poderes | en curso | fase-4 |
 | Fase 5 — súper turbo | pendiente | fase-5 |
 | Fase 6 — contenido (3 pistas, 4 mulitas) | pendiente | fase-6 |
 | Fase 7 — monedas y skins | pendiente | fase-7 |
@@ -72,7 +72,36 @@ Plan:
 
 Hecho: pasos 1 a 5. La carrera termina cuando terminan los jugadores (no se espera a
 las IA).
-## Fase 4 — poderes (pendiente)
+## Fase 4 — poderes
+
+Los 5 poderes (originales, sin personajes ni marcas ajenas):
+- **Rebuzno sónico**: una onda alrededor tuyo que empuja hacia afuera a las mulitas
+  cercanas.
+- **Herradura bumerán**: vuela hasta el corredor que va justo delante, lo lanza por
+  el aire y lo frena; después vuelve hacia ti.
+- **Nube de pulgas**: una nube de pulgas persigue al primero (o al segundo, si el
+  primero eres tú) y le invierte el volante unos segundos de tanta picazón.
+- **Mulita globo**: te inflas y das un salto largo hacia adelante.
+- **Alfalfa cósmica**: llena la estamina y abre por unos segundos la posibilidad del
+  súper turbo (fase 5).
+
+Plan:
+1. **Control contra trampas con autorizaciones**: la lógica de ValidarVelocidad pasa a
+   `ReglasVelocidad` (pura, con pruebas que simulan golpes, poderes, súper turbo,
+   reapariciones e IA y comprueban que nadie es castigado; y trampas que sí lo son).
+   El servidor autoriza cada movimiento extra con un límite y una duración
+   (`ValidarVelocidad.autorizar`). `ServicioMulitas.aplicarImpulso` empuja o lanza
+   una mulita (el servidor toma su física un momento) y la autoriza. Interruptor
+   `CastigoActivado` en la configuración (encendido por defecto).
+2. **ConfiguracionPoderes y ReglasPoderes** (pura, con prueba): qué poder toca según
+   la posición (quien va atrás recibe mejores) y a quién golpea cada uno.
+3. **Cajas en la pista** (`ControlPoderes`): se recogen pasando por encima, dan un
+   poder si no tienes uno y reaparecen a los pocos segundos.
+4. **Los 5 efectos** en el servidor, la tecla para usar el poder (E / botón X) y la
+   pantalla del poder en el cliente. El volante invertido se aplica en ManejoArcade
+   (vale igual para jugadores e IA).
+5. **La IA usa poderes.**
+6. Revisión, pruebas para Studio y etiqueta `fase-4`.
 ## Fase 5 — súper turbo (pendiente)
 ## Fase 6 — contenido (pendiente)
 ## Fase 7 — monedas (pendiente)

@@ -1,0 +1,296 @@
+--!strict
+-- Prueba de ReglasVelocidad: nadie es castigado por moverse legítimamente
+-- (turbo, súper turbo, bajadas, choques, golpes y empujones de poderes,
+-- reapariciones) y las trampas sí se castigan.
+-- Simula una mulita cuadro a cuadro con las mismas reglas de rapidez que
+-- ManejoArcade y la configuración real.
+
+local Prueba = require("./Prueba")
+local ReglasVelocidad = require("../src/server/ReglasVelocidad")
+local ConfiguracionMulita = require("../.herramientas/pruebas/ConfiguracionMulita")
+
+local prueba = Prueba.nueva("ReglasVelocidad")
+local Manejo = ConfiguracionMulita.Manejo
+local Galope = ConfiguracionMulita.Galope
+local Validacion = ConfiguracionMulita.ValidacionVelocidad
+local DT = 1 / 60
+local GRAVEDAD = 196.2
+
+local function acercar(valor: number, objetivo: number, paso: number): number
+	if valor < objetivo then
+		return math.min(valor + paso, objetivo)
+	end
+	return math.max(valor - paso, objetivo)
+end
+
+-- Una mulita simulada.
+type Simulada = {
+	t: number,
+	x: number,
+	z: number,
+	-- Rapidez a lo largo de la dirección de marcha, y ángulo de marcha.
+	rapidez: number,
+	angulo: number,
+	-- Velocidad extra de costado (empujones), que el manejo va absorbiendo.
+	costadoX: number,
+	costadoZ: number,
+	turboHasta: number,
+	turboExtra: number,
+	sinControlHasta: number,
+	autorizaciones: { ReglasVelocidad.Autorizacion },
+	estado: ReglasVelocidad.Estado<number>,
+	castigos: number,
+	ultimoMotivo: string?,
+}
+
+local function nueva(): Simulada
+	return {
+		t = 1000,
+		x = 0,
+		z = 0,
+		rapidez = 0,
+		angulo = 0,
+		costadoX = 0,
+		costadoZ = 0,
+		turboHasta = 0,
+		turboExtra = 0,
+		sinControlHasta = 0,
+		autorizaciones = {},
+		estado = ReglasVelocidad.nuevoEstado(),
+		castigos = 0,
+		ultimoMotivo = nil,
+	}
+end
+
+-- Avanza un cuadro. "pendiente": seno del ángulo de la bajada (positivo = baja).
+-- "giro": radianes por segundo que dobla.
+local function paso(m: Simulada, pendiente: number, giro: number)
+	m.t += DT
+	if m.t >= m.sinControlHasta then
+		-- Con control: aceleran hacia la máxima (o la del turbo), y el agarre
+		-- absorbe el empujón de costado convirtiéndolo en rapidez (como el
+		-- derrape de ManejoArcade, que conserva el largo de la velocidad).
+		local costado = math.sqrt(m.costadoX ^ 2 + m.costadoZ ^ 2)
+		if costado > 0 then
+			m.rapidez = math.sqrt(m.rapidez ^ 2 + costado ^ 2)
+			m.costadoX, m.costadoZ = 0, 0
+		end
+		if m.t < m.turboHasta then
+			m.rapidez = acercar(m.rapidez, Manejo.VelocidadMaxima + m.turboExtra, Galope.AceleracionTurbo * DT)
+		else
+			m.rapidez = acercar(m.rapidez, Manejo.VelocidadMaxima, Manejo.Aceleracion * DT)
+		end
+		m.rapidez += GRAVEDAD * pendiente * Manejo.EmpujePendientes * DT
+		m.angulo += giro * DT
+	end
+	-- Sin control (empujada por el servidor): sigue con la velocidad que tiene.
+	local vx = -math.sin(m.angulo) * m.rapidez + m.costadoX
+	local vz = -math.cos(m.angulo) * m.rapidez + m.costadoZ
+	m.x += vx * DT
+	m.z += vz * DT
+
+	local sinMargen = ReglasVelocidad.velocidadSinMargen(
+		Manejo.VelocidadMaxima,
+		m.turboHasta,
+		m.turboExtra,
+		m.autorizaciones,
+		m.t,
+		Validacion
+	)
+	local permitida = ReglasVelocidad.permitida(sinMargen, Validacion)
+	local motivo = ReglasVelocidad.revisar(m.estado, m.t, DT, m.x, m.z, vx, vz, 0, permitida, Validacion)
+	if motivo ~= nil then
+		m.castigos += 1
+		m.ultimoMotivo = motivo
+		m.estado = ReglasVelocidad.nuevoEstado()
+	end
+end
+
+local function correr(m: Simulada, segundos: number, pendiente: number?, giro: number?)
+	for _ = 1, math.floor(segundos / DT) do
+		paso(m, pendiente or 0, giro or 0)
+	end
+end
+
+-- Lo que hace el servidor al dar un turbo (ControlGalope).
+local function turbo(m: Simulada, extra: number, duracion: number)
+	m.turboHasta = m.t + duracion
+	m.turboExtra = extra
+end
+
+-- Lo que hace el servidor al empujar (ServicioMulitas.aplicarImpulso):
+-- autoriza y suma la velocidad. (vx, vz) horizontal, vy vertical.
+local function empujar(m: Simulada, vx: number, vy: number, vz: number, duracion: number)
+	local largo = math.sqrt(vx * vx + vy * vy + vz * vz)
+	ReglasVelocidad.autorizar(m.autorizaciones, largo, duracion + Validacion.MargenTrasImpulso, m.t, Validacion)
+	m.sinControlHasta = m.t + duracion
+	m.costadoX += vx
+	m.costadoZ += vz
+end
+
+local function sinCastigo(m: Simulada, mensaje: string)
+	prueba.comprobar(m.castigos == 0, mensaje .. ": castigada (" .. tostring(m.ultimoMotivo) .. ")")
+end
+
+-- ── Movimiento legítimo: nunca se castiga ─────────────────────────────────────
+
+do -- A toda velocidad, en recta y en curva cerrada, un buen rato.
+	local m = nueva()
+	correr(m, 30)
+	correr(m, 30, 0, math.rad(Manejo.VelocidadGiro))
+	sinCastigo(m, "manejo normal")
+end
+
+do -- Galopes perfectos seguidos, todo lo seguido que permite la espera.
+	local m = nueva()
+	correr(m, 5)
+	for _ = 1, 20 do
+		turbo(m, Galope.Perfecto.VelocidadExtra, Galope.Perfecto.Duracion)
+		correr(m, Galope.Perfecto.Duracion + Galope.EsperaEntreGalopes)
+	end
+	sinCastigo(m, "galopes perfectos")
+end
+
+do -- Turbo que termina en plena bajada (frena más lento) y bajada larga.
+	local m = nueva()
+	correr(m, 5)
+	turbo(m, Galope.Perfecto.VelocidadExtra, Galope.Perfecto.Duracion)
+	correr(m, Galope.Perfecto.Duracion)
+	correr(m, 10, 0.15)
+	sinCastigo(m, "turbo en bajada")
+end
+
+do -- Súper turbos de distintos tamaños: el servidor los escribe como un turbo.
+	for extra = 20, 140, 20 do
+		local m = nueva()
+		correr(m, 5)
+		turbo(m, extra, 4)
+		correr(m, 15)
+		sinCastigo(m, "súper turbo de " .. extra)
+	end
+end
+
+do -- Choques entre mulitas (sin autorización): un golpe corto de 1,5 veces.
+	local m = nueva()
+	correr(m, 5)
+	for _ = 1, 10 do
+		m.costadoX += Manejo.VelocidadMaxima * 0.5
+		m.sinControlHasta = m.t + 0.15
+		correr(m, 3)
+	end
+	sinCastigo(m, "choques")
+end
+
+do -- Golpes y empujones de poderes: de 10 a 150 studs/s, de costado, hacia
+	-- adelante, hacia atrás y hacia arriba, de 0,2 a 2 s sin control, a toda
+	-- velocidad y con turbo.
+	local direcciones = { { 1, 0, 0 }, { 0, 0, -1 }, { 0, 0, 1 }, { 0.7, 0.7, 0 }, { 0, 1, 0 } }
+	for fuerza = 10, 150, 20 do
+		for _, d in direcciones do
+			for _, duracion in { 0.2, 0.6, 1, 2 } do
+				for _, conTurbo in { false, true } do
+					local m = nueva()
+					correr(m, 5)
+					if conTurbo then
+						turbo(m, Galope.Perfecto.VelocidadExtra, Galope.Perfecto.Duracion)
+						correr(m, 0.5)
+					end
+					empujar(m, d[1] * fuerza, d[2] * fuerza, d[3] * fuerza, duracion)
+					correr(m, 10)
+					sinCastigo(m, string.format("empujón %d (%g,%g,%g) %g s turbo=%s", fuerza, d[1], d[2], d[3], duracion, tostring(conTurbo)))
+				end
+			end
+		end
+	end
+end
+
+do -- Dos golpes casi juntos: las autorizaciones se suman.
+	local m = nueva()
+	correr(m, 5)
+	empujar(m, 60, 0, 0, 0.5)
+	correr(m, 0.2)
+	empujar(m, 60, 0, 0, 0.5)
+	correr(m, 10)
+	sinCastigo(m, "dos golpes seguidos")
+end
+
+do -- Reaparición: al teletransportar, el servidor empieza la medición de cero.
+	local m = nueva()
+	correr(m, 5)
+	m.estado = ReglasVelocidad.nuevoEstado()
+	m.x += 500
+	correr(m, 5)
+	sinCastigo(m, "reaparición")
+end
+
+-- ── Trampas: sí se castigan ─────────────────────────────────────────────────
+
+local permitidaNormal = ReglasVelocidad.permitida(Manejo.VelocidadMaxima, Validacion)
+
+do -- Golpe de velocidad enorme: castigo inmediato.
+	local m = nueva()
+	correr(m, 3)
+	m.costadoX = permitidaNormal * Validacion.FactorExtremo + 1
+	m.sinControlHasta = math.huge
+	paso(m, 0, 0)
+	prueba.igual(m.castigos, 1, "golpe de velocidad enorme")
+end
+
+do -- Un poco más rápido de lo permitido, sostenido.
+	local m = nueva()
+	correr(m, 3)
+	-- Hacia adelante (-Z), en la misma dirección en que ya va: así se suma.
+	m.costadoZ = -(permitidaNormal - Manejo.VelocidadMaxima + 5)
+	m.sinControlHasta = math.huge
+	correr(m, Validacion.TiempoTolerancia + 0.2)
+	prueba.comprobar(m.castigos >= 1, "velocidad sostenida por encima del límite")
+end
+
+do -- Moverse cambiando la posición con la velocidad en 0.
+	local m = nueva()
+	correr(m, 3)
+	for _ = 1, math.floor((Validacion.VentanaMedicion + 0.5) / DT) do
+		m.t += DT
+		m.x += permitidaNormal * 1.5 * DT
+		local motivo = ReglasVelocidad.revisar(m.estado, m.t, DT, m.x, m.z, 0, 0, 0, permitidaNormal, Validacion)
+		if motivo ~= nil then
+			m.castigos += 1
+		end
+	end
+	prueba.comprobar(m.castigos >= 1, "teletransporte a pasitos con velocidad 0")
+end
+
+do -- Seguir rápido cuando la autorización ya venció.
+	local m = nueva()
+	correr(m, 3)
+	empujar(m, 80, 0, 0, 0.5)
+	m.sinControlHasta = math.huge -- el tramposo mantiene la velocidad del empujón
+	correr(m, 0.5 + Validacion.MargenTrasImpulso + Validacion.GraciaTrasAutorizacion + 80 / Validacion.FrenadoMinimo + 2)
+	prueba.comprobar(m.castigos >= 1, "velocidad del empujón mantenida después de la autorización")
+end
+
+do -- Topes de una autorización.
+	local lista: { ReglasVelocidad.Autorizacion } = {}
+	ReglasVelocidad.autorizar(lista, 100000, 100000, 0, Validacion)
+	prueba.igual(lista[1].extra, Validacion.ExtraMaximoAutorizado, "tope de velocidad extra")
+	prueba.igual(lista[1].hasta, Validacion.DuracionMaximaAutorizacion, "tope de duración")
+	ReglasVelocidad.autorizar(lista, -50, -3, 0, Validacion)
+	prueba.igual(lista[2].extra, 0, "extra negativo")
+	prueba.igual(ReglasVelocidad.extraAutorizado(lista, 0, Validacion), Validacion.ExtraMaximoAutorizado, "suma")
+	local vence = Validacion.DuracionMaximaAutorizacion
+		+ Validacion.GraciaTrasAutorizacion
+		+ Validacion.ExtraMaximoAutorizado / Validacion.FrenadoMinimo
+	prueba.igual(ReglasVelocidad.extraAutorizado(lista, vence, Validacion), 0, "vencida")
+	prueba.igual(#lista, 0, "las vencidas se borran")
+end
+
+do -- Turbo: cuenta durante la gracia, después no.
+	local base = Manejo.VelocidadMaxima
+	prueba.igual(ReglasVelocidad.velocidadSinMargen(base, 10, 30, {}, 9, Validacion), base + 30, "turbo activo")
+	prueba.igual(ReglasVelocidad.velocidadSinMargen(base, 10, 30, {}, 10 + Validacion.GraciaTrasTurbo - 0.01, Validacion), base + 30, "gracia")
+	local finGracia = 10 + Validacion.GraciaTrasTurbo
+	prueba.igual(ReglasVelocidad.velocidadSinMargen(base, 10, 30, {}, finGracia + 1, Validacion), base + 30 - Validacion.FrenadoMinimo, "baja de a poco")
+	prueba.igual(ReglasVelocidad.velocidadSinMargen(base, 10, 30, {}, finGracia + 30 / Validacion.FrenadoMinimo, Validacion), base, "turbo vencido")
+end
+
+prueba.terminar()

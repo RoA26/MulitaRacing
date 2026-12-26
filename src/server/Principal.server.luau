@@ -10,6 +10,7 @@ local Servidor = script.Parent
 
 local ConstruirPista = require(Servidor.ConstruirPista)
 local ServicioMulitas = require(Servidor.ServicioMulitas)
+local Autorizaciones = require(Servidor.Autorizaciones)
 local ControladorIA = require(Servidor.ControladorIA)
 local ControlGalope = require(Servidor.ControlGalope)
 local ValidarVelocidad = require(Servidor.ValidarVelocidad)
@@ -26,6 +27,7 @@ Partida.iniciar(datosPista)
 ServicioMulitas.definirAlturaCaida(datosPista.alturaCaida)
 ServicioMulitas.iniciar()
 ControlGalope.iniciar()
+Autorizaciones.iniciar()
 ValidarVelocidad.iniciar()
 ControladorIA.iniciar(datosPista)
 

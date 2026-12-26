@@ -93,3 +93,18 @@ y cambiarla si no convence.
     el tiempo). No se espera a las IA: las que no llegaron salen "No terminó".
 25. **La IA sigue la línea central de la pista** (los puntos con que se construye),
     apuntando al próximo punto con un desvío lateral al azar por tramo.
+
+## Fase 4 — poderes
+
+26. **Autorizaciones de velocidad**: cada empujón, lanzamiento o salto que hace el
+    servidor anota "esta mulita puede ir X studs/s más rápido durante Y segundos"
+    (tope por autorización: 150 studs/s y 10 s). Varias a la vez se suman.
+27. **Lo permitido baja de a poco** al vencer un turbo o una autorización (al ritmo
+    `FrenadoMinimo` = 15 studs/s², lo más lento que frena una mulita en la bajada).
+    Antes era una gracia fija de 2 s, y la prueba mostró que castigaba a quien
+    recibía un súper turbo o un empujón fuerte.
+28. **Durante un empujón, el servidor toma la física de la mulita** del jugador (si
+    no, su computadora ignoraría el golpe) y el manejo no responde
+    (`SinControlHasta`). Después la devuelve.
+29. **Interruptor `ValidacionVelocidad.CastigoActivado`** (true por defecto): en false
+    solo avisa en el Output.

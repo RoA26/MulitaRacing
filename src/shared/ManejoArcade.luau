@@ -18,6 +18,7 @@ local Workspace = game:GetService("Workspace")
 
 local ConfiguracionMulita = require(ReplicatedStorage.Compartido.ConfiguracionMulita)
 local Mulitas = require(ReplicatedStorage.Compartido.Mulitas)
+local Reloj = require(ReplicatedStorage.Compartido.Reloj)
 
 local Manejo = ConfiguracionMulita.Manejo
 local Galope = ConfiguracionMulita.Galope
@@ -88,6 +89,13 @@ function ManejoArcade.paso(
 	-- regresiva, teletransporte). No la manejamos; solo copiamos su rumbo.
 	if mulita.Anchored then
 		ManejoArcade.tomarRumboDe(estado, mulita)
+		return
+	end
+
+	-- Empujada o lanzada por un poder: por un momento no responde al manejo
+	-- (lo decide el servidor, ver ServicioMulitas.aplicarImpulso).
+	local sinControlHasta = mulita:GetAttribute("SinControlHasta")
+	if typeof(sinControlHasta) == "number" and Reloj.ahora() < sinControlHasta then
 		return
 	end
 

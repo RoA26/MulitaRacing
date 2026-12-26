@@ -44,7 +44,8 @@ local ConfiguracionCarrera = {
 	-- Un movimiento solo puede contar como cruce si es creíble. El avance
 	-- permitido entre dos posiciones es:
 	--   velocidad tope × MargenAvance × (segundos entre las dos) + AvanceFijo
-	-- (velocidad tope = máxima + turbo perfecto, ver ConfiguracionMulita).
+	-- (velocidad tope = máxima + turbo activo + empujones autorizados, ver
+	-- ReglasVelocidad).
 	-- ¿Por qué depende del tiempo? Con lag, las posiciones le llegan al servidor
 	-- a saltos: pasa más tiempo entre una y otra, y el salto es más largo. Un
 	-- límite fijo descartaba esos saltos y el cruce se perdía. Un teletransporte

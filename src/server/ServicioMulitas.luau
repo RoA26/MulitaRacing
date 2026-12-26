@@ -17,6 +17,7 @@ local ConfiguracionMulita = require(ReplicatedStorage.Compartido.ConfiguracionMu
 local Mulitas = require(ReplicatedStorage.Compartido.Mulitas)
 local Reloj = require(ReplicatedStorage.Compartido.Reloj)
 local LimiteMensajes = require(script.Parent.LimiteMensajes)
+local Autorizaciones = require(script.Parent.Autorizaciones)
 local Pilotos = require(script.Parent.Pilotos)
 
 type Piloto = Pilotos.Piloto
@@ -46,6 +47,9 @@ local proximaReaparicionManual: { [Piloto]: number? } = {}
 
 -- Cuántas veces se teletransportó cada mulita (ver colocar).
 local turnoColocar: { [Piloto]: number? } = {}
+
+-- Cuántas veces se empujó cada mulita (ver aplicarImpulso).
+local turnoImpulso: { [Piloto]: number? } = {}
 
 -- Segundos seguidos que cada mulita lleva sobre el vacío (sin pista debajo).
 local tiempoSobreVacio: { [Piloto]: number? } = {}
@@ -111,6 +115,8 @@ function ServicioMulitas.colocar(piloto: Piloto, destino: CFrame)
 	mulita.AssemblyLinearVelocity = Vector3.zero
 	mulita.AssemblyAngularVelocity = Vector3.zero
 	mulita.CFrame = destino
+	-- Un teletransporte corta cualquier empujón en curso.
+	mulita:SetAttribute("SinControlHasta", nil)
 
 	local orientador = mulita:FindFirstChild("Orientador")
 	if orientador ~= nil and orientador:IsA("AlignOrientation") then
@@ -127,6 +133,49 @@ function ServicioMulitas.colocar(piloto: Piloto, destino: CFrame)
 	task.delay(Aparicion.TiempoAncladaAlColocar, function()
 		if turnoColocar[piloto] == turno then
 			ServicioMulitas.devolverControl(piloto)
+		end
+	end)
+end
+
+-- Empuja o lanza la mulita (golpe de un poder). "velocidad" se SUMA a la que
+-- tiene. Durante "duracion" segundos:
+--   - el servidor maneja su física (si no, la computadora del jugador, que es la
+--     dueña, ignoraría el empujón) y el manejo no la controla (SinControlHasta);
+--   - la validación de velocidad acepta el extra (Autorizaciones), más un rato de
+--     gracia mientras frena.
+function ServicioMulitas.aplicarImpulso(piloto: Piloto, velocidad: Vector3, duracion: number)
+	local mulita = mulitaDe[piloto]
+	-- Anclada (congelada o reapareciendo): no se la empuja.
+	if mulita == nil or mulita.Anchored then
+		return
+	end
+	-- Autorizamos ANTES de mover: la validación corre en cada cuadro.
+	-- Se autoriza el largo completo del empujón (no solo lo horizontal) porque
+	-- el seguimiento de la carrera mide el avance en 3D.
+	Autorizaciones.autorizar(piloto, velocidad.Magnitude, duracion + ConfiguracionMulita.ValidacionVelocidad.MargenTrasImpulso)
+
+	local hasta = Reloj.ahora() + duracion
+	local anteriorHasta = mulita:GetAttribute("SinControlHasta")
+	if typeof(anteriorHasta) ~= "number" or anteriorHasta < hasta then
+		mulita:SetAttribute("SinControlHasta", hasta)
+	end
+	if piloto.jugador ~= nil then
+		mulita:SetNetworkOwner(nil)
+	end
+	mulita.AssemblyLinearVelocity += velocidad
+
+	-- Al terminar, el jugador recupera su física. El turno evita que el aviso de
+	-- un empujón viejo devuelva el control en medio de uno nuevo.
+	local turno = (turnoImpulso[piloto] or 0) + 1
+	turnoImpulso[piloto] = turno
+	task.delay(duracion, function()
+		if turnoImpulso[piloto] ~= turno or mulitaDe[piloto] ~= mulita or mulita.Parent == nil then
+			return
+		end
+		-- Si mientras tanto se ancló (reaparición, fin de carrera), quien la
+		-- ancló le devolverá el control.
+		if not mulita.Anchored and piloto.jugador ~= nil then
+			mulita:SetNetworkOwner(piloto.jugador)
 		end
 	end)
 end
@@ -301,6 +350,7 @@ local function alQuitarPiloto(piloto: Piloto)
 	proximaReaparicionManual[piloto] = nil
 	tiempoSobreVacio[piloto] = nil
 	turnoColocar[piloto] = nil
+	turnoImpulso[piloto] = nil
 	if mulita ~= nil then
 		mulita:Destroy()
 	end

@@ -154,6 +154,11 @@ local Galope = {
 -- El servidor compara su velocidad (la reportada y la que mide él mismo) con la
 -- permitida y, si se pasa, la devuelve a donde estaba antes.
 local ValidacionVelocidad = {
+	-- Interruptor del castigo. true = la mulita tramposa vuelve atrás.
+	-- false = solo avisa en el Output (útil para probar en Studio sin que la
+	-- validación moleste). Debe quedar en true para jugar de verdad.
+	CastigoActivado = true,
+
 	-- La velocidad permitida se multiplica por esto, para dejar margen a choques,
 	-- bajadas y a que la velocidad que ve el servidor llega con lag y "a saltos".
 	MargenProporcional = 1.2,
@@ -162,11 +167,17 @@ local ValidacionVelocidad = {
 	-- no sea ridículamente chico.
 	MargenFijo = 8,
 
-	-- Segundos después de terminar un turbo en que se sigue permitiendo su
-	-- velocidad extra: la mulita no frena de golpe, baja de a poco.
-	-- Igual a VentanaMedicion: la medición promedia los últimos segundos, que
-	-- todavía incluyen el turbo.
+	-- Segundos después de terminar un turbo en que se sigue permitiendo toda su
+	-- velocidad extra. Igual a VentanaMedicion: la medición promedia los
+	-- últimos segundos, que todavía incluyen el turbo. Después, lo permitido
+	-- baja de a poco (ver FrenadoMinimo).
 	GraciaTrasTurbo = 2,
+
+	-- Studs/s por segundo: lo más lento que frena una mulita que va más rápido
+	-- que la máxima (acelerando, en la bajada de la pista: Manejo.Aceleracion
+	-- menos el empuje de la bajada, 30 - 14,5). Pasada la gracia, lo permitido
+	-- de un turbo o un empujón baja a este ritmo. Más chico = más tolerante.
+	FrenadoMinimo = 15,
 
 	-- Segundos seguidos con la velocidad reportada por encima del límite antes
 	-- de castigar. Un choque puede lanzar la mulita un instante; eso no es trampa.
@@ -182,6 +193,20 @@ local ValidacionVelocidad = {
 	-- Más largo = menos castigos por error cuando hay lag, pero el tramposo
 	-- tarda un poco más en ser descubierto (y vuelve más atrás).
 	VentanaMedicion = 2,
+
+	-- ── Autorizaciones ──
+	-- Cuando el servidor empuja o lanza una mulita (poderes, golpes), autoriza
+	-- que vaya más rápido un rato (ver ReglasVelocidad). Estos son los topes de
+	-- una sola autorización: studs/s extra y segundos.
+	ExtraMaximoAutorizado = 150,
+	DuracionMaximaAutorizacion = 10,
+	-- Segundos después de vencer una autorización en que sigue contando entera
+	-- (la medición promedia VentanaMedicion segundos). Después baja de a poco,
+	-- como la de un turbo (FrenadoMinimo).
+	GraciaTrasAutorizacion = 2,
+	-- Segundos que se suman a la autorización de un empujón, además de lo que
+	-- dura: margen por si la mulita tarda en recuperar el agarre.
+	MargenTrasImpulso = 0.5,
 }
 
 -- ── Apariencia ──────────────────────────────────────────────────────────────

@@ -15,8 +15,8 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local ConfiguracionCarrera = require(ReplicatedStorage.Compartido.ConfiguracionCarrera)
-local ConfiguracionMulita = require(ReplicatedStorage.Compartido.ConfiguracionMulita)
 local ConfiguracionPista = require(ReplicatedStorage.Compartido.ConfiguracionPista)
+local Autorizaciones = require(script.Parent.Autorizaciones)
 local ConstruirPista = require(script.Parent.ConstruirPista)
 local ReglasCarrera = require(script.Parent.ReglasCarrera)
 local Pilotos = require(script.Parent.Pilotos)
@@ -25,10 +25,6 @@ local ServicioMulitas = require(script.Parent.ServicioMulitas)
 type Piloto = Pilotos.Piloto
 
 local SeguimientoCarrera = {}
-
--- La mayor velocidad posible sin trampa: la máxima con un galope perfecto.
--- Calculada (no escrita a mano) para que siga bien si cambian esos números.
-local velocidadTope = ConfiguracionMulita.Manejo.VelocidadMaxima + ConfiguracionMulita.Galope.Perfecto.VelocidadExtra
 
 export type Corredor = {
 	piloto: Piloto,
@@ -202,6 +198,9 @@ function SeguimientoCarrera.actualizar(ahora: number, dt: number)
 		local transcurrido = ahora - corredor.tiempoAnterior
 		corredor.posicionAnterior = posicion
 		corredor.tiempoAnterior = ahora
+		-- La mayor velocidad legítima de ESTA mulita ahora: incluye su turbo (o
+		-- súper turbo) y los empujones de poderes que autorizó el servidor.
+		local velocidadTope = Autorizaciones.velocidadSinMargen(corredor.piloto, mulita)
 		local avancePermitido = ReglasCarrera.avancePermitido(transcurrido, velocidadTope, ConfiguracionCarrera)
 		if (posicion - anterior).Magnitude > avancePermitido then
 			-- Demasiado lejos para tan poco tiempo: teletransporte o trampa.

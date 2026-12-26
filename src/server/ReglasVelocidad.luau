@@ -1,0 +1,170 @@
+--!strict
+-- ReglasVelocidad
+-- Las cuentas de la validación de velocidad, puras (sin Roblox), para probarlas
+-- en pruebas/ReglasVelocidad.prueba.luau. Las usan ValidarVelocidad (castigo)
+-- y SeguimientoCarrera (avance creíble).
+--
+-- Autorizaciones: cuando el SERVIDOR mueve una mulita más rápido de lo normal
+-- (un poder que la empuja o la lanza, un golpe), anota una autorización: "esta
+-- mulita puede ir X studs/s más rápido durante Y segundos". Así la validación
+-- acepta ese movimiento legítimo. El cliente no puede crear autorizaciones:
+-- solo el servidor las anota, y cada una tiene un límite y una duración máxima.
+
+local ReglasVelocidad = {}
+
+-- Los números que usa (ConfiguracionMulita.ValidacionVelocidad).
+export type Config = {
+	MargenProporcional: number,
+	MargenFijo: number,
+	GraciaTrasTurbo: number,
+	GraciaTrasAutorizacion: number,
+	FrenadoMinimo: number,
+	TiempoTolerancia: number,
+	FactorExtremo: number,
+	VentanaMedicion: number,
+	ExtraMaximoAutorizado: number,
+	DuracionMaximaAutorizacion: number,
+}
+
+export type Autorizacion = {
+	extra: number,
+	hasta: number,
+}
+
+-- Una posición en un momento. "dato" es lo que el que llama quiera guardar
+-- junto (ValidarVelocidad guarda el CFrame para poder devolver la mulita ahí).
+export type Muestra<T> = {
+	tiempo: number,
+	x: number,
+	z: number,
+	dato: T,
+}
+
+export type Estado<T> = {
+	-- Posiciones de los últimos VentanaMedicion segundos, de la más vieja a la
+	-- más nueva.
+	muestras: { Muestra<T> },
+	-- Segundos seguidos que la velocidad reportada lleva por encima del límite.
+	tiempoExcedido: number,
+}
+
+function ReglasVelocidad.nuevoEstado<T>(): Estado<T>
+	return { muestras = {}, tiempoExcedido = 0 }
+end
+
+-- Anota una autorización, recortada a los máximos de la configuración (así un
+-- error de programación en un poder no abre la puerta a velocidades absurdas).
+function ReglasVelocidad.autorizar(lista: { Autorizacion }, extra: number, duracion: number, ahora: number, cfg: Config)
+	local extraRecortado = math.clamp(extra, 0, cfg.ExtraMaximoAutorizado)
+	local duracionRecortada = math.clamp(duracion, 0, cfg.DuracionMaximaAutorizacion)
+	table.insert(lista, { extra = extraRecortado, hasta = ahora + duracionRecortada })
+end
+
+-- Cuánto de un extra (turbo o autorización) sigue contando "ahora".
+-- Hasta "hasta" + gracia cuenta entero: la gracia cubre que la medición promedia
+-- los últimos segundos. Después baja de a poco, al ritmo más lento al que una
+-- mulita puede frenar (FrenadoMinimo): un súper turbo enorme tarda más en
+-- "deshacerse" que uno chico, y una gracia fija castigaba al que frenaba bien.
+function ReglasVelocidad.extraVigente(extra: number, hasta: number, gracia: number, ahora: number, cfg: Config): number
+	local pasado = ahora - (hasta + gracia)
+	if pasado <= 0 then
+		return extra
+	end
+	return math.max(extra - cfg.FrenadoMinimo * pasado, 0)
+end
+
+-- Velocidad extra autorizada ahora: la SUMA de las vigentes (dos golpes casi
+-- juntos pueden sumar sus empujones). Borra las que ya no cuentan.
+function ReglasVelocidad.extraAutorizado(lista: { Autorizacion }, ahora: number, cfg: Config): number
+	local total = 0
+	for i = #lista, 1, -1 do
+		local vigente = ReglasVelocidad.extraVigente(lista[i].extra, lista[i].hasta, cfg.GraciaTrasAutorizacion, ahora, cfg)
+		if vigente <= 0 then
+			table.remove(lista, i)
+		else
+			total += vigente
+		end
+	end
+	return total
+end
+
+-- La mayor velocidad legítima ahora, sin margen: la máxima normal, más el turbo
+-- (que el servidor escribe en la mulita), más las autorizaciones.
+function ReglasVelocidad.velocidadSinMargen(
+	maxima: number,
+	turboHasta: number,
+	turboExtra: number,
+	lista: { Autorizacion },
+	ahora: number,
+	cfg: Config
+): number
+	local turbo = ReglasVelocidad.extraVigente(turboExtra, turboHasta, cfg.GraciaTrasTurbo, ahora, cfg)
+	return maxima + turbo + ReglasVelocidad.extraAutorizado(lista, ahora, cfg)
+end
+
+-- La velocidad permitida, ya con margen (choques, bajadas, lag).
+function ReglasVelocidad.permitida(sinMargen: number, cfg: Config): number
+	return sinMargen * cfg.MargenProporcional + cfg.MargenFijo
+end
+
+-- Revisa un cuadro. (x, z) es la posición y (vx, vz) la velocidad horizontal
+-- que reporta la pieza: caer rápido no es trampa, por eso solo lo horizontal.
+-- Devuelve nil si todo bien, o un texto con el motivo del castigo. En ese caso,
+-- la mulita debe volver a estado.muestras[1] (antes de la trampa).
+--
+-- Mira dos cosas, porque un tramposo puede engañar a cada una por separado:
+--   1. La velocidad que DICE la pieza. Si pasa de FactorExtremo veces el límite,
+--      es trampa al instante; si se pasa un poco, solo si dura un rato.
+--   2. La distancia que REALMENTE recorrió en los últimos VentanaMedicion
+--      segundos. Un tramposo puede mover la mulita cambiando su posición, con la
+--      velocidad en 0, y el punto 1 no lo vería.
+function ReglasVelocidad.revisar<T>(
+	estado: Estado<T>,
+	ahora: number,
+	dt: number,
+	x: number,
+	z: number,
+	vx: number,
+	vz: number,
+	dato: T,
+	permitida: number,
+	cfg: Config
+): string?
+	-- Guardamos la posición de ahora y borramos las que ya no hacen falta: nos
+	-- quedamos con justo una más vieja que la ventana (el punto de partida).
+	table.insert(estado.muestras, { tiempo = ahora, x = x, z = z, dato = dato })
+	while #estado.muestras >= 2 and ahora - estado.muestras[2].tiempo >= cfg.VentanaMedicion do
+		table.remove(estado.muestras, 1)
+	end
+
+	-- 1. Velocidad reportada.
+	local reportada = math.sqrt(vx * vx + vz * vz)
+	if reportada > permitida * cfg.FactorExtremo then
+		return string.format("golpe de velocidad de %.0f studs/s (máximo %.0f)", reportada, permitida)
+	end
+	-- Algo por encima: tolerancia, porque un choque puede lanzarla un instante.
+	if reportada > permitida then
+		estado.tiempoExcedido += dt
+	else
+		estado.tiempoExcedido = math.max(estado.tiempoExcedido - dt, 0)
+	end
+	if estado.tiempoExcedido > cfg.TiempoTolerancia then
+		return string.format("velocidad de %.0f studs/s (máximo %.0f)", reportada, permitida)
+	end
+
+	-- 2. Distancia real en la ventana, solo con una ventana completa: con menos
+	-- tiempo, un salto chico daría una velocidad enorme. Con lag, las posiciones
+	-- llegan a saltos; medir en 2 segundos hace que eso casi no cambie el promedio.
+	local primera = estado.muestras[1]
+	local transcurrido = ahora - primera.tiempo
+	if transcurrido >= cfg.VentanaMedicion then
+		local dx, dz = x - primera.x, z - primera.z
+		local medida = math.sqrt(dx * dx + dz * dz) / transcurrido
+		if medida > permitida then
+			return string.format("recorrió a %.0f studs/s (máximo %.0f)", medida, permitida)
+		end
+	end
+	return nil
+end
+
+return ReglasVelocidad

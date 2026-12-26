@@ -629,3 +629,16 @@ misma secuencia. Sirve para que una prueba con azar dé siempre lo mismo.
 
 **Distribución normal (campana)**: números al azar que caen casi siempre cerca del
 centro y pocas veces lejos. Sirve para imitar el error humano al apretar a tiempo.
+
+## Fase 4 — poderes
+
+**Funciones genéricas (`<T>`)**: `Estado<T>` es un molde que sirve con cualquier tipo
+de dato adentro. ReglasVelocidad guarda junto a cada posición "lo que quiera quien
+la usa": ValidarVelocidad guarda un CFrame; la prueba, un número.
+
+**Probar simulando**: para comprobar que nadie es castigado por un golpe, la prueba
+imita a una mulita cuadro a cuadro (como hace Roblox) y le aplica cientos de golpes
+distintos. Así aparecieron casos que a mano no se veían.
+
+**Velocidades que se suman**: dos velocidades en distintas direcciones no se suman
+como números. 45 hacia adelante más 25 de costado dan √(45² + 25²) ≈ 51, no 70.
