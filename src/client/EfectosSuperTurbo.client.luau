@@ -8,7 +8,7 @@
 -- (El campo de visión más abierto lo pone CamaraMulita; la estela arcoíris, el
 -- servidor.)
 -- Con efectos reducidos no hay tinte ni campo de visión extra: queda el aviso.
--- Un botón arriba a la derecha cambia entre efectos completos y reducidos.
+-- La opción de reducir efectos está en el botón Opciones (ver Opciones).
 
 local Lighting = game:GetService("Lighting")
 local Players = game:GetService("Players")
@@ -50,28 +50,6 @@ aviso.AnchorPoint = Vector2.new(0.5, 0.5)
 aviso.Position = UDim2.fromScale(0.5, Estilo.AlturaAviso)
 aviso.Size = UDim2.fromOffset(Estilo.AnchoAviso, Estilo.TamanoTextoAviso + 10)
 aviso.TextColor3 = Estilo.ColorAviso
-
-local boton = Instance.new("TextButton")
-boton.Name = "ReducirEfectos"
-boton.AnchorPoint = Vector2.new(1, 0)
-boton.Position = UDim2.new(1, -Estilo.MargenBoton, 0, Estilo.MargenBoton)
-boton.Size = UDim2.fromOffset(Estilo.AnchoBoton, Estilo.AltoBoton)
-boton.BackgroundColor3 = Estilo.ColorBoton
-boton.BackgroundTransparency = Estilo.TransparenciaBoton
-boton.Font = Enum.Font.GothamBold
-boton.TextSize = Estilo.TamanoTextoBoton
-boton.TextColor3 = ConfiguracionInterfaz.ColorTextoComun
-boton.Parent = pantalla
-local esquinas = Instance.new("UICorner")
-esquinas.Parent = boton
-
-local function actualizarBoton(reducidos: boolean)
-	boton.Text = if reducidos then "Efectos: reducidos" else "Efectos: completos"
-end
-actualizarBoton(PreferenciasEfectos.reducidos())
-PreferenciasEfectos.alCambiar(actualizarBoton)
--- Activated sirve con mouse, toque y mando.
-boton.Activated:Connect(PreferenciasEfectos.alternar)
 
 -- ── Cada cuadro ──────────────────────────────────────────────────────────────
 -- intensidad: 0 = sin tinte, 1 = tinte completo. Sube y baja de a poco

@@ -100,6 +100,21 @@ local ConfiguracionInterfaz = {
 		ColorAvisoAlfalfa = Color3.fromRGB(150, 255, 120),
 	}),
 
+	-- Botón "Opciones" (arriba a la derecha) y su panel: efectos completos o
+	-- reducidos, volumen de los sonidos y de la música.
+	Opciones = table.freeze({
+		AnchoBoton = 200,
+		AltoBoton = 36,
+		MargenBoton = 20,
+		TamanoTextoBoton = 20,
+		ColorBoton = Color3.fromRGB(20, 20, 20),
+		TransparenciaBoton = 0.4,
+		-- El panel se abre debajo del botón, con una fila por opción.
+		AltoFila = 36,
+		Separacion = 6,
+		ColorFila = Color3.fromRGB(45, 50, 65),
+	}),
+
 	-- Efectos del súper turbo (solo en la pantalla de quien lo tiene).
 	-- Sin destellos: el color cambia de tono despacio (una vuelta entera de
 	-- colores cada PeriodoColor segundos) y nunca cambia el brillo.
@@ -111,13 +126,6 @@ local ConfiguracionInterfaz = {
 		Saturacion = 0.3,
 		-- Segundos que tarda el tinte en aparecer y en irse.
 		TiempoTransicion = 0.8,
-		-- Botón para reducir efectos (arriba a la derecha).
-		AnchoBoton = 200,
-		AltoBoton = 36,
-		MargenBoton = 20,
-		TamanoTextoBoton = 20,
-		ColorBoton = Color3.fromRGB(20, 20, 20),
-		TransparenciaBoton = 0.4,
 		-- Aviso en el centro mientras dura ("¡SÚPER TURBO!") y la cadena (2/3).
 		TamanoTextoAviso = 40,
 		AnchoAviso = 600,

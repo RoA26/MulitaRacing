@@ -32,6 +32,8 @@ type Piloto = Pilotos.Piloto
 local Cajas = ConfiguracionPoderes.Cajas
 local EstadoPartida = ReplicatedStorage:WaitForChild("EstadoPartida") :: Folder
 local UsarPoder = ReplicatedStorage:WaitForChild("Remotos"):WaitForChild("UsarPoder") :: RemoteEvent
+-- Aviso para el sonido de cada poder en los clientes (no cambia nada del juego).
+local AvisoEfecto = ReplicatedStorage:WaitForChild("Remotos"):WaitForChild("AvisoEfecto") :: RemoteEvent
 
 local ControlPoderes = {}
 
@@ -212,7 +214,7 @@ local function globo(piloto: Piloto, mulita: BasePart)
 	end
 	plana = plana.Unit
 	local vx, vy, vz = ReglasPoderes.saltoGlobo(plana.X, plana.Z, G.Adelante, G.Arriba)
-	ServicioMulitas.aplicarImpulso(piloto, Vector3.new(vx, vy, vz), G.SinControl)
+	ServicioMulitas.aplicarImpulso(piloto, Vector3.new(vx, vy, vz), G.SinControl, false)
 
 	-- Lo que se ve: un globo rosado atado arriba de la mulita mientras salta.
 	local bola = piezaAdorno("Globo", G.Color, Enum.PartType.Ball, G.TamanoGlobo)
@@ -258,6 +260,7 @@ function ControlPoderes.usar(piloto: Piloto)
 	end
 	poderDe[piloto] = nil
 	mulita:SetAttribute("Poder", nil)
+	AvisoEfecto:FireAllClients("Poder", mulita, poder)
 
 	if poder == "Rebuzno" then
 		rebuzno(piloto, mulita, lista)

@@ -842,3 +842,22 @@ tamaño fijo con `TextTruncate = AtEnd` (termina en "…").
 **AutomaticSize**: con `AutomaticSize = Y`, un Frame mide de alto lo que ocupa
 lo que tiene adentro. Así no hay que sumar a mano el alto de cada fila (y no se
 olvida ninguna).
+
+## Quinta tanda
+
+**La API de audio (AudioPlayer, Wire, AudioFader, AudioDeviceOutput)**: el
+sonido nuevo de Roblox se arma como un equipo de música con cables. Un
+`AudioPlayer` reproduce un audio (`Asset = "rbxassetid://…"`); un `Wire` (cable)
+lleva el sonido de un objeto a otro (`SourceInstance` → `TargetInstance`); un
+`AudioFader` es una perilla de volumen; y un `AudioDeviceOutput` son los
+parlantes de la computadora. Así, bajar la perilla de "Música" baja todas las
+músicas juntas.
+
+**IsReady y TimeLength**: un `AudioPlayer` avisa con `IsReady = true` cuando el
+audio ya cargó, y `TimeLength` dice cuántos segundos dura. Sirve para comprobar
+que un número de audio existe y se puede usar.
+
+**Un remoto solo para avisos**: `AvisoEfecto` va del servidor a todos los
+clientes (`FireAllClients`) y solo sirve para sonido e imagen. Si un cliente lo
+usara al revés, el servidor lo ignora (`LimiteMensajes.ignorar`).
+

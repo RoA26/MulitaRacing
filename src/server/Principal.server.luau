@@ -42,7 +42,7 @@ ControlPoderes.iniciar(mundo)
 -- por ahí se descarta.
 local LimiteMensajes = require(Servidor.LimiteMensajes)
 local Remotos = game:GetService("ReplicatedStorage"):WaitForChild("Remotos")
-for _, nombre in { "ResultadoGalope", "ResultadosCarrera", "ResultadoTienda" } do
+for _, nombre in { "ResultadoGalope", "ResultadosCarrera", "ResultadoTienda", "AvisoEfecto" } do
 	LimiteMensajes.ignorar(Remotos:WaitForChild(nombre) :: RemoteEvent)
 end
 

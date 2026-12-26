@@ -596,5 +596,19 @@ rendimiento en un teléfono de verdad. La lista para Aatenea está en
    curvas más cerradas del juego, así que una persona que frena tarda más: el
    cierre allí es ahora "ganador + 45 s" (antes 30). La prueba de pistas
    comprueba que el cierre por pista nombre una pista real y nunca dé menos
-   tiempo. Ver decisión 72.
+   tiempo. Ver decisión 72. Probado en Studio: el piloto automático terminó
+   el Glaciar en 106,0 s con la IA ganando en 62,4 s (con el cierre viejo, a
+   los 92,4 s, habría quedado "No terminó"); el cierre se vio en 44,9 s.
+2. **Sonido** (SonidosCarrera, PreferenciasSonido, ConfiguracionSonido,
+   Opciones; aviso `AvisoEfecto` desde ControlPoderes y ServicioMulitas):
+   cascos de tu mulita (más rápidos con la velocidad), galope perfecto, débil y
+   perdido, golpes, un sonido por poder (más bajo si pasa lejos), cuenta
+   regresiva, "¡YA!", meta y una música por pista que cambia despacio. Solo
+   audio de la biblioteca oficial de Roblox (decisión 73). El botón de efectos
+   ahora es "Opciones": efectos, sonido (100/60/30 %/apagado) y música
+   (100/50 %/apagada). Probado en Studio: los 15 audios cargan; en una carrera
+   sonaron cuenta (3), "¡YA!", meta, golpes, los 5 poderes, galope perfecto y
+   perdido, y la música cambió de pista; los clics en Opciones bajan el volumen
+   de verdad. No probado: el galope débil (mismo código que los otros) y si se
+   oye bien en parlantes reales (Studio no deja escuchar desde aquí).
 

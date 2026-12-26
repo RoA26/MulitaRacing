@@ -20,6 +20,9 @@ local LimiteMensajes = require(script.Parent.LimiteMensajes)
 local Autorizaciones = require(script.Parent.Autorizaciones)
 local Pilotos = require(script.Parent.Pilotos)
 
+-- Avisos de efectos (golpes, poderes) para el sonido y la imagen de los clientes.
+local AvisoEfecto = ReplicatedStorage:WaitForChild("Remotos"):WaitForChild("AvisoEfecto") :: RemoteEvent
+
 type Piloto = Pilotos.Piloto
 
 local Apariencia = ConfiguracionMulita.Apariencia
@@ -141,12 +144,14 @@ function ServicioMulitas.colocar(piloto: Piloto, destino: CFrame)
 end
 
 -- Empuja o lanza la mulita (golpe de un poder). "velocidad" se SUMA a la que
--- tiene. Durante "duracion" segundos:
+-- tiene. "esGolpe" dice si fue otro quien la golpeó (para el sonido y el
+-- temblor de cámara); el globo, que te lanza a ti mismo, no es golpe.
+-- Durante "duracion" segundos:
 --   - el servidor maneja su física (si no, la computadora del jugador, que es la
 --     dueña, ignoraría el empujón) y el manejo no la controla (SinControlHasta);
 --   - la validación de velocidad acepta el extra (Autorizaciones), más un rato de
 --     gracia mientras frena.
-function ServicioMulitas.aplicarImpulso(piloto: Piloto, velocidad: Vector3, duracion: number)
+function ServicioMulitas.aplicarImpulso(piloto: Piloto, velocidad: Vector3, duracion: number, esGolpe: boolean?)
 	local mulita = mulitaDe[piloto]
 	-- Anclada (congelada o reapareciendo): no se la empuja.
 	if mulita == nil or mulita.Anchored then
@@ -166,6 +171,8 @@ function ServicioMulitas.aplicarImpulso(piloto: Piloto, velocidad: Vector3, dura
 		mulita:SetNetworkOwner(nil)
 	end
 	mulita.AssemblyLinearVelocity += velocidad
+	-- Aviso a todos los clientes: solo sonido e imagen, no cambia nada del juego.
+	AvisoEfecto:FireAllClients(if esGolpe == false then "Lanzada" else "Golpe", mulita)
 
 	-- Al terminar, el jugador recupera su física. El turno evita que el aviso de
 	-- un empujón viejo devuelva el control en medio de uno nuevo.

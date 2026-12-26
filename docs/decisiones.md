@@ -279,3 +279,19 @@ y cambiarla si no convence.
     Glaciar (`TiempoLimitePorPista`). No se tocó el agarre (cambiaría el manejo)
     ni el ancho de las curvas (los muros son tramos rectos; ensanchar solo las
     esquinas pide rehacer cómo se arman).
+73. **"Audio oficial de Roblox" = la biblioteca con licencia de Roblox.** Se
+    usan solo audios de las cuentas ProSoundEffects y APMOfficial de la tienda
+    de creadores: son los sonidos y la música que Roblox licenció para que
+    cualquier experiencia los use gratis. No hay audios de otros usuarios. Los
+    15 se comprobaron en Studio (todos cargan). Cambiar uno es cambiar su número
+    en `ConfiguracionSonido`.
+74. **Sonido simple: todo en 2D, con volumen según la distancia.** Cada efecto
+    tiene un solo reproductor (si vuelve a sonar, empieza de nuevo) y lo de otras
+    mulitas suena más bajo cuanto más lejos está de la cámara. Es más simple que
+    un emisor 3D por mulita y alcanza para una carrera. Los cascos son solo los
+    de tu mulita (los de 8 mulitas juntas serían ruido).
+75. **Un botón "Opciones" en vez de varios botones sueltos.** El botón de
+    efectos pasó a ser "Opciones": abre efectos, sonido y música. En el celular
+    no hay lugar para tres botones más arriba a la derecha. El volumen no se
+    guarda entre visitas (lo más simple; se puede guardar después con
+    ServicioDatos si hace falta).

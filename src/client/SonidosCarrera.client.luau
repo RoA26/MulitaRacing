@@ -1,0 +1,264 @@
+--!strict
+-- SonidosCarrera
+-- Todo lo que suena en la carrera, en TU computadora:
+--   - los cascos de tu mulita (más rápidos cuanto más rápido vas);
+--   - el resultado de tu galope (perfecto, débil o perdido);
+--   - los poderes y los golpes de todos (más bajos si pasan lejos);
+--   - la cuenta regresiva, el "¡YA!" y la meta;
+--   - la música de cada pista.
+-- Solo suena: no cambia nada del juego. El servidor avisa de poderes y golpes
+-- por el remoto AvisoEfecto.
+--
+-- Cómo se arma el sonido (la "API de audio" nueva de Roblox):
+--   AudioPlayer (reproduce un audio) → Wire (cable) → AudioFader (perilla de
+--   volumen) → Wire → AudioDeviceOutput (los parlantes de la computadora).
+-- Hay dos perillas: una para efectos y otra para música, y el botón de
+-- Opciones las mueve (PreferenciasSonido).
+
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
+local SoundService = game:GetService("SoundService")
+local TweenService = game:GetService("TweenService")
+local Workspace = game:GetService("Workspace")
+
+local ConfiguracionCarrera = require(ReplicatedStorage.Compartido.ConfiguracionCarrera)
+local ConfiguracionMulita = require(ReplicatedStorage.Compartido.ConfiguracionMulita)
+local ConfiguracionSonido = require(ReplicatedStorage.Compartido.ConfiguracionSonido)
+local Nombres = require(ReplicatedStorage.Compartido.Nombres)
+local Reloj = require(ReplicatedStorage.Compartido.Reloj)
+local MiMulita = require(script.Parent.MiMulita)
+local PreferenciasSonido = require(script.Parent.PreferenciasSonido)
+
+local jugador = Players.LocalPlayer
+local EstadoPartida = ReplicatedStorage:WaitForChild("EstadoPartida")
+local Remotos = ReplicatedStorage:WaitForChild("Remotos")
+local ResultadoGalope = Remotos:WaitForChild("ResultadoGalope") :: RemoteEvent
+local AvisoEfecto = Remotos:WaitForChild("AvisoEfecto") :: RemoteEvent
+
+-- ── Cables ───────────────────────────────────────────────────────────────────
+local carpeta = Instance.new("Folder")
+carpeta.Name = "SonidosCarrera"
+carpeta.Parent = SoundService
+
+local salida = Instance.new("AudioDeviceOutput")
+salida.Name = "Parlantes"
+salida.Parent = carpeta
+
+-- Conecta "desde" con "hasta" con un cable nuevo.
+local function conectar(desde: Instance, hasta: Instance)
+	local cable = Instance.new("Wire")
+	cable.SourceInstance = desde
+	cable.TargetInstance = hasta
+	cable.Parent = desde
+end
+
+local function perilla(nombre: string): AudioFader
+	local fader = Instance.new("AudioFader")
+	fader.Name = nombre
+	fader.Parent = carpeta
+	conectar(fader, salida)
+	return fader
+end
+
+local perillaEfectos = perilla("Efectos")
+local perillaMusica = perilla("Musica")
+
+local function aplicarVolumenes()
+	perillaEfectos.Volume = PreferenciasSonido.efectos()
+	perillaMusica.Volume = PreferenciasSonido.musica()
+end
+aplicarVolumenes()
+PreferenciasSonido.alCambiar(aplicarVolumenes)
+
+-- Un reproductor para un sonido de la configuración, conectado a una perilla.
+local function reproductor(nombre: string, datos: ConfiguracionSonido.Sonido, destino: AudioFader): AudioPlayer
+	local audio = Instance.new("AudioPlayer")
+	audio.Name = nombre
+	audio.Asset = "rbxassetid://" .. tostring(datos.Audio)
+	audio.Volume = datos.Volumen
+	audio.PlaybackSpeed = datos.Velocidad
+	audio.Parent = carpeta
+	conectar(audio, destino)
+	return audio
+end
+
+-- Un reproductor por efecto. Si el mismo efecto suena dos veces seguidas, el
+-- segundo vuelve a empezar desde el principio (no se apilan: más simple y no
+-- satura).
+local efectos: { [string]: AudioPlayer } = {}
+for nombre, datos in ConfiguracionSonido.Efectos do
+	efectos[nombre] = reproductor(nombre, datos, perillaEfectos)
+end
+local poderes: { [string]: AudioPlayer } = {}
+for nombre, datos in ConfiguracionSonido.Poderes do
+	poderes[nombre] = reproductor("Poder" .. nombre, datos, perillaEfectos)
+end
+
+-- "factor" baja el volumen (por ejemplo, por la distancia). 1 = normal.
+local function sonar(audio: AudioPlayer?, volumenBase: number, factor: number)
+	if audio == nil or factor <= 0 then
+		return
+	end
+	audio.Volume = volumenBase * factor
+	audio.TimePosition = 0
+	audio:Play()
+end
+
+local function tocarEfecto(nombre: string)
+	local datos = ConfiguracionSonido.Efectos[nombre]
+	if datos ~= nil then
+		sonar(efectos[nombre], datos.Volumen, 1)
+	end
+end
+
+-- Qué tan fuerte se oye algo que pasa en "posicion": entero cerca de la
+-- cámara, nada desde DistanciaSilencio.
+local function factorDistancia(posicion: Vector3): number
+	local camara = Workspace.CurrentCamera
+	if camara == nil then
+		return 1
+	end
+	local distancia = (camara.CFrame.Position - posicion).Magnitude
+	local plena, silencio = ConfiguracionSonido.DistanciaPlena, ConfiguracionSonido.DistanciaSilencio
+	return math.clamp(1 - (distancia - plena) / math.max(silencio - plena, 1), 0, 1)
+end
+
+-- ── Galope ───────────────────────────────────────────────────────────────────
+ResultadoGalope.OnClientEvent:Connect(function(resultado: string)
+	if resultado == Nombres.Galope.Perfecto then
+		tocarEfecto("GalopePerfecto")
+	elseif resultado == Nombres.Galope.Debil then
+		tocarEfecto("GalopeDebil")
+	elseif resultado == Nombres.Galope.Perdido then
+		tocarEfecto("GalopeFallido")
+	end
+end)
+
+-- ── Poderes y golpes (los avisa el servidor) ─────────────────────────────────
+AvisoEfecto.OnClientEvent:Connect(function(tipo: any, mulita: any, poder: any)
+	if typeof(mulita) ~= "Instance" or not mulita:IsA("BasePart") then
+		return
+	end
+	-- Lo tuyo suena siempre entero; lo de los demás, según la distancia.
+	local mia = mulita.Name == "Mulita_" .. tostring(jugador.UserId)
+	local factor = if mia then 1 else factorDistancia(mulita.Position)
+	if tipo == "Poder" and typeof(poder) == "string" then
+		local datos = ConfiguracionSonido.Poderes[poder]
+		if datos ~= nil then
+			sonar(poderes[poder], datos.Volumen, factor)
+		end
+	elseif tipo == "Golpe" then
+		sonar(efectos.Golpe, ConfiguracionSonido.Efectos.Golpe.Volumen, factor)
+	end
+end)
+
+-- ── Cuenta regresiva, "¡YA!" y meta ──────────────────────────────────────────
+-- Se mira cada cuadro qué número se ve y suena cuando cambia (así el sonido va
+-- junto con el número de la pantalla, aunque haya lag).
+local ultimoNumero = -1
+local sonoYa = false
+local function numero(instancia: Instance, atributo: string): number
+	local valor = instancia:GetAttribute(atributo)
+	return if typeof(valor) == "number" then valor else 0
+end
+
+local function revisarCuenta()
+	local fase = EstadoPartida:GetAttribute("Fase")
+	local corriendo = jugador:GetAttribute("Corriendo") == true
+	if fase == Nombres.Fases.CuentaRegresiva and corriendo then
+		local restante = math.max(math.ceil(numero(EstadoPartida, "FinFase") - Reloj.ahora()), 1)
+		if restante ~= ultimoNumero then
+			ultimoNumero = restante
+			tocarEfecto("Cuenta")
+		end
+		sonoYa = false
+	elseif fase == Nombres.Fases.Carrera and corriendo and not sonoYa then
+		local desde = Reloj.ahora() - numero(EstadoPartida, "InicioCarrera")
+		-- Solo si la carrera recién empieza (no al entrar a una ya empezada).
+		if desde < ConfiguracionCarrera.TiempoMensajeYa then
+			tocarEfecto("Ya")
+		end
+		sonoYa = true
+		ultimoNumero = -1
+	elseif fase ~= Nombres.Fases.Carrera then
+		ultimoNumero = if fase == Nombres.Fases.CuentaRegresiva then ultimoNumero else -1
+		sonoYa = false
+	end
+end
+
+jugador:GetAttributeChangedSignal("TiempoFinal"):Connect(function()
+	if typeof(jugador:GetAttribute("TiempoFinal")) == "number" then
+		tocarEfecto("Meta")
+	end
+end)
+
+-- ── Cascos ───────────────────────────────────────────────────────────────────
+local cascos = reproductor("Cascos", ConfiguracionSonido.Cascos, perillaEfectos)
+cascos.Looping = true
+cascos.Volume = 0
+cascos:Play()
+
+local mulita: BasePart? = nil
+MiMulita.alAparecer(function(nueva: BasePart)
+	mulita = nueva
+end)
+
+local function actualizarCascos()
+	local m = mulita
+	local rapidez = 0
+	if m ~= nil and m.Parent ~= nil and not m.Anchored then
+		local v = m.AssemblyLinearVelocity
+		rapidez = Vector3.new(v.X, 0, v.Z).Magnitude
+	end
+	if rapidez < ConfiguracionSonido.VelocidadMinimaCascos then
+		cascos.Volume = 0
+		return
+	end
+	-- Proporción de la velocidad máxima (más de 1 con turbo).
+	local proporcion = math.clamp(rapidez / ConfiguracionMulita.Manejo.VelocidadMaxima, 0, 1.5)
+	local minima, maxima = ConfiguracionSonido.VelocidadAudioMinima, ConfiguracionSonido.VelocidadAudioMaxima
+	cascos.PlaybackSpeed = minima + (maxima - minima) * math.min(proporcion, 1)
+	cascos.Volume = ConfiguracionSonido.Cascos.Volumen * math.clamp(proporcion, 0.3, 1)
+end
+
+-- ── Música ───────────────────────────────────────────────────────────────────
+-- Una por pista. Al cambiar de pista, la anterior baja despacio y la nueva
+-- sube (TiempoCambioMusica), sin cortes de golpe.
+local musicaActual: AudioPlayer? = nil
+local pistaActual: string? = nil
+
+local function cambiarMusica()
+	local pista = EstadoPartida:GetAttribute("Pista")
+	if typeof(pista) ~= "string" or pista == pistaActual then
+		return
+	end
+	pistaActual = pista
+	local info = TweenInfo.new(ConfiguracionSonido.TiempoCambioMusica)
+	local anterior = musicaActual
+	if anterior ~= nil then
+		local bajar = TweenService:Create(anterior, info, { Volume = 0 })
+		bajar.Completed:Connect(function()
+			anterior:Destroy()
+		end)
+		bajar:Play()
+	end
+	local datos = ConfiguracionSonido.Musica[pista]
+	if datos == nil then
+		musicaActual = nil
+		return
+	end
+	local nueva = reproductor("Musica" .. pista, datos, perillaMusica)
+	nueva.Looping = true
+	nueva.Volume = 0
+	nueva:Play()
+	TweenService:Create(nueva, info, { Volume = datos.Volumen }):Play()
+	musicaActual = nueva
+end
+EstadoPartida:GetAttributeChangedSignal("Pista"):Connect(cambiarMusica)
+cambiarMusica()
+
+RunService.RenderStepped:Connect(function()
+	revisarCuenta()
+	actualizarCascos()
+end)

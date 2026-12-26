@@ -61,6 +61,9 @@
         },
         "ResultadoTienda": {
           "$className": "RemoteEvent"
+        },
+        "AvisoEfecto": {
+          "$className": "RemoteEvent"
         }
       }
     }
