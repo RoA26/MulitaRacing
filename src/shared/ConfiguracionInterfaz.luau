@@ -134,8 +134,10 @@ local ConfiguracionInterfaz = {
 		Separacion = 8,
 		TamanoTexto = 20,
 		TamanoTitulo = 20,
-		-- Cuadradito con el color de la mulita, a la izquierda del nombre.
+		-- Cuadradito con el color de la mulita (y una franja del color de su
+		-- manta), a la izquierda del nombre, a esta distancia del borde.
 		TamanoMuestra = 28,
+		MargenMuestra = 8,
 		ColorBoton = Color3.fromRGB(20, 20, 20),
 		TransparenciaBoton = 0.4,
 		-- La elegida se marca con un borde de este color.

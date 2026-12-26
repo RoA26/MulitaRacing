@@ -63,27 +63,49 @@ for orden, nombre in ConfiguracionMulitas.Orden do
 	boton.Size = UDim2.fromOffset(Estilo.AnchoBoton, Estilo.AltoBoton)
 	boton.BackgroundColor3 = Estilo.ColorBoton
 	boton.BackgroundTransparency = Estilo.TransparenciaBoton
-	boton.Font = Enum.Font.GothamBold
-	boton.TextSize = Estilo.TamanoTexto
-	boton.TextColor3 = ConfiguracionInterfaz.ColorTextoComun
-	boton.Text = "      " .. modelo.Nombre -- espacio para la muestra de color
-	boton.TextXAlignment = Enum.TextXAlignment.Left
+	boton.AutoButtonColor = true
+	boton.Text = ""
 	boton.Parent = columna
 	local esquinas = Instance.new("UICorner")
 	esquinas.Parent = boton
 
-	-- Muestra del color del cuerpo, con un borde del color de la crin.
+	-- Muestra: el color del cuerpo con una franja del color de la manta (la marca
+	-- que distingue a cada mulita en la pista).
 	local muestra = Instance.new("Frame")
 	muestra.Name = "Muestra"
 	muestra.AnchorPoint = Vector2.new(0, 0.5)
-	muestra.Position = UDim2.new(0, 8, 0.5, 0)
+	muestra.Position = UDim2.new(0, Estilo.MargenMuestra, 0.5, 0)
 	muestra.Size = UDim2.fromOffset(Estilo.TamanoMuestra, Estilo.TamanoMuestra)
 	muestra.BackgroundColor3 = modelo.Colores.Cuerpo
 	muestra.Parent = boton
+	local esquinasMuestra = Instance.new("UICorner")
+	esquinasMuestra.CornerRadius = UDim.new(0, 6)
+	esquinasMuestra.Parent = muestra
+	local franja = Instance.new("Frame")
+	franja.Name = "Manta"
+	franja.AnchorPoint = Vector2.new(0.5, 0.5)
+	franja.Position = UDim2.fromScale(0.5, 0.5)
+	franja.Size = UDim2.new(1, 0, 0.36, 0)
+	franja.BorderSizePixel = 0
+	franja.BackgroundColor3 = modelo.ColorManta
+	franja.Parent = muestra
 	local bordeMuestra = Instance.new("UIStroke")
 	bordeMuestra.Color = modelo.Colores.Crin
 	bordeMuestra.Thickness = 2
 	bordeMuestra.Parent = muestra
+
+	-- El nombre va en su propio texto, a la derecha de la muestra. (Antes se
+	-- dejaban espacios al principio del texto del botón, pero en pantallas
+	-- chicas la muestra tapaba la primera letra.)
+	local texto = ElementosInterfaz.crearTexto("Nombre", modelo.Nombre, Estilo.TamanoTexto, boton)
+	local izquierda = Estilo.MargenMuestra * 2 + Estilo.TamanoMuestra
+	texto.Position = UDim2.fromOffset(izquierda, 0)
+	texto.Size = UDim2.new(1, -izquierda - Estilo.MargenMuestra, 1, 0)
+	texto.TextXAlignment = Enum.TextXAlignment.Left
+	texto.TextScaled = true
+	local limite = Instance.new("UITextSizeConstraint")
+	limite.MaxTextSize = Estilo.TamanoTexto
+	limite.Parent = texto
 
 	-- UIStroke dibuja un borde; se ve solo en la elegida.
 	local borde = Instance.new("UIStroke")

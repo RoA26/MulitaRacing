@@ -529,3 +529,7 @@ el manejo, B5 ni el duelo de tiempo.
    lado al que miran las mulitas, fardos de pasto en las esquinas y banderas con
    los colores de las mantas. Los muros tienen la misma medida que antes. Capturas
    antes y después desde arriba y desde la altura de una mulita.
+6. **Selector de mulita** (SelectorMulita): en pantallas chicas, el cuadradito
+   de color tapaba la primera letra del nombre ("/lulita parda", visto en la
+   captura de antes). Ahora el nombre va en su propio texto, a la derecha, y el
+   cuadradito muestra el color del cuerpo con una franja del color de la manta.
