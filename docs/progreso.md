@@ -15,7 +15,7 @@ Si la conversación se resume: releer `CLAUDE.md` y este archivo antes de seguir
 | Fase 2 — carrera completa | hecho | fase-2 |
 | Fase 3 — mulitas con IA | hecho | fase-3 |
 | Fase 4 — poderes | hecho | fase-4 |
-| Fase 5 — súper turbo | en curso | fase-5 |
+| Fase 5 — súper turbo | hecho | fase-5 |
 | Fase 6 — contenido (3 pistas, 4 mulitas) | pendiente | fase-6 |
 | Fase 7 — monedas y skins | pendiente | fase-7 |
 | Auditoría final | pendiente | — |
@@ -122,6 +122,8 @@ Plan:
    abierto, aviso "¡SÚPER TURBO!" y la cadena (2/3). Opción de reducir efectos:
    respeta la opción de movimiento reducido de Roblox y tiene un botón propio.
 4. Revisión, pruebas para Studio y etiqueta `fase-5`.
+
+Hecho.
 ## Fase 6 — contenido (pendiente)
 ## Fase 7 — monedas (pendiente)
 

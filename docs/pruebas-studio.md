@@ -191,3 +191,29 @@ dentro de un tramo. Hay que confirmar que todo sigue funcionando.
 - Que dos jugadores recojan cajas a la vez: cada uno recibe su poder.
 - Con lag (Studio: Network → simular demora) repetir los golpes y anotar si
   aparece algún castigo injusto.
+
+## Fase 5 — súper turbo
+
+### Con 1 jugador
+- Conseguir la Alfalfa cósmica (si cuesta, ir último: le toca más seguido al de atrás;
+  o subir su peso en `ConfiguracionPoderes.Pesos` solo para probar).
+- Al usarla: aviso "¡Alfalfa cósmica! Perfectos: 0/3". Cada galope perfecto sube el
+  número; un débil o perdido lo vuelve a 0.
+- Al tercer perfecto: aviso "¡SÚPER TURBO!", la mulita va mucho más rápido (~105 en
+  el velocímetro) durante 4 s, la cámara se abre más, deja una estela arcoíris, y la
+  pantalla se tiñe de un color que cambia despacio.
+- **Sin destellos**: el color debe cambiar suave (una vuelta de colores cada 6 s), sin
+  parpadear ni cambiar el brillo. Si algo parpadea, anotarlo: es un error.
+- Al terminar, el tinte se va de a poco y la alfalfa ya no está (hace falta otra).
+- Si la alfalfa se acaba antes del tercer perfecto, no hay súper turbo.
+- **Botón "Efectos: completos/reducidos"** (arriba a la derecha): en "reducidos", el
+  súper turbo no tiñe la pantalla ni abre más la cámara (sí sale el aviso y la
+  estela). Con la opción de Roblox "Movimiento reducido" activada, el botón debe
+  empezar en "reducidos".
+- Output del servidor: ningún castigo de la validación durante ni después del súper
+  turbo, también si termina en la bajada.
+
+### Con 3 jugadores
+- Cuando uno tiene el súper turbo, los otros ven su estela arcoíris pero su pantalla
+  NO se tiñe.
+- El que tiene el súper turbo cruza los checkpoints normalmente (la vuelta cuenta).
