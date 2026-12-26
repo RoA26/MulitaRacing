@@ -43,8 +43,6 @@ type Caja = {
 
 local cajas: { Caja } = {}
 local poderDe: { [Piloto]: string? } = {}
--- Hasta cuándo cada piloto tiene la alfalfa activa (la usa el súper turbo).
-local alfalfaHasta: { [Piloto]: number? } = {}
 -- Carpeta para los efectos que se ven (ondas, herraduras, globos).
 local carpetaEfectos: Folder
 
@@ -233,10 +231,9 @@ end
 local function alfalfa(piloto: Piloto, mulita: BasePart)
 	local A = ConfiguracionPoderes.Alfalfa
 	ControlGalope.llenarEstamina(piloto)
-	local hasta = Reloj.ahora() + A.Duracion
-	alfalfaHasta[piloto] = hasta
-	-- El atributo es para la pantalla (y el súper turbo en la fase 5).
-	mulita:SetAttribute("AlfalfaHasta", hasta)
+	-- El atributo lo lee ControlGalope (súper turbo) y la pantalla. Solo lo
+	-- escribe el servidor: lo que escribe un cliente no viaja a los demás.
+	mulita:SetAttribute("AlfalfaHasta", Reloj.ahora() + A.Duracion)
 	particulasEn(mulita, A.Color, A.Particulas, A.Duracion)
 end
 
@@ -277,12 +274,6 @@ end
 
 function ControlPoderes.poderDe(piloto: Piloto): string?
 	return poderDe[piloto]
-end
-
--- ¿Tiene la alfalfa activa? (la usa el súper turbo)
-function ControlPoderes.alfalfaActiva(piloto: Piloto): boolean
-	local hasta = alfalfaHasta[piloto]
-	return hasta ~= nil and Reloj.ahora() < hasta
 end
 
 -- ── Cajas ────────────────────────────────────────────────────────────────────
@@ -337,14 +328,15 @@ local function alCambiarFase()
 	if enCarrera() then
 		return
 	end
-	for piloto in poderDe do
+	-- A todos (no solo a los que tienen poder): también se borra la alfalfa.
+	for _, piloto in Pilotos.lista() do
 		local mulita = ServicioMulitas.obtener(piloto)
 		if mulita ~= nil then
 			mulita:SetAttribute("Poder", nil)
+			mulita:SetAttribute("AlfalfaHasta", nil)
 		end
 	end
 	table.clear(poderDe)
-	table.clear(alfalfaHasta)
 	for _, caja in cajas do
 		caja.disponibleDesde = 0
 		mostrarCaja(caja, true)
@@ -377,7 +369,6 @@ function ControlPoderes.iniciar(datos: ConstruirPista.DatosPista)
 	EstadoPartida:GetAttributeChangedSignal("Fase"):Connect(alCambiarFase)
 	Pilotos.alQuitar(function(piloto: Piloto)
 		poderDe[piloto] = nil
-		alfalfaHasta[piloto] = nil
 	end)
 	LimiteMensajes.conectar(UsarPoder, function(jugador: Player)
 		local piloto = Pilotos.deJugador(jugador)

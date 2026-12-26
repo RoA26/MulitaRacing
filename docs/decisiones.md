@@ -122,3 +122,13 @@ y cambiarla si no convence.
     hace cada cliente.
 35. **El volante invertido de las pulgas se aplica en ManejoArcade** (lee el
     atributo `ControlesInvertidosHasta` de la mulita): vale igual para jugadores e IA.
+
+## Fase 5 — súper turbo
+
+36. **El súper turbo reemplaza al tercer turbo perfecto** (no se suma) y usa los
+    mismos atributos del turbo (`TurboHasta`, `TurboVelocidadExtra`): así la validación
+    de velocidad y el seguimiento lo aceptan sin código especial.
+37. **La alfalfa se gasta al dar el súper turbo** (uno por alfalfa) y dura 14 s, lo
+    que alcanza para 3 galopes perfectos con margen (la prueba lo comprueba).
+38. **La alfalfa vive en un solo lugar**: el atributo `AlfalfaHasta` de la mulita, que
+    solo escribe el servidor (ControlPoderes) y lee ControlGalope.

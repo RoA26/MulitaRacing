@@ -27,12 +27,14 @@ local LimiteMensajes = require(script.Parent.LimiteMensajes)
 local Pilotos = require(script.Parent.Pilotos)
 local ReglasEstamina = require(script.Parent.ReglasEstamina)
 local ReglasGalope = require(script.Parent.ReglasGalope)
+local ReglasSuperTurbo = require(script.Parent.ReglasSuperTurbo)
 local ServicioMulitas = require(script.Parent.ServicioMulitas)
 
 type Piloto = Pilotos.Piloto
 
 local Estamina = ConfiguracionMulita.Estamina
 local Galope = ConfiguracionMulita.Galope
+local SuperTurbo = ConfiguracionMulita.SuperTurbo
 
 local Remotos = ReplicatedStorage:WaitForChild("Remotos")
 local IniciarGalope = Remotos:WaitForChild("IniciarGalope") :: RemoteEvent
@@ -50,6 +52,8 @@ type EstadoGalope = {
 	velocidadExtra: number,
 	-- Antes de esta hora no se puede empezar otro galope.
 	esperaHasta: number,
+	-- Galopes perfectos seguidos con la alfalfa activa (para el súper turbo).
+	cadena: number,
 }
 
 local estados: { [Piloto]: EstadoGalope? } = {}
@@ -75,6 +79,38 @@ local function avisar(piloto: Piloto, resultado: string)
 	if jugador ~= nil then
 		ResultadoGalope:FireClient(jugador, resultado)
 	end
+end
+
+-- Estela arcoíris detrás de la mulita durante el súper turbo (la ven todos).
+-- Los colores están quietos a lo largo de la estela: no parpadea.
+local function ponerEstela(mulita: BasePart, duracion: number)
+	local mitad = mulita.Size.Y / 2
+	local arriba = Instance.new("Attachment")
+	arriba.Position = Vector3.new(0, SuperTurbo.AnchoEstela / 2 - mitad / 2, mulita.Size.Z / 2)
+	arriba.Parent = mulita
+	local abajo = Instance.new("Attachment")
+	abajo.Position = Vector3.new(0, -SuperTurbo.AnchoEstela / 2 - mitad / 2, mulita.Size.Z / 2)
+	abajo.Parent = mulita
+	local estela = Instance.new("Trail")
+	estela.Attachment0 = arriba
+	estela.Attachment1 = abajo
+	estela.Lifetime = SuperTurbo.DuracionEstela
+	estela.LightEmission = 0.5
+	estela.Color = ColorSequence.new({
+		ColorSequenceKeypoint.new(0, Color3.fromHSV(0, 0.7, 1)),
+		ColorSequenceKeypoint.new(0.2, Color3.fromHSV(0.1, 0.7, 1)),
+		ColorSequenceKeypoint.new(0.4, Color3.fromHSV(0.17, 0.7, 1)),
+		ColorSequenceKeypoint.new(0.6, Color3.fromHSV(0.35, 0.7, 1)),
+		ColorSequenceKeypoint.new(0.8, Color3.fromHSV(0.6, 0.7, 1)),
+		ColorSequenceKeypoint.new(1, Color3.fromHSV(0.8, 0.7, 1)),
+	})
+	estela.Transparency = NumberSequence.new(0.2, 1)
+	estela.Parent = mulita
+	task.delay(duracion, function()
+		estela:Destroy()
+		arriba:Destroy()
+		abajo:Destroy()
+	end)
 end
 
 -- ── Paso 1: empezar el galope ───────────────────────────────────────────────
@@ -129,13 +165,39 @@ function ControlGalope.confirmar(piloto: Piloto)
 		-- abajo ya lo habría dado por perdido, pero el mensaje pudo llegar justo
 		-- entre dos vueltas del bucle). La estamina ya se cobró al empezar.
 		estado.esperaHasta = t + Galope.EsperaEntreGalopes
+		estado.cadena = 0
 		avisar(piloto, resultado)
 		return
 	end
 
 	local turbo = if resultado == Nombres.Galope.Perfecto then Galope.Perfecto else Galope.Debil
-	estado.turboTerminaEn = t + turbo.Duracion
-	estado.velocidadExtra = turbo.VelocidadExtra
+	local duracion, extra = turbo.Duracion, turbo.VelocidadExtra
+
+	-- Súper turbo: la cadena de perfectos con la alfalfa activa. La alfalfa la
+	-- da el servidor (ControlPoderes) en el atributo AlfalfaHasta de la mulita.
+	local mulita = ServicioMulitas.obtener(piloto)
+	local alfalfaHasta = if mulita ~= nil then mulita:GetAttribute("AlfalfaHasta") else nil
+	local alfalfaActiva = typeof(alfalfaHasta) == "number" and t < alfalfaHasta
+	local dispara
+	estado.cadena, dispara = ReglasSuperTurbo.registrar(
+		estado.cadena,
+		resultado == Nombres.Galope.Perfecto,
+		alfalfaActiva,
+		SuperTurbo
+	)
+	if dispara and mulita ~= nil then
+		duracion, extra = SuperTurbo.Duracion, SuperTurbo.VelocidadExtra
+		-- La alfalfa se gasta: el próximo súper turbo necesita otra.
+		mulita:SetAttribute("AlfalfaHasta", nil)
+		-- Para los efectos de la pantalla de quien lo tiene.
+		mulita:SetAttribute("SuperTurboHasta", t + duracion)
+		ponerEstela(mulita, duracion)
+	end
+
+	-- El súper turbo usa los mismos atributos que el turbo normal: así la
+	-- validación de velocidad y el seguimiento de la carrera ya lo aceptan.
+	estado.turboTerminaEn = t + duracion
+	estado.velocidadExtra = extra
 	-- La espera se cuenta desde que TERMINA el turbo, para no poder encadenarlos.
 	estado.esperaHasta = estado.turboTerminaEn + Galope.EsperaEntreGalopes
 	avisar(piloto, resultado)
@@ -157,6 +219,7 @@ local function alPasarCuadro(dt: number)
 		if inicio ~= nil and t > inicio + Galope.DuracionAnillo + Galope.TiempoMaximoAtraso then
 			estado.inicioAnillo = nil
 			estado.esperaHasta = t + Galope.EsperaEntreGalopes
+			estado.cadena = 0
 			avisar(piloto, Nombres.Galope.Perdido)
 		end
 
@@ -173,6 +236,7 @@ local function alPasarCuadro(dt: number)
 			ponerAtributo(mulita, "EsperaHasta", estado.esperaHasta)
 			ponerAtributo(mulita, "TurboHasta", estado.turboTerminaEn)
 			ponerAtributo(mulita, "TurboVelocidadExtra", estado.velocidadExtra)
+			ponerAtributo(mulita, "CadenaPerfectos", estado.cadena)
 		end
 	end
 end
@@ -186,6 +250,7 @@ local function alAgregarPiloto(piloto: Piloto)
 		turboTerminaEn = 0,
 		velocidadExtra = 0,
 		esperaHasta = 0,
+		cadena = 0,
 	}
 end
 
@@ -193,8 +258,6 @@ local function alQuitarPiloto(piloto: Piloto)
 	estados[piloto] = nil
 end
 
--- Llena la estamina y borra galopes a medias. La partida lo usa antes de cada
--- largada para que todos salgan en igualdad de condiciones.
 -- Llena la estamina (poder Alfalfa cósmica).
 function ControlGalope.llenarEstamina(piloto: Piloto)
 	local estado = estados[piloto]
@@ -203,6 +266,8 @@ function ControlGalope.llenarEstamina(piloto: Piloto)
 	end
 end
 
+-- Llena la estamina y borra galopes a medias. La partida lo usa antes de cada
+-- largada para que todos salgan en igualdad de condiciones.
 function ControlGalope.reiniciarEstamina(piloto: Piloto)
 	local estado = estados[piloto]
 	if estado == nil then
@@ -212,6 +277,7 @@ function ControlGalope.reiniciarEstamina(piloto: Piloto)
 	estado.inicioAnillo = nil
 	estado.turboTerminaEn = 0
 	estado.esperaHasta = 0
+	estado.cadena = 0
 end
 
 -- Arranca el control del galope. Se llama una sola vez, desde Principal.
