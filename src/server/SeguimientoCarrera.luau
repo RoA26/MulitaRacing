@@ -18,6 +18,7 @@ local ConfiguracionCarrera = require(ReplicatedStorage.Compartido.ConfiguracionC
 local ConfiguracionMulita = require(ReplicatedStorage.Compartido.ConfiguracionMulita)
 local ConfiguracionPista = require(ReplicatedStorage.Compartido.ConfiguracionPista)
 local ConstruirPista = require(script.Parent.ConstruirPista)
+local ReglasCarrera = require(script.Parent.ReglasCarrera)
 local ServicioMulitas = require(script.Parent.ServicioMulitas)
 
 local SeguimientoCarrera = {}
@@ -56,25 +57,20 @@ local inicioCarrera = 0
 
 -- ── Cuentas ─────────────────────────────────────────────────────────────────
 
+-- Las cuentas (vueltas, siguiente checkpoint, orden) viven en ReglasCarrera,
+-- que se prueba fuera de Studio. Aquí solo les pasamos los datos.
 local function cantidadCheckpoints(): number
-	return #ConfiguracionPista.Checkpoints
-end
-
--- Vueltas completas de un corredor.
-function SeguimientoCarrera.vueltasCompletas(corredor: Corredor): number
-	return math.floor(corredor.cruces / cantidadCheckpoints())
+	local d = datos
+	return if d ~= nil then #d.checkpoints else #ConfiguracionPista.Checkpoints
 end
 
 -- Vuelta en la que va (1, 2, 3), sin pasarse del total.
 function SeguimientoCarrera.vueltaActual(corredor: Corredor): number
-	return math.min(SeguimientoCarrera.vueltasCompletas(corredor) + 1, ConfiguracionCarrera.Vueltas)
+	return ReglasCarrera.vueltaActual(corredor.cruces, cantidadCheckpoints(), ConfiguracionCarrera.Vueltas)
 end
 
--- Número del próximo checkpoint que debe cruzar.
--- Con 8 checkpoints: 0 cruces → el 2, 6 cruces → el 8, 7 cruces → el 1 (meta),
--- 8 cruces → el 2 otra vez.
-function SeguimientoCarrera.siguienteCheckpoint(corredor: Corredor): number
-	return ((corredor.cruces + 1) % cantidadCheckpoints()) + 1
+local function siguienteCheckpoint(corredor: Corredor): number
+	return ReglasCarrera.siguienteCheckpoint(corredor.cruces, cantidadCheckpoints())
 end
 
 -- ¿Cruzó el checkpoint al moverse de "desde" a "hasta"?
@@ -200,21 +196,20 @@ function SeguimientoCarrera.actualizar(ahora: number, dt: number)
 		if posicion == anterior then
 			continue
 		end
-		local transcurrido = math.min(ahora - corredor.tiempoAnterior, ConfiguracionCarrera.TiempoMaximoAvance)
+		local transcurrido = ahora - corredor.tiempoAnterior
 		corredor.posicionAnterior = posicion
 		corredor.tiempoAnterior = ahora
-		local avancePermitido = velocidadTope * ConfiguracionCarrera.MargenAvance * transcurrido
-			+ ConfiguracionCarrera.AvanceFijo
+		local avancePermitido = ReglasCarrera.avancePermitido(transcurrido, velocidadTope, ConfiguracionCarrera)
 		if (posicion - anterior).Magnitude > avancePermitido then
 			-- Demasiado lejos para tan poco tiempo: teletransporte o trampa.
 			continue
 		end
 
-		local indice = SeguimientoCarrera.siguienteCheckpoint(corredor)
+		local indice = siguienteCheckpoint(corredor)
 		if cruzo(d.checkpoints[indice], anterior, posicion) then
 			corredor.cruces += 1
 			corredor.ultimoPunto = puntoJuntoACheckpoint(d.checkpoints[indice], corredor.lugarSalida)
-			if corredor.cruces >= cantidadCheckpoints() * ConfiguracionCarrera.Vueltas then
+			if ReglasCarrera.termino(corredor.cruces, cantidadCheckpoints(), ConfiguracionCarrera.Vueltas) then
 				corredor.terminado = true
 				corredor.tiempoFinal = ahora - inicioCarrera
 			end
@@ -222,47 +217,30 @@ function SeguimientoCarrera.actualizar(ahora: number, dt: number)
 	end
 end
 
--- Devuelve los corredores ordenados del 1º al último.
--- Reglas, en orden de importancia:
---   1. Los que terminaron van primero, ordenados por su tiempo.
---   2. Después, quien cruzó más checkpoints (eso ya incluye las vueltas).
---   3. Si cruzaron los mismos, quien está más cerca del siguiente checkpoint.
+-- Devuelve los corredores ordenados del 1º al último (reglas en
+-- ReglasCarrera.vaAntes).
 function SeguimientoCarrera.ordenados(): { Corredor }
 	local d = datos
 	if d == nil then
 		return {}
 	end
-
-	-- Calculamos cada distancia UNA vez, antes de ordenar. table.sort compara
-	-- muchas veces cada par, y calcularla en cada comparación sería un desperdicio.
-	local distancia: { [Corredor]: number } = {}
-	for _, corredor in corredores do
+	local total = #d.checkpoints
+	return ReglasCarrera.ordenar(corredores, function(corredor: Corredor): ReglasCarrera.Avance
+		local progreso = -math.huge -- sin mulita (reapareciendo): último entre los de su avance
 		local mulita = ServicioMulitas.obtener(corredor.jugador)
-		if mulita == nil then
-			-- Sin mulita (reapareciendo): queda último entre los de su mismo avance.
-			distancia[corredor] = math.huge
-		else
-			local destino = d.checkpoints[SeguimientoCarrera.siguienteCheckpoint(corredor)].Position
-			distancia[corredor] = (destino - mulita.Position).Magnitude
+		if mulita ~= nil then
+			local desde = d.checkpoints[ReglasCarrera.checkpointAnterior(corredor.cruces, total)].Position
+			local hacia = d.checkpoints[ReglasCarrera.siguienteCheckpoint(corredor.cruces, total)].Position
+			local p = mulita.Position
+			progreso = ReglasCarrera.progresoEnTramo(p.X, p.Z, desde.X, desde.Z, hacia.X, hacia.Z)
 		end
-	end
-
-	-- table.clone copia la lista, para no desordenar la original.
-	local orden = table.clone(corredores)
-	-- table.sort ordena usando una función que responde "¿a va antes que b?".
-	table.sort(orden, function(a: Corredor, b: Corredor): boolean
-		if a.terminado ~= b.terminado then
-			return a.terminado
-		end
-		if a.terminado then
-			return (a.tiempoFinal or 0) < (b.tiempoFinal or 0)
-		end
-		if a.cruces ~= b.cruces then
-			return a.cruces > b.cruces
-		end
-		return distancia[a] < distancia[b]
+		return {
+			terminado = corredor.terminado,
+			tiempoFinal = corredor.tiempoFinal,
+			cruces = corredor.cruces,
+			progreso = progreso,
+		}
 	end)
-	return orden
 end
 
 -- Saca a un corredor (por ejemplo, si se fue del juego).

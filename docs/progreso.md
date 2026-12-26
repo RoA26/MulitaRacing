@@ -11,8 +11,8 @@ Si la conversación se resume: releer `CLAUDE.md` y este archivo antes de seguir
 
 | Fase | Estado | Etiqueta |
 |------|--------|----------|
-| Paso 0 — limpieza (B3, B6, B13, B14) | en curso | — |
-| Fase 2 — carrera completa | pendiente | fase-2 |
+| Paso 0 — limpieza (B3, B6, B13, B14) | hecho | — |
+| Fase 2 — carrera completa | en curso | fase-2 |
 | Fase 3 — mulitas con IA | pendiente | fase-3 |
 | Fase 4 — poderes | pendiente | fase-4 |
 | Fase 5 — súper turbo | pendiente | fase-5 |
@@ -36,7 +36,23 @@ Plan:
 
 B5 (márgenes de velocidad) queda como está hasta que Aatenea pruebe con lag.
 
-## Fase 2 — carrera completa (pendiente)
+## Fase 2 — carrera completa
+
+Comparación con la lista pedida (ya estaba todo hecho antes de este trabajo):
+- Pista cerrada con curvas, rampa, bajada y 8 lugares de salida: sí (ConstruirPista).
+- Checkpoints en orden, 3 vueltas, sin atajos: sí (SeguimientoCarrera; además el
+  arreglo M2 contra cruzar por el aire).
+- Lobby, cuenta 3-2-1, carrera, podio con tiempos y vuelta al lobby: sí (Partida,
+  InterfazCarrera, PantallaFinal).
+- Posiciones en vivo, vuelta, tiempo y velocímetro circular: sí.
+- Reaparecer en el último checkpoint al caerse o atascarse: sí.
+
+Lo que falta es separar la lógica pura y probarla. Plan:
+1. `ReglasCarrera`: vueltas, siguiente checkpoint, avance creíble y orden de
+   posiciones, con prueba. Incluye B8 (posiciones en las curvas: el avance se mide
+   a lo largo del tramo entre checkpoints, no en línea recta). Hecho.
+2. `ReglasEstamina`: recarga, cobro y si alcanza para galopar, con prueba.
+3. Pruebas para Studio con 1 y 3 jugadores; etiqueta `fase-2`.
 ## Fase 3 — mulitas con IA (pendiente)
 ## Fase 4 — poderes (pendiente)
 ## Fase 5 — súper turbo (pendiente)
