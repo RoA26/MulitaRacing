@@ -74,18 +74,18 @@ end
 local TEXTOS: { [string]: { [Dispositivo]: string } } = {
 	Manejar = {
 		teclado = "W acelera · S frena · A y D giran",
-		mando = "Gatillo derecho acelera · izquierdo frena · palanca para girar",
-		tactil = "Tu mulita acelera sola · ◀ ▶ para girar · FRENAR para frenar",
+		mando = "Gatillo derecho acelera · izquierdo frena · palanca gira",
+		tactil = "Acelera sola · ◀ ▶ para girar · FRENAR para frenar",
 	},
 	Galope = {
-		teclado = "GALOPE: aprieta Espacio, y otra vez justo cuando el anillo llegue al círculo",
-		mando = "GALOPE: aprieta A, y otra vez justo cuando el anillo llegue al círculo",
-		tactil = "GALOPE: toca GALOPE, y otra vez justo cuando el anillo llegue al círculo",
+		teclado = "GALOPE: Espacio, y otra vez cuando el anillo llegue al círculo",
+		mando = "GALOPE: botón A, y otra vez cuando el anillo llegue al círculo",
+		tactil = "Toca GALOPE, y otra vez cuando el anillo llegue al círculo",
 	},
 	Estamina = {
-		teclado = "Cada galope gasta estamina (la barra verde). Justo a tiempo = turbo perfecto",
-		mando = "Cada galope gasta estamina (la barra verde). Justo a tiempo = turbo perfecto",
-		tactil = "Cada galope gasta estamina (la barra verde). Justo a tiempo = turbo perfecto",
+		teclado = "Cada galope gasta estamina. A tiempo justo = turbo perfecto",
+		mando = "Cada galope gasta estamina. A tiempo justo = turbo perfecto",
+		tactil = "Cada galope gasta estamina. A tiempo justo = turbo perfecto",
 	},
 	Poder = {
 		teclado = "¡Agarraste un poder! Aprieta E para usarlo",

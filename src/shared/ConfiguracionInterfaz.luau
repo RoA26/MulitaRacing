@@ -171,10 +171,12 @@ local ConfiguracionInterfaz = {
 	-- Tutorial de la primera carrera: consejos cortos arriba al centro, debajo
 	-- del aviso de la carrera, uno a la vez.
 	Tutorial = table.freeze({
-		Arriba = 64,
-		Ancho = 620,
+		-- Angosto para que en un celular no pise el panel de la izquierda ni el
+		-- botón de efectos de la derecha; los textos entran en dos líneas.
+		Arriba = 56,
+		Ancho = 460,
 		Alto = 64,
-		TamanoTexto = 24,
+		TamanoTexto = 22,
 		ColorTexto = Color3.fromRGB(255, 255, 255),
 		ColorFondo = Color3.fromRGB(20, 20, 20),
 		TransparenciaFondo = 0.35,
