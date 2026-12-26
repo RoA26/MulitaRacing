@@ -147,20 +147,19 @@ function ManejoArcade.paso(
 		-- El galope empuja aunque no aprietes W: es una arrancada de la mula.
 		rapidez = acercar(rapidez, velocidadMaxima, Galope.AceleracionTurbo * dt)
 	elseif acelerar and not frenar then
-		if rapidez < 0 then
-			-- Iba marcha atrás: primero frena.
-			rapidez = acercar(rapidez, 0, Manejo.Frenado * dt)
-		else
-			-- Si venía más rápido que el máximo (porque terminó un turbo), esto la
-			-- baja de a poco en vez de cortarla de golpe.
-			rapidez = acercar(rapidez, velocidadMaxima, Manejo.Aceleracion * dt)
-		end
+		-- Si iba marcha atrás, primero frena (más fuerte); si no, acelera.
+		-- Si venía más rápido que el máximo (porque terminó un turbo), esto la
+		-- baja de a poco en vez de cortarla de golpe.
+		-- Importante: el frenado puede pasar de largo el 0 en el mismo cuadro.
+		-- Antes se detenía justo en 0, y en una subida la gravedad la volvía a
+		-- poner marcha atrás antes del cuadro siguiente: con W apretada, una
+		-- mulita detenida en la rampa se quedaba resbalando para siempre.
+		local ritmo = if rapidez < 0 then Manejo.Frenado else Manejo.Aceleracion
+		rapidez = acercar(rapidez, velocidadMaxima, ritmo * dt)
 	elseif frenar and not acelerar then
-		if rapidez > 0 then
-			rapidez = acercar(rapidez, 0, Manejo.Frenado * dt)
-		else
-			rapidez = acercar(rapidez, -Manejo.VelocidadMaximaReversa, Manejo.Aceleracion * dt)
-		end
+		-- Lo mismo al revés: frena y, al llegar a 0, sigue marcha atrás.
+		local ritmo = if rapidez > 0 then Manejo.Frenado else Manejo.Aceleracion
+		rapidez = acercar(rapidez, -Manejo.VelocidadMaximaReversa, ritmo * dt)
 	else
 		-- Sin teclas (o con las dos a la vez): el roce la va frenando.
 		rapidez = acercar(rapidez, 0, Manejo.Friccion * dt)
@@ -190,7 +189,12 @@ function ManejoArcade.paso(
 	-- más fracción. Usamos math.exp para que dé lo mismo a 30 o a 144 cuadros
 	-- por segundo.
 	local direccionObjetivo = if rapidez >= 0 then adelante else -adelante
+	-- Si iba para el lado contrario (por ejemplo, resbalando marcha atrás en una
+	-- subida y ahora acelera), no hay derrape que mezclar: va directo hacia
+	-- donde apunta. Si mezcláramos, la nueva rapidez se aplicaría casi toda
+	-- hacia atrás y la mulita nunca lograría darse vuelta en la subida.
 	local direccionActual = if horizontal.Magnitude > Manejo.VelocidadCasiQuieta
+			and horizontal:Dot(direccionObjetivo) > 0
 		then horizontal.Unit
 		else direccionObjetivo
 	local mezcla = 1 - math.exp(-Manejo.Agarre * dt)

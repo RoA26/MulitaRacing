@@ -378,3 +378,12 @@ mecánicas nuevas, sin tocar B5 ni el duelo de tiempo.
    ahora exige curvas planas. Comprobado en Studio: 0 agujeros y 0 escalones en
    las 3 pistas, y en la siguiente carrera (Cañón) **las 7 IA terminaron** (antes,
    casi todas quedaban trabadas).
+3. **Detenida en una subida, no arrancaba** (`ManejoArcade`). Visto en Studio: mi
+   mulita, frenada hasta 0 en la rampa del Glaciar, con el acelerador apretado
+   quedaba resbalando hacia atrás a ~1 studs/s para siempre. Dos causas: al ir
+   marcha atrás y acelerar, el frenado se detenía justo en 0 (y la gravedad la
+   volvía a poner marcha atrás), y la nueva rapidez se aplicaba en la dirección
+   en que venía (hacia atrás) por la mezcla del derrape. Ahora el frenado puede
+   pasar el 0 en el mismo cuadro y, si va para el lado contrario, no se mezcla.
+   Comprobado en Studio: detenida en la rampa de la Pradera, arranca y llega
+   arriba a 38 studs/s.
