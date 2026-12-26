@@ -18,7 +18,7 @@ Si la conversación se resume: releer `CLAUDE.md` y este archivo antes de seguir
 | Fase 5 — súper turbo | hecho | fase-5 |
 | Fase 6 — contenido (3 pistas, 4 mulitas) | hecho | fase-6 |
 | Fase 7 — monedas y skins | hecho | fase-7 |
-| Duelo de tiempo (solo diseño) | pendiente | — |
+| Duelo de tiempo (solo diseño) | hecho (docs/duelo-de-tiempo.md) | — |
 | Auditoría final | pendiente | — |
 
 ## Paso 0 — limpieza
