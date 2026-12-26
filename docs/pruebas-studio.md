@@ -97,3 +97,9 @@ Esta es la lista de lo que hay que probar en Studio, con qué mirar en cada caso
   veces seguidas. Volver a poner 8 al terminar.
 - 3 jugadores: que uno salga y vuelva a entrar varias veces. En el lobby nunca deben
   aparecer dos mulitas una dentro de la otra.
+
+### B13 y B14 — Números a configuración y código repetido
+Son cambios de orden, sin cambiar lo que se ve. Con 1 jugador, revisar que todo
+siga igual que antes: cuenta del lobby, 3-2-1 y "¡YA!", panel de posición/vuelta/
+tiempo, mensajes del galope (perfecto, débil, perdido), velocímetro, pantalla final
+y cámara con turbo.

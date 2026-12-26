@@ -8,7 +8,9 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local ConfiguracionInterfaz = require(ReplicatedStorage.Compartido.ConfiguracionInterfaz)
+local ElementosInterfaz = require(script.Parent.ElementosInterfaz)
 local Formato = require(ReplicatedStorage.Compartido.Formato)
+local Nombres = require(ReplicatedStorage.Compartido.Nombres)
 local TiposCarrera = require(ReplicatedStorage.Compartido.TiposCarrera)
 
 local Estilo = ConfiguracionInterfaz.PantallaFinal
@@ -24,16 +26,9 @@ pantalla.Parent = Players.LocalPlayer:WaitForChild("PlayerGui")
 
 -- ── Ayudas ──────────────────────────────────────────────────────────────────
 
+-- Texto con el estilo común (ver ElementosInterfaz); aquí el nombre no importa.
 local function crearTexto(texto: string, tamanoLetra: number, padre: Instance): TextLabel
-	local etiqueta = Instance.new("TextLabel")
-	etiqueta.BackgroundTransparency = 1
-	etiqueta.Font = Enum.Font.GothamBold
-	etiqueta.TextSize = tamanoLetra
-	etiqueta.TextColor3 = Estilo.ColorTexto
-	etiqueta.TextStrokeTransparency = 0
-	etiqueta.Text = texto
-	etiqueta.Parent = padre
-	return etiqueta
+	return ElementosInterfaz.crearTexto("Texto", texto, tamanoLetra, padre)
 end
 
 local function textoTiempo(resultado: TiposCarrera.Resultado): string
@@ -149,7 +144,7 @@ end)
 -- GetAttributeChangedSignal avisa cada vez que cambia UN atributo concreto.
 -- Al volver al lobby, escondemos los resultados.
 EstadoPartida:GetAttributeChangedSignal("Fase"):Connect(function()
-	if EstadoPartida:GetAttribute("Fase") == "Lobby" then
+	if EstadoPartida:GetAttribute("Fase") == Nombres.Fases.Lobby then
 		pantalla.Enabled = false
 	end
 end)

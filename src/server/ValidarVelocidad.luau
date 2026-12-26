@@ -19,9 +19,10 @@
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
-local Workspace = game:GetService("Workspace")
 
 local ConfiguracionMulita = require(ReplicatedStorage.Compartido.ConfiguracionMulita)
+local Mulitas = require(ReplicatedStorage.Compartido.Mulitas)
+local Reloj = require(ReplicatedStorage.Compartido.Reloj)
 local ServicioMulitas = require(script.Parent.ServicioMulitas)
 
 local Manejo = ConfiguracionMulita.Manejo
@@ -55,12 +56,9 @@ local estados: { [Player]: Estado? } = {}
 local function velocidadPermitida(mulita: BasePart): number
 	local permitida = Manejo.VelocidadMaxima
 
-	local turboHasta = mulita:GetAttribute("TurboHasta")
-	local extra = mulita:GetAttribute("TurboVelocidadExtra")
-	if typeof(turboHasta) == "number" and typeof(extra) == "number" then
-		if Workspace:GetServerTimeNow() < turboHasta + Validacion.GraciaTrasTurbo then
-			permitida += extra
-		end
+	local turboHasta, extra = Mulitas.leerTurbo(mulita)
+	if Reloj.ahora() < turboHasta + Validacion.GraciaTrasTurbo then
+		permitida += extra
 	end
 
 	return permitida * Validacion.MargenProporcional + Validacion.MargenFijo

@@ -15,11 +15,12 @@ local ContextActionService = game:GetService("ContextActionService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
-local Workspace = game:GetService("Workspace")
 
 local ConfiguracionInterfaz = require(ReplicatedStorage.Compartido.ConfiguracionInterfaz)
 local ConfiguracionMulita = require(ReplicatedStorage.Compartido.ConfiguracionMulita)
 local MiMulita = require(script.Parent.MiMulita)
+local Nombres = require(ReplicatedStorage.Compartido.Nombres)
+local Reloj = require(ReplicatedStorage.Compartido.Reloj)
 
 local Estamina = ConfiguracionMulita.Estamina
 local Galope = ConfiguracionMulita.Galope
@@ -161,7 +162,7 @@ local function alGalopar(_nombreAccion: string, estado: Enum.UserInputState, _en
 		local estamina = m:GetAttribute("Estamina")
 		local esperaHasta = m:GetAttribute("EsperaHasta")
 		local alcanza = typeof(estamina) == "number" and estamina >= Estamina.CostoGalope
-		local yaEspero = typeof(esperaHasta) ~= "number" or Workspace:GetServerTimeNow() >= esperaHasta
+		local yaEspero = typeof(esperaHasta) ~= "number" or Reloj.ahora() >= esperaHasta
 		if alcanza and yaEspero then
 			inicioAnillo = os.clock()
 			IniciarGalope:FireServer()
@@ -182,14 +183,14 @@ ContextActionService:BindAction("Galopar", alGalopar, false, Enum.KeyCode.Space,
 
 -- ── Resultado que manda el servidor ─────────────────────────────────────────
 ResultadoGalope.OnClientEvent:Connect(function(resultado: string)
-	if resultado == "Perfecto" then
+	if resultado == Nombres.Galope.Perfecto then
 		mostrarMensaje("¡Galope perfecto!", Interfaz.ColorPerfecto)
-	elseif resultado == "Debil" then
+	elseif resultado == Nombres.Galope.Debil then
 		mostrarMensaje("Galope", Interfaz.ColorAnillo)
-	elseif resultado == "Perdido" then
+	elseif resultado == Nombres.Galope.Perdido then
 		cerrarAnillo()
 		mostrarMensaje("Galope perdido", Interfaz.ColorEstaminaInsuficiente)
-	elseif resultado == "Rechazado" then
+	elseif resultado == Nombres.Galope.Rechazado then
 		-- El servidor no aceptó el galope: borramos el anillo sin hacer ruido.
 		cerrarAnillo()
 	end

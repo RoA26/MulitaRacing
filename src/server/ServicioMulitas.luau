@@ -14,6 +14,7 @@ local Workspace = game:GetService("Workspace")
 
 local ConfiguracionMulita = require(ReplicatedStorage.Compartido.ConfiguracionMulita)
 local Mulitas = require(ReplicatedStorage.Compartido.Mulitas)
+local Reloj = require(ReplicatedStorage.Compartido.Reloj)
 local LimiteMensajes = require(script.Parent.LimiteMensajes)
 
 local Apariencia = ConfiguracionMulita.Apariencia
@@ -194,7 +195,7 @@ end
 -- El jugador apretó R. El servidor decide si corresponde: no si está congelado
 -- (cuenta regresiva, resultados) ni si lo pidió hace muy poco.
 local function alPedirReaparecer(jugador: Player)
-	local ahora = Workspace:GetServerTimeNow()
+	local ahora = Reloj.ahora()
 	local mulita = mulitaDe[jugador]
 	if mulita == nil or mulita.Anchored or congelados[jugador] then
 		return

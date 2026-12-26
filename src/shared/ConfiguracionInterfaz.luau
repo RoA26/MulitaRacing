@@ -63,7 +63,6 @@ local ConfiguracionInterfaz = {
 		AnchoAviso = 700,
 		AltoAviso = 40,
 		MargenAviso = 20,
-		ColorTexto = Color3.fromRGB(255, 255, 255),
 		ColorPanel = Color3.fromRGB(20, 20, 20),
 		ColorCuenta = Color3.fromRGB(255, 220, 80),
 	}),
@@ -94,7 +93,6 @@ local ConfiguracionInterfaz = {
 		SeparacionTabla = 24,
 		AltoFila = 30,
 		TamanoTextoTabla = 22,
-		ColorTexto = Color3.fromRGB(255, 255, 255),
 	}),
 }
 

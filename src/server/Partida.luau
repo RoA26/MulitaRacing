@@ -10,10 +10,11 @@
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
-local Workspace = game:GetService("Workspace")
 
 local ConfiguracionCarrera = require(ReplicatedStorage.Compartido.ConfiguracionCarrera)
 local ConfiguracionPista = require(ReplicatedStorage.Compartido.ConfiguracionPista)
+local Nombres = require(ReplicatedStorage.Compartido.Nombres)
+local Reloj = require(ReplicatedStorage.Compartido.Reloj)
 local ConstruirPista = require(script.Parent.ConstruirPista)
 local ControlGalope = require(script.Parent.ControlGalope)
 local SeguimientoCarrera = require(script.Parent.SeguimientoCarrera)
@@ -38,9 +39,7 @@ local participantes: { [Player]: number? } = {}
 -- que corrieron menos. Ver ReglasParticipantes.
 local carrerasCorridas: { [Player]: number } = {}
 
-local function ahora(): number
-	return Workspace:GetServerTimeNow()
-end
+local ahora = Reloj.ahora
 
 -- Publica la fase para los clientes. "finFase" es la hora (del reloj compartido)
 -- en que termina la cuenta de esta fase, o 0 si no hay cuenta.
@@ -114,7 +113,7 @@ local function esperarEnLobby()
 			end
 		end
 
-		ponerFase("Lobby", finCuenta or 0)
+		ponerFase(Nombres.Fases.Lobby, finCuenta or 0)
 		task.wait(ConfiguracionCarrera.IntervaloRevisionLobby)
 	end
 end
@@ -150,7 +149,7 @@ local function prepararLargada(): { Player }
 end
 
 local function hacerCuentaRegresiva()
-	ponerFase("CuentaRegresiva", ahora() + ConfiguracionCarrera.CuentaRegresiva)
+	ponerFase(Nombres.Fases.CuentaRegresiva, ahora() + ConfiguracionCarrera.CuentaRegresiva)
 	task.wait(ConfiguracionCarrera.CuentaRegresiva)
 end
 
@@ -177,7 +176,7 @@ local function correr()
 	-- la lista vieja quedaría un corredor fantasma que nunca termina, y la carrera
 	-- esperaría el tiempo límite (o 5 minutos si se fueron todos).
 	SeguimientoCarrera.empezar(datos, participantes, inicio)
-	ponerFase("Carrera", 0)
+	ponerFase(Nombres.Fases.Carrera, 0)
 
 	-- ¡YA!
 	for jugador in participantes do
@@ -206,7 +205,7 @@ local function correr()
 		-- Lo publicamos como FinFase para que la pantalla lo muestre.
 		if algunoTermino and finPorGanador == nil then
 			finPorGanador = t + ConfiguracionCarrera.TiempoLimiteTrasGanador
-			ponerFase("Carrera", t + ConfiguracionCarrera.TiempoLimiteTrasGanador)
+			ponerFase(Nombres.Fases.Carrera, t + ConfiguracionCarrera.TiempoLimiteTrasGanador)
 		end
 
 		local seAcaboElLimite = finPorGanador ~= nil and t >= finPorGanador
@@ -253,7 +252,7 @@ local function devolverAlLobby()
 end
 
 local function terminarCarrera()
-	ponerFase("Fin", ahora() + ConfiguracionCarrera.TiempoPantallaFinal)
+	ponerFase(Nombres.Fases.Fin, ahora() + ConfiguracionCarrera.TiempoPantallaFinal)
 	-- A TODOS los clientes, también a quienes miraban desde el lobby.
 	ResultadosCarrera:FireAllClients(armarResultados())
 	-- Congelamos a todos mientras se ven los resultados.
@@ -268,7 +267,7 @@ end
 
 -- Una vuelta completa del ciclo: lobby, largada, carrera y fin.
 local function jugarUnaPartida()
-	ponerFase("Lobby", 0)
+	ponerFase(Nombres.Fases.Lobby, 0)
 	esperarEnLobby()
 	local lista = prepararLargada()
 	if #lista > 0 then

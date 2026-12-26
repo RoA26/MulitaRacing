@@ -19,6 +19,7 @@ local Workspace = game:GetService("Workspace")
 
 local ConfiguracionMulita = require(ReplicatedStorage.Compartido.ConfiguracionMulita)
 local MiMulita = require(script.Parent.MiMulita)
+local Mulitas = require(ReplicatedStorage.Compartido.Mulitas)
 
 local Manejo = ConfiguracionMulita.Manejo
 local Galope = ConfiguracionMulita.Galope
@@ -116,13 +117,10 @@ local function alSimular(dt: number)
 		giro -= 1
 	end
 
-	-- ¿Hay turbo? Lo decide el servidor (ControlGalope) y lo leemos del atributo.
-	-- typeof comprueba que el atributo exista y sea un número antes de usarlo.
-	local turboHasta = m:GetAttribute("TurboHasta")
-	local velocidadExtra = m:GetAttribute("TurboVelocidadExtra")
-	local enTurbo = typeof(turboHasta) == "number" and Workspace:GetServerTimeNow() < turboHasta
+	-- ¿Hay turbo? Lo decide el servidor (ControlGalope) y lo leemos de la mulita.
+	local enTurbo, velocidadExtra = Mulitas.turboActivo(m)
 	local velocidadMaxima = Manejo.VelocidadMaxima
-	if enTurbo and typeof(velocidadExtra) == "number" then
+	if enTurbo then
 		velocidadMaxima += velocidadExtra
 	end
 

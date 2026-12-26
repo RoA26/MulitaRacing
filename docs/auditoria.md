@@ -24,7 +24,7 @@ Nada de esto se probó en Studio: lo que hay que probar está en `docs/pruebas-s
 | M2 | Media | ServicioMulitas.luau:142 | Se puede flotar sobre el vacío para cortar camino | Arreglado (`be706e9`) |
 | M3 | Media | ServicioMulitas.luau:69,113 | Un `task.delay` viejo suelta la mulita antes de tiempo | Arreglado (`f7fc96c`) |
 | M4 | Media | Partida.luau:253 | Un error dentro del ciclo detiene las carreras para siempre | Arreglado (`84bb760`) |
-| B1–B16 | Baja | varios | ver abajo | Pendiente |
+| B1–B16 | Baja | varios | ver abajo | B3, B6, B13 y B14 arreglados en el paso 0; el resto pendiente |
 
 ## Comprobaciones pedidas
 

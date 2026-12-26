@@ -1,0 +1,28 @@
+--!strict
+-- Nombres
+-- Los textos que servidor y clientes usan para entenderse: las fases de la
+-- partida y los resultados del galope.
+-- ¿Por qué aquí? Antes estaban escritos a mano en cada script. Un error de
+-- tipeo ("Carerra") no da error en ningún lado: simplemente la pantalla nunca
+-- se entera. Escribiendo Nombres.Fases.Carrera, si te equivocas, --!strict lo
+-- marca en rojo.
+
+local Nombres = {
+	-- Fases de la partida (atributo "Fase" de ReplicatedStorage.EstadoPartida).
+	Fases = table.freeze({
+		Lobby = "Lobby",
+		CuentaRegresiva = "CuentaRegresiva",
+		Carrera = "Carrera",
+		Fin = "Fin",
+	}),
+
+	-- Resultados del galope que el servidor manda por ResultadoGalope.
+	Galope = table.freeze({
+		Perfecto = "Perfecto",
+		Debil = "Debil",
+		Perdido = "Perdido",
+		Rechazado = "Rechazado",
+	}),
+}
+
+return table.freeze(Nombres)

@@ -6,7 +6,9 @@
 -- cambiáramos en uno solo, los demás dejarían de encontrarla. Aquí la regla del
 -- nombre vive en un único lugar.
 
-local Workspace = game:GetService("Workspace")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local Reloj = require(ReplicatedStorage.Compartido.Reloj)
 
 local Mulitas = {}
 
@@ -21,22 +23,19 @@ function Mulitas.nombreDe(jugador: Player): string
 	return "Mulita_" .. tostring(jugador.UserId)
 end
 
--- Devuelve la mulita del jugador, o nil si ahora no tiene (por ejemplo, mientras
--- reaparece). El "?" en BasePart? significa "puede ser nil": así --!strict nos
--- obliga a comprobarlo antes de usarla.
-function Mulitas.buscar(jugador: Player): BasePart?
-	local carpeta = Workspace:FindFirstChild(Mulitas.NombreCarpeta)
-	if carpeta == nil then
-		return nil
-	end
+-- Lee el turbo que el servidor (ControlGalope) escribió en la mulita:
+-- devuelve hasta qué hora dura y cuánta velocidad extra da (0 y 0 si no hay).
+-- typeof comprueba que cada atributo exista y sea un número antes de usarlo.
+function Mulitas.leerTurbo(mulita: BasePart): (number, number)
+	local hasta = mulita:GetAttribute("TurboHasta")
+	local extra = mulita:GetAttribute("TurboVelocidadExtra")
+	return if typeof(hasta) == "number" then hasta else 0, if typeof(extra) == "number" then extra else 0
+end
 
-	local mulita = carpeta:FindFirstChild(Mulitas.nombreDe(jugador))
-	-- IsA comprueba la clase del objeto. Así, si por error hubiera algo con ese
-	-- nombre que no es una pieza, no lo confundimos con la mulita.
-	if mulita ~= nil and mulita:IsA("BasePart") then
-		return mulita
-	end
-	return nil
+-- ¿Tiene turbo ahora? Devuelve sí o no y la velocidad extra.
+function Mulitas.turboActivo(mulita: BasePart): (boolean, number)
+	local hasta, extra = Mulitas.leerTurbo(mulita)
+	return Reloj.ahora() < hasta, extra
 end
 
 return Mulitas

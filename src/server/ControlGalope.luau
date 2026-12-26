@@ -20,12 +20,13 @@
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
-local Workspace = game:GetService("Workspace")
 
 local ConfiguracionMulita = require(ReplicatedStorage.Compartido.ConfiguracionMulita)
-local Mulitas = require(ReplicatedStorage.Compartido.Mulitas)
+local Nombres = require(ReplicatedStorage.Compartido.Nombres)
+local Reloj = require(ReplicatedStorage.Compartido.Reloj)
 local LimiteMensajes = require(script.Parent.LimiteMensajes)
 local ReglasGalope = require(script.Parent.ReglasGalope)
+local ServicioMulitas = require(script.Parent.ServicioMulitas)
 
 local Estamina = ConfiguracionMulita.Estamina
 local Galope = ConfiguracionMulita.Galope
@@ -52,12 +53,8 @@ local estados: { [Player]: EstadoGalope? } = {}
 
 local ControlGalope = {}
 
--- Usamos el reloj compartido del servidor (GetServerTimeNow) y no uno propio,
--- porque los clientes pueden leer exactamente el mismo reloj. Así, cuando el
--- servidor dice "el turbo dura hasta las 1234,5", el cliente lo entiende igual.
-local function ahora(): number
-	return Workspace:GetServerTimeNow()
-end
+-- Reloj compartido con los clientes (ver Reloj).
+local ahora = Reloj.ahora
 
 -- Cambia un atributo solo si el valor es distinto.
 -- Cada cambio de atributo viaja por internet a todos los jugadores; si los
@@ -77,7 +74,7 @@ local function alIniciarGalope(jugador: Player)
 
 	local t = ahora()
 	-- Cada condición es una regla del juego. Si alguna falla, rechazamos el pedido.
-	local mulita = Mulitas.buscar(jugador)
+	local mulita = ServicioMulitas.obtener(jugador)
 	-- Anclada = congelada (por ejemplo, en la cuenta regresiva): no se galopa.
 	local tieneMulita = mulita ~= nil and not mulita.Anchored
 	local anilloCerrado = estado.inicioAnillo == nil
@@ -87,7 +84,7 @@ local function alIniciarGalope(jugador: Player)
 
 	if not (tieneMulita and anilloCerrado and sinTurbo and yaEspero and alcanzaEstamina) then
 		-- Avisamos al cliente para que borre el anillo que ya empezó a dibujar.
-		ResultadoGalope:FireClient(jugador, "Rechazado")
+		ResultadoGalope:FireClient(jugador, Nombres.Galope.Rechazado)
 		return
 	end
 
@@ -114,7 +111,7 @@ local function alConfirmarGalope(jugador: Player)
 	-- La regla (perfecto, débil o perdido) vive en ReglasGalope para poder
 	-- probarla fuera de Studio.
 	local resultado = ReglasGalope.clasificar(t - inicio, Galope)
-	if resultado == "Perdido" then
+	if resultado == Nombres.Galope.Perdido then
 		-- Doble toque demasiado rápido, o demasiado tarde (normalmente el bucle de
 		-- abajo ya lo habría dado por perdido, pero el mensaje pudo llegar justo
 		-- entre dos vueltas del bucle). La estamina ya se cobró al empezar.
@@ -123,7 +120,7 @@ local function alConfirmarGalope(jugador: Player)
 		return
 	end
 
-	local turbo = if resultado == "Perfecto" then Galope.Perfecto else Galope.Debil
+	local turbo = if resultado == Nombres.Galope.Perfecto then Galope.Perfecto else Galope.Debil
 	estado.turboTerminaEn = t + turbo.Duracion
 	estado.velocidadExtra = turbo.VelocidadExtra
 	-- La espera se cuenta desde que TERMINA el turbo, para no poder encadenarlos.
@@ -147,7 +144,7 @@ local function alPasarCuadro(dt: number)
 		if inicio ~= nil and t > inicio + Galope.DuracionAnillo + Galope.TiempoMaximoAtraso then
 			estado.inicioAnillo = nil
 			estado.esperaHasta = t + Galope.EsperaEntreGalopes
-			ResultadoGalope:FireClient(jugador, "Perdido")
+			ResultadoGalope:FireClient(jugador, Nombres.Galope.Perdido)
 		end
 
 		-- No se recarga mientras galopa: si no, el turbo saldría casi gratis.
@@ -159,7 +156,7 @@ local function alPasarCuadro(dt: number)
 		-- Publicamos el estado en la mulita para que el cliente lo vea.
 		-- La estamina va redondeada hacia abajo: alcanza para la barra y cambia
 		-- muchas menos veces (menos mensajes por internet).
-		local mulita = Mulitas.buscar(jugador)
+		local mulita = ServicioMulitas.obtener(jugador)
 		if mulita ~= nil then
 			ponerAtributo(mulita, "Estamina", math.floor(estado.estamina))
 			ponerAtributo(mulita, "EsperaHasta", estado.esperaHasta)

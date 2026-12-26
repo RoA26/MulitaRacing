@@ -70,6 +70,15 @@ local function crearBloque(nombre: string, tamano: Vector3, ubicacion: CFrame, c
 	return bloque
 end
 
+-- Medidas de un muro: va desde debajo del camino hasta AlturaMuro por encima.
+-- Devuelve su alto total y cuánto subir su centro desde el nivel del camino.
+-- (La usan los muros de la pista y los del lobby.)
+local function medidasMuro(): (number, number)
+	local altoTotal = Pista.AlturaMuro + Pista.Grosor
+	local subida = (Pista.AlturaMuro - Pista.Grosor) / 2
+	return altoTotal, subida
+end
+
 -- Pieza que se ve pero no se choca ni se detecta (línea, checkpoints).
 local function hacerFantasma(bloque: BasePart)
 	bloque.CanCollide = false
@@ -124,9 +133,7 @@ local function construirMuros(carpeta: Folder)
 		for _, lado in { -1, 1 } do
 			local a = puntoDelBorde(i, lado, distancia)
 			local b = puntoDelBorde(i + 1, lado, distancia)
-			-- El muro va desde debajo del camino hasta AlturaMuro por encima.
-			local altoTotal = Pista.AlturaMuro + Pista.Grosor
-			local subida = (Pista.AlturaMuro - Pista.Grosor) / 2
+			local altoTotal, subida = medidasMuro()
 			local ubicacion = CFrame.lookAt((a + b) / 2, b) * CFrame.new(0, subida, 0)
 			local tamano = Vector3.new(Pista.GrosorMuro, altoTotal, (b - a).Magnitude)
 			crearBloque("Muro" .. i, tamano, ubicacion, Pista.ColorMuro, carpeta)
@@ -199,8 +206,7 @@ local function construirLobby(carpeta: Folder): { CFrame }
 	)
 
 	-- Cuatro muros alrededor: {desplazamiento del centro, tamaño}.
-	local altoTotal = Pista.AlturaMuro + Pista.Grosor
-	local subida = (Pista.AlturaMuro - Pista.Grosor) / 2
+	local altoTotal, subida = medidasMuro()
 	local muros = {
 		{ Vector3.new(0, subida, -Lobby.Largo / 2), Vector3.new(Lobby.Ancho, altoTotal, Pista.GrosorMuro) },
 		{ Vector3.new(0, subida, Lobby.Largo / 2), Vector3.new(Lobby.Ancho, altoTotal, Pista.GrosorMuro) },

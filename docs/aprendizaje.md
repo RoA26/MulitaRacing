@@ -588,3 +588,22 @@ que pasó, que dice dónde falló.
 **Mapa en vez de lista**: `{ [Player]: number }` guarda "para cada jugador, su
 número". Si uno se va, se borra su entrada y los demás conservan el suyo; en una
 lista, al sacar uno, los de atrás se corren de lugar.
+
+## Paso 0 — limpieza
+
+**Cubeta de fichas (token bucket)**: forma clásica de limitar mensajes por segundo.
+Cada mensaje gasta una ficha, las fichas se recargan solas con el tiempo y hay un
+máximo. Permite ráfagas cortas pero no un chorro sin fin.
+
+**Funciones genéricas (`<T>`)**: `function elegir<T>(candidatos: { T }) ...` funciona
+con cualquier tipo de elemento. La misma regla elige jugadores en el juego y textos
+en la prueba.
+
+**Copias de configuración para pruebas**: el programa `luau` no conoce `Vector3`.
+`comprobar.sh` pega unos reemplazos falsos arriba de cada módulo de configuración y
+guarda una copia en `.herramientas/pruebas/` para que las pruebas usen los números
+de verdad.
+
+**Módulos compartidos chicos** (`Nombres`, `Reloj`): cuando el mismo texto o la misma
+línea aparece en varios scripts, se escribe una sola vez en un módulo. Si cambia,
+cambia en un solo lugar, y un error de tipeo lo marca --!strict.
