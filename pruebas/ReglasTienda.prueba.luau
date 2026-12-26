@@ -1,0 +1,134 @@
+--!strict
+-- Prueba de ReglasTienda con la configuración real de la tienda.
+
+local Prueba = require("./Prueba")
+local ReglasTienda = require("../src/server/ReglasTienda")
+local ConfiguracionTienda = require("../.herramientas/pruebas/ConfiguracionTienda")
+
+local prueba = Prueba.nueva("ReglasTienda")
+local C = ConfiguracionTienda :: any
+local Premios = ConfiguracionTienda.Premios
+
+-- ── Premios ──
+local anterior = math.huge
+for posicion = 1, 8 do
+	local monedas = ReglasTienda.monedasPorCarrera(posicion, true, Premios)
+	prueba.comprobar(monedas > 0, "premio positivo")
+	prueba.comprobar(monedas <= anterior, "el premio baja con el puesto")
+	prueba.comprobar(monedas >= Premios.NoTermino, "terminar siempre da más que no terminar")
+	anterior = monedas
+end
+prueba.igual(ReglasTienda.monedasPorCarrera(20, true, Premios), Premios.PorPosicion[#Premios.PorPosicion], "puesto 20")
+prueba.igual(ReglasTienda.monedasPorCarrera(0, true, Premios), Premios.PorPosicion[1], "puesto 0 (error) no rompe")
+prueba.igual(ReglasTienda.monedasPorCarrera(1, false, Premios), Premios.NoTermino, "no terminó")
+
+-- Las skins se pueden conseguir jugando: la más cara, en no más de 15 carreras
+-- llegando a mitad de tabla.
+local masCara = 0
+for _, skin in ConfiguracionTienda.Skins do
+	masCara = math.max(masCara, skin.Precio)
+end
+local porCarrera = ReglasTienda.monedasPorCarrera(4, true, Premios)
+prueba.comprobar(masCara / porCarrera <= 15, string.format("la skin más cara pide %.0f carreras", masCara / porCarrera))
+
+-- ── Solo cosméticos ──
+local PERMITIDOS = { Nombre = true, Precio = true, Colores = true }
+local PARTES = { "Cuerpo", "Crin", "Patas", "Hocico", "Manchas" }
+for _, id in ConfiguracionTienda.Orden do
+	local skin = C.Skins[id]
+	prueba.comprobar(skin ~= nil, "falta la skin " .. id)
+	for campo in skin do
+		prueba.comprobar(PERMITIDOS[campo] == true, id .. ": campo no cosmético " .. campo)
+	end
+	for _, parte in PARTES do
+		prueba.comprobar(skin.Colores[parte] ~= nil, id .. ": falta el color " .. parte)
+	end
+	prueba.comprobar(skin.Precio > 0 and skin.Precio == math.floor(skin.Precio), id .. ": precio")
+end
+local cantidadSkins = 0
+for _ in C.Skins do
+	cantidadSkins += 1
+end
+prueba.igual(cantidadSkins, #ConfiguracionTienda.Orden, "el orden lista todas las skins")
+-- Nada de Robux ni cajas sorpresa en la configuración.
+for clave in C do
+	local minuscula = string.lower(clave)
+	prueba.comprobar(not string.find(minuscula, "robux") and not string.find(minuscula, "caja") and not string.find(minuscula, "producto"),
+		"la tienda no debe tener " .. clave)
+end
+
+-- ── Normalizar ──
+local nuevos = ReglasTienda.normalizar(nil, C)
+prueba.igual(nuevos.Monedas, 0, "jugador nuevo sin monedas")
+prueba.igual(nuevos.SkinEquipada, nil, "jugador nuevo sin skin")
+local roto = ReglasTienda.normalizar({
+	Monedas = -50,
+	Skins = { Dorada = true, Inventada = true, Menta = "sí", [3] = true },
+	SkinEquipada = "Menta",
+}, C)
+prueba.igual(roto.Monedas, 0, "monedas negativas → 0")
+prueba.igual(roto.Skins.Dorada, true, "skin válida se conserva")
+prueba.igual(roto.Skins.Inventada, nil, "skin inexistente se borra")
+prueba.igual(roto.Skins.Menta, nil, "valor raro se borra")
+prueba.igual(roto.SkinEquipada, nil, "equipada sin tenerla → ninguna")
+prueba.igual(ReglasTienda.normalizar({ Monedas = 0 / 0 }, C).Monedas, 0, "NaN → 0")
+prueba.igual(ReglasTienda.normalizar({ Monedas = 1e12 }, C).Monedas, C.MaximoMonedas, "tope de monedas")
+prueba.igual(ReglasTienda.normalizar({ Monedas = 12.9 }, C).Monedas, 12, "monedas enteras")
+prueba.igual(ReglasTienda.normalizar("basura", C).Monedas, 0, "texto en vez de tabla")
+local bien = ReglasTienda.normalizar({ Monedas = 300, Skins = { Menta = true }, SkinEquipada = "Menta" }, C)
+prueba.igual(bien.SkinEquipada, "Menta", "datos buenos se conservan")
+prueba.igual(bien.Monedas, 300, "monedas buenas se conservan")
+
+-- ── Comprar y equipar ──
+local d = ReglasTienda.sumar(ReglasTienda.nuevos(C), 120, C)
+local _, motivo = ReglasTienda.comprar(d, "Dorada", C)
+prueba.igual(motivo, "Te faltan monedas", "no alcanza")
+_, motivo = ReglasTienda.comprar(d, "Inventada", C)
+prueba.igual(motivo, "Esa skin no existe", "skin inexistente")
+local d2 = ReglasTienda.comprar(d, "Nieve", C)
+prueba.comprobar(d2 ~= nil, "compra válida")
+if d2 ~= nil then
+	prueba.igual(d2.Monedas, 120 - C.Skins.Nieve.Precio, "descuenta el precio")
+	prueba.igual(d2.Skins.Nieve, true, "queda comprada")
+	prueba.igual(d.Monedas, 120, "los datos originales no cambian")
+	prueba.igual(d.Skins.Nieve, nil, "los datos originales no cambian (skins)")
+	_, motivo = ReglasTienda.comprar(d2, "Nieve", C)
+	prueba.igual(motivo, "Ya la tienes", "no se compra dos veces")
+	local d3 = ReglasTienda.equipar(d2, "Nieve")
+	prueba.igual(d3 and d3.SkinEquipada, "Nieve", "equipar una propia")
+	_, motivo = ReglasTienda.equipar(d2, "Dorada")
+	prueba.igual(motivo, "No tienes esa skin", "no se equipa una ajena")
+	local d4 = ReglasTienda.equipar(d2, nil)
+	prueba.igual(d4 and d4.SkinEquipada, nil, "sacarse la skin")
+end
+prueba.igual(ReglasTienda.sumar(d, -500, C).Monedas, 120, "sumar negativo no resta")
+prueba.igual(ReglasTienda.sumar(d, 1e9, C).Monedas, C.MaximoMonedas, "sumar respeta el tope")
+
+-- ── Reintentos ──
+local esperas: { number } = {}
+local function esperar(segundos: number)
+	table.insert(esperas, segundos)
+end
+local fallos = 2
+local ok, valor = ReglasTienda.conReintentos(function()
+	if fallos > 0 then
+		fallos -= 1
+		return false, nil
+	end
+	return true, "listo"
+end, C.Intentos, esperar, C)
+prueba.comprobar(ok and valor == "listo", "sale bien al tercer intento")
+prueba.igual(#esperas, 2, "esperó dos veces")
+prueba.comprobar(esperas[2] == esperas[1] * 2, "la espera se duplica")
+esperas = {}
+local ok2 = ReglasTienda.conReintentos(function()
+	return false, nil
+end, C.Intentos, esperar, C)
+prueba.igual(ok2, false, "si siempre falla, avisa que falló")
+prueba.igual(#esperas, C.Intentos - 1, "no espera después del último intento")
+for _, espera in esperas do
+	prueba.comprobar(espera <= C.EsperaMaxima, "espera sin pasar del máximo")
+end
+prueba.igual(ReglasTienda.esperaReintento(100, C), C.EsperaMaxima, "tope de espera")
+
+prueba.terminar()

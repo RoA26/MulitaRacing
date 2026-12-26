@@ -1,0 +1,147 @@
+--!strict
+-- ReglasTienda
+-- Las reglas de las monedas y las skins, puras (sin Roblox), para probarlas en
+-- pruebas/ReglasTienda.prueba.luau: premios por carrera, comprar, equipar,
+-- limpiar los datos guardados y esperar entre reintentos.
+-- Lo usa ServicioDatos.
+
+local ReglasTienda = {}
+
+-- Los datos guardados de un jugador.
+export type Datos = {
+	Version: number,
+	Monedas: number,
+	-- Skins compradas: id → true.
+	Skins: { [string]: boolean },
+	-- La skin puesta, o nil = los colores propios de la mulita.
+	SkinEquipada: string?,
+}
+
+export type ConfigPremios = {
+	PorPosicion: { number },
+	NoTermino: number,
+}
+
+-- Lo que necesitan estas reglas de ConfiguracionTienda.
+export type Config = {
+	Skins: { [string]: { Precio: number } },
+	MaximoMonedas: number,
+	VersionDatos: number,
+	EsperaInicial: number,
+	EsperaMaxima: number,
+}
+
+-- Monedas que gana un jugador al terminar una carrera.
+function ReglasTienda.monedasPorCarrera(posicion: number, termino: boolean, cfg: ConfigPremios): number
+	if not termino then
+		return cfg.NoTermino
+	end
+	local tabla = cfg.PorPosicion
+	return tabla[math.clamp(posicion, 1, #tabla)]
+end
+
+-- Datos de un jugador nuevo.
+function ReglasTienda.nuevos(cfg: Config): Datos
+	return { Version = cfg.VersionDatos, Monedas = 0, Skins = {}, SkinEquipada = nil }
+end
+
+-- Convierte lo que vino del guardado (puede ser nil, viejo o estar roto) en datos
+-- válidos: monedas enteras entre 0 y el máximo, solo skins que existen, y la
+-- equipada solo si la tiene. Nunca confía en lo guardado a ciegas.
+function ReglasTienda.normalizar(crudo: any, cfg: Config): Datos
+	local datos = ReglasTienda.nuevos(cfg)
+	if typeof(crudo) ~= "table" then
+		return datos
+	end
+	local monedas = crudo.Monedas
+	if typeof(monedas) == "number" and monedas == monedas then -- (monedas == monedas descarta NaN)
+		datos.Monedas = math.clamp(math.floor(monedas), 0, cfg.MaximoMonedas)
+	end
+	if typeof(crudo.Skins) == "table" then
+		for id, tiene in crudo.Skins do
+			if typeof(id) == "string" and tiene == true and cfg.Skins[id] ~= nil then
+				datos.Skins[id] = true
+			end
+		end
+	end
+	local equipada = crudo.SkinEquipada
+	if typeof(equipada) == "string" and datos.Skins[equipada] then
+		datos.SkinEquipada = equipada
+	end
+	return datos
+end
+
+-- Copia de los datos (las reglas nunca cambian los datos que reciben: si algo
+-- falla a mitad de camino, los originales quedan intactos).
+local function copiar(datos: Datos): Datos
+	local skins: { [string]: boolean } = {}
+	for id, tiene in datos.Skins do
+		skins[id] = tiene
+	end
+	return { Version = datos.Version, Monedas = datos.Monedas, Skins = skins, SkinEquipada = datos.SkinEquipada }
+end
+
+-- Suma monedas (sin pasar del máximo).
+function ReglasTienda.sumar(datos: Datos, monedas: number, cfg: Config): Datos
+	local nuevos = copiar(datos)
+	nuevos.Monedas = math.clamp(nuevos.Monedas + math.max(math.floor(monedas), 0), 0, cfg.MaximoMonedas)
+	return nuevos
+end
+
+-- Compra una skin. Devuelve los datos nuevos, o nil y el motivo si no se puede.
+function ReglasTienda.comprar(datos: Datos, id: string, cfg: Config): (Datos?, string?)
+	local skin = cfg.Skins[id]
+	if skin == nil then
+		return nil, "Esa skin no existe"
+	end
+	if datos.Skins[id] then
+		return nil, "Ya la tienes"
+	end
+	if datos.Monedas < skin.Precio then
+		return nil, "Te faltan monedas"
+	end
+	local nuevos = copiar(datos)
+	nuevos.Monedas -= skin.Precio
+	nuevos.Skins[id] = true
+	return nuevos, nil
+end
+
+-- Se pone una skin que ya tiene (nil = sacarse la skin).
+function ReglasTienda.equipar(datos: Datos, id: string?): (Datos?, string?)
+	if id ~= nil and not datos.Skins[id] then
+		return nil, "No tienes esa skin"
+	end
+	local nuevos = copiar(datos)
+	nuevos.SkinEquipada = id
+	return nuevos, nil
+end
+
+-- Segundos de espera antes del reintento número "intento" (1, 2, 3…): cada vez
+-- el doble, sin pasar de EsperaMaxima. Así, si Roblox está saturado, no lo
+-- saturamos más con pedidos seguidos.
+function ReglasTienda.esperaReintento(intento: number, cfg: Config): number
+	return math.min(cfg.EsperaInicial * 2 ^ (intento - 1), cfg.EsperaMaxima)
+end
+
+-- Intenta "accion" hasta "intentos" veces, esperando entre cada una. "accion"
+-- devuelve si salió bien y un valor. "esperar" es task.wait en el juego (en la
+-- prueba, una función que no espera de verdad).
+function ReglasTienda.conReintentos<T>(
+	accion: () -> (boolean, T?),
+	intentos: number,
+	esperar: (number) -> (),
+	cfg: Config
+): (boolean, T?)
+	for intento = 1, intentos do
+		local bien, valor = accion()
+		if bien then
+			return true, valor
+		end
+		if intento < intentos then
+			esperar(ReglasTienda.esperaReintento(intento, cfg))
+		end
+	end
+	return false, nil
+end
+
+return ReglasTienda

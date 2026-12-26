@@ -138,7 +138,19 @@ Plan:
 
 Hecho. En la revisión se arregló que, en la primera carrera, las IA empezaban a
 manejar antes de saber qué pista seguir.
-## Fase 7 — monedas (pendiente)
+## Fase 7 — monedas y skins
+
+Plan:
+1. `ReglasTienda` (pura, con prueba): premios por carrera, comprar, equipar,
+   limpiar los datos guardados (`normalizar`) y reintentos con espera creciente.
+   `ConfiguracionTienda` con 6 skins de colores (solo cosméticas, sin Robux ni cajas
+   sorpresa).
+2. `ServicioDatos`: carga y guarda con DataStore, con reintentos. Si la carga falla,
+   esos datos NO se guardan nunca (para no pisar lo bueno con datos vacíos). Guarda
+   al salir, al cerrar el servidor y cada 2 minutos si hubo cambios. Premios al
+   terminar cada carrera. Remotos ComprarSkin y EquiparSkin, validados.
+3. Pantalla: contador de monedas, tienda en el lobby y monedas ganadas en el podio.
+4. Revisión, pruebas para Studio y etiqueta `fase-7`.
 
 ## Bloqueos
 
