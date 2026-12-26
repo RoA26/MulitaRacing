@@ -1,0 +1,40 @@
+--!strict
+-- ConfiguracionControles
+-- Los números de los controles: mando (gamepad) y pantalla táctil (celular).
+-- El teclado no necesita números (una tecla está apretada o no).
+
+local ConfiguracionControles = {
+	-- ── Mando ──
+	Mando = table.freeze({
+		-- La palanca izquierda casi nunca vuelve exactamente al centro: por debajo
+		-- de esta inclinación (0 a 1) se toma como "suelta". Si no, la mulita
+		-- giraría sola un poquito.
+		ZonaMuerta = 0.2,
+		-- Gatillos: cuánto hay que apretar (0 a 1) para que cuenten.
+		UmbralGatillo = 0.3,
+	}),
+
+	-- ── Pantalla táctil ──
+	Tactil = table.freeze({
+		-- En el celular la mulita acelera sola mientras no frenes: con dos dedos
+		-- no se puede girar, mantener el acelerador y tocar el galope a la vez.
+		-- No es una ventaja: el teclado también puede dejar W apretada siempre.
+		AceleraSola = true,
+		-- Tamaño de los botones grandes (girar, galope) y chicos (frenar, poder,
+		-- reaparecer), en puntos de pantalla (antes de la escala del celular).
+		TamanoGrande = 130,
+		TamanoChico = 96,
+		-- Distancia a los bordes de la pantalla y entre botones.
+		Margen = 24,
+		Separacion = 16,
+		TamanoTexto = 30,
+		TamanoTextoChico = 18,
+		ColorBoton = Color3.fromRGB(20, 20, 20),
+		TransparenciaBoton = 0.45,
+		-- Mientras se mantiene apretado, el botón se aclara para que se note.
+		ColorApretado = Color3.fromRGB(90, 90, 90),
+		ColorGalope = Color3.fromRGB(40, 110, 60),
+	}),
+}
+
+return table.freeze(ConfiguracionControles)

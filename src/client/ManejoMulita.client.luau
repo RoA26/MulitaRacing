@@ -1,16 +1,20 @@
 --!strict
 -- ManejoMulita
--- Lee el teclado y mueve la mulita de este jugador con manejo arcade.
+-- Lee el teclado y el mando y mueve la mulita de este jugador con manejo arcade.
 -- Corre en el cliente porque el jugador es el dueño de la física de su mulita
 -- (ver ServicioMulitas): así responde al instante, sin esperar al servidor.
 -- El cálculo del manejo está en ManejoArcade (compartido con la IA); aquí solo
 -- se leen las teclas.
+--   Teclado: W/S o flechas para acelerar y frenar, A/D o flechas para girar.
+--   Mando: gatillo derecho acelera, gatillo izquierdo frena, palanca izquierda
+--   (o la cruz) gira. La palanca gira más o menos según cuánto la inclines.
 
 local ContextActionService = game:GetService("ContextActionService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local UserInputService = game:GetService("UserInputService")
 
+local ConfiguracionControles = require(ReplicatedStorage.Compartido.ConfiguracionControles)
 local ManejoArcade = require(ReplicatedStorage.Compartido.ManejoArcade)
 local MiMulita = require(script.Parent.MiMulita)
 
@@ -39,6 +43,45 @@ local function apretada(tecla1: Enum.KeyCode, tecla2: Enum.KeyCode): boolean
 	return UserInputService:IsKeyDown(tecla1) or UserInputService:IsKeyDown(tecla2)
 end
 
+local Mando = ConfiguracionControles.Mando
+local MANDO = Enum.UserInputType.Gamepad1
+
+-- Lo que dice el mando: giro (-1 a 1, como el teclado: + = izquierda),
+-- acelerar y frenar. Sin mando conectado, todo en cero.
+local function leerMando(): (number, boolean, boolean)
+	if not UserInputService:GetGamepadConnected(MANDO) then
+		return 0, false, false
+	end
+	local giro = 0
+	local acelerar, frenar = false, false
+	-- GetGamepadState da un InputObject por cada palanca, gatillo y botón.
+	for _, entrada in UserInputService:GetGamepadState(MANDO) do
+		local codigo = entrada.KeyCode
+		if codigo == Enum.KeyCode.Thumbstick1 then
+			local x = entrada.Position.X
+			if math.abs(x) > Mando.ZonaMuerta then
+				-- Volvemos a repartir de 0 a 1 lo que queda fuera de la zona
+				-- muerta, para que el giro arranque suave y no "a saltos".
+				local fuera = (math.abs(x) - Mando.ZonaMuerta) / (1 - Mando.ZonaMuerta)
+				-- Palanca a la derecha (x > 0) = girar a la derecha = giro negativo.
+				giro -= math.sign(x) * fuera
+			end
+		elseif codigo == Enum.KeyCode.ButtonR2 then
+			-- En los gatillos, Position.Z dice cuánto están apretados (0 a 1).
+			acelerar = entrada.Position.Z > Mando.UmbralGatillo
+		elseif codigo == Enum.KeyCode.ButtonL2 then
+			frenar = entrada.Position.Z > Mando.UmbralGatillo
+		end
+	end
+	if UserInputService:IsGamepadButtonDown(MANDO, Enum.KeyCode.DPadLeft) then
+		giro += 1
+	end
+	if UserInputService:IsGamepadButtonDown(MANDO, Enum.KeyCode.DPadRight) then
+		giro -= 1
+	end
+	return giro, acelerar, frenar
+end
+
 -- ── Cada cuadro ─────────────────────────────────────────────────────────────
 -- PreSimulation se dispara justo ANTES de que Roblox calcule la física del
 -- cuadro: es el mejor momento para decirle a la mulita qué velocidad tener.
@@ -59,10 +102,20 @@ local function alSimular(dt: number)
 	if not escribiendo and apretada(Enum.KeyCode.D, Enum.KeyCode.Right) then
 		giro -= 1
 	end
+	local acelerar = not escribiendo and apretada(Enum.KeyCode.W, Enum.KeyCode.Up)
+	local frenar = not escribiendo and apretada(Enum.KeyCode.S, Enum.KeyCode.Down)
+
+	-- Se suma el mando: si alguien usa los dos a la vez, cuenta cualquiera.
+	local giroMando, acelerarMando, frenarMando = leerMando()
+	giro += giroMando
+	acelerar = acelerar or acelerarMando
+	frenar = frenar or frenarMando
+
 	local entradas: ManejoArcade.Entradas = {
-		acelerar = not escribiendo and apretada(Enum.KeyCode.W, Enum.KeyCode.Up),
-		frenar = not escribiendo and apretada(Enum.KeyCode.S, Enum.KeyCode.Down),
-		giro = giro,
+		acelerar = acelerar,
+		frenar = frenar,
+		-- math.clamp: teclado + mando no puede girar más que el máximo.
+		giro = math.clamp(giro, -1, 1),
 	}
 	ManejoArcade.paso(estado, m, o, entradas, dt, parametrosRayo)
 end

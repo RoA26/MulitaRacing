@@ -733,3 +733,14 @@ sirve para medir duraciones, pero no para comparar entre servidores.
 **Inyectar dependencias**: `ReglasSesion` no llama al DataStore ni al reloj
 directamente, los recibe como funciones. En el juego le pasamos los de verdad; en
 la prueba, unos falsos que pueden fallar o adelantar el tiempo.
+
+## Segunda tanda — controles
+
+**Mando (gamepad)**: `UserInputService:GetGamepadState(Enum.UserInputType.Gamepad1)`
+da un `InputObject` por cada palanca, gatillo y botón. En la palanca, `Position.X`
+y `Position.Y` van de -1 a 1; en los gatillos (`ButtonR2`, `ButtonL2`),
+`Position.Z` dice cuánto están apretados, de 0 a 1.
+
+**Zona muerta**: una palanca suelta casi nunca marca exactamente 0. Por debajo de
+un pequeño umbral se toma como 0, y lo que queda por encima se reparte otra vez
+de 0 a 1 para que el giro empiece suave.
