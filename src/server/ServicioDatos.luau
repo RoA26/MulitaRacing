@@ -11,20 +11,28 @@
 --   - Guardar: cada AutoguardadoCada segundos (renueva la sesión aunque no haya
 --     cambios), y al salir y al cerrar el servidor (guarda y suelta la sesión).
 --   - Comprar y equipar: remotos validados con ReglasTienda.
--- Todo se decide aquí: el cliente solo pide y muestra. Las monedas, las skins y
--- la equipada se publican como atributos del jugador para su pantalla.
+--   - Misiones diarias y récords por pista (ReglasProgreso): se anotan con lo
+--     que avisa el servidor (EventosProgreso, Partida) y se guardan con lo demás.
+-- Todo se decide aquí: el cliente solo pide y muestra. Las monedas, las skins,
+-- la equipada, las misiones y los récords se publican como atributos del
+-- jugador para su pantalla.
 
 local DataStoreService = game:GetService("DataStoreService")
 local HttpService = game:GetService("HttpService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
+local ConfiguracionPista = require(ReplicatedStorage.Compartido.ConfiguracionPista)
+local ConfiguracionProgreso = require(ReplicatedStorage.Compartido.ConfiguracionProgreso)
 local ConfiguracionTienda = require(ReplicatedStorage.Compartido.ConfiguracionTienda)
 local EleccionMulitas = require(script.Parent.EleccionMulitas)
+local EventosProgreso = require(script.Parent.EventosProgreso)
 local LimiteMensajes = require(script.Parent.LimiteMensajes)
 local Pilotos = require(script.Parent.Pilotos)
+local ReglasProgreso = require(script.Parent.ReglasProgreso)
 local ReglasSesion = require(script.Parent.ReglasSesion)
 local ReglasTienda = require(script.Parent.ReglasTienda)
+local ServicioTiempos = require(script.Parent.ServicioTiempos)
 
 type Piloto = Pilotos.Piloto
 type Datos = ReglasTienda.Datos
@@ -33,6 +41,7 @@ local Remotos = ReplicatedStorage:WaitForChild("Remotos")
 local ComprarSkin = Remotos:WaitForChild("ComprarSkin") :: RemoteEvent
 local EquiparSkin = Remotos:WaitForChild("EquiparSkin") :: RemoteEvent
 local ResultadoTienda = Remotos:WaitForChild("ResultadoTienda") :: RemoteEvent
+local AvisoProgreso = Remotos:WaitForChild("AvisoProgreso") :: RemoteEvent
 
 local ServicioDatos = {}
 
@@ -56,6 +65,17 @@ local registros: { [Player]: Registro } = {}
 -- la carga (F5 de la auditoría final: antes se perdían).
 local monedasEnEspera: { [Player]: number } = {}
 local Config = ConfiguracionTienda :: any
+local Progreso = ConfiguracionProgreso :: any
+
+-- Los nombres de las pistas (para limpiar los récords guardados).
+local nombresPistas: { string } = {}
+for _, pista in ConfiguracionPista.Pistas do
+	table.insert(nombresPistas, pista.Nombre)
+end
+
+local function hoy(): number
+	return ReglasProgreso.dia(os.time(), Progreso)
+end
 
 -- El almacén. GetDataStore puede fallar (por ejemplo, en Studio sin permiso para
 -- usar los servicios de Roblox): entonces queda nil y nada se guarda.
@@ -118,6 +138,12 @@ local function publicar(jugador: Player, registro: Registro)
 	-- texto separado por comas ("Nieve,Menta").
 	jugador:SetAttribute("Skins", table.concat(compradas, ","))
 	jugador:SetAttribute("DatosGuardables", registro.cargado)
+	-- Misiones y récords como texto JSON (los atributos no guardan tablas):
+	-- la pantalla lo vuelve a convertir en tabla con JSONDecode.
+	local dia = hoy()
+	local misiones = datos.Misiones or ReglasProgreso.nuevasMisiones(dia)
+	jugador:SetAttribute("Misiones", HttpService:JSONEncode(ReglasProgreso.resumen(misiones, dia, Progreso)))
+	jugador:SetAttribute("Records", HttpService:JSONEncode(datos.Records or {}))
 end
 
 -- Cambia los datos del jugador (ya validados) y los marca para guardar.
@@ -155,8 +181,13 @@ local function cargar(jugador: Player)
 	elseif not bien then
 		warn(string.format("ServicioDatos: no se pudieron cargar los datos de %s; esta vez no se guardarán.", jugador.Name))
 	end
+	local datos = ReglasTienda.normalizar(if bien then crudo else nil, Config)
+	-- Lo guardado de misiones y récords, limpio (nunca se confía a ciegas).
+	local guardado = if bien and typeof(crudo) == "table" then crudo else {}
+	datos.Records = ReglasProgreso.normalizarRecords(guardado.Records, nombresPistas, Progreso)
+	datos.Misiones = ReglasProgreso.normalizarMisiones(guardado.Misiones, hoy(), Progreso)
 	local registro: Registro = {
-		datos = ReglasTienda.normalizar(if bien then crudo else nil, Config),
+		datos = datos,
 		cargado = bien,
 		ficha = ficha,
 		soltado = false,
@@ -237,6 +268,52 @@ function ServicioDatos.sumarMonedas(jugador: Player, monedas: number)
 	end
 end
 
+-- Un tiempo de carrera terminada (medido por el servidor). Si es récord
+-- personal, se guarda, se avisa al jugador y va a la tabla de mejores tiempos.
+function ServicioDatos.registrarTiempo(jugador: Player, pista: string, tiempo: number)
+	local registro = registros[jugador]
+	if registro == nil then
+		return
+	end
+	local records, mejoro = ReglasProgreso.registrarTiempo(registro.datos.Records or {}, pista, tiempo, Progreso)
+	if not mejoro then
+		return
+	end
+	local nuevos = ReglasTienda.sumar(registro.datos, 0, Config)
+	nuevos.Records = records
+	cambiar(jugador, registro, nuevos)
+	AvisoProgreso:FireClient(jugador, "Record", pista, tiempo)
+	-- A la tabla solo si los datos son de verdad suyos (si la carga falló, su
+	-- récord "nuevo" podría ser peor que el guardado; la tabla igual se queda
+	-- con el mejor, pero así no gastamos escrituras).
+	if registro.cargado then
+		ServicioTiempos.enviar(jugador, pista, tiempo)
+	end
+end
+
+-- Algo que cuenta para las misiones (lo avisa EventosProgreso).
+local function alProgreso(jugador: Player, tipo: string, cantidad: number, pista: string?)
+	local registro = registros[jugador]
+	if registro == nil then
+		return
+	end
+	local dia = hoy()
+	local misiones, premio, cumplidas = ReglasProgreso.avanzar(
+		registro.datos.Misiones or ReglasProgreso.nuevasMisiones(dia),
+		dia,
+		tipo,
+		cantidad,
+		pista,
+		Progreso
+	)
+	local nuevos = ReglasTienda.sumar(registro.datos, premio, Config)
+	nuevos.Misiones = misiones
+	cambiar(jugador, registro, nuevos)
+	for _, mision in cumplidas do
+		AvisoProgreso:FireClient(jugador, "Mision", mision.Texto, mision.Premio)
+	end
+end
+
 -- Colores de la skin puesta, o nil (los de la mulita).
 local function coloresDe(piloto: Piloto)
 	local jugador = piloto.jugador
@@ -295,6 +372,7 @@ end
 -- Arranca. Se llama una sola vez, desde Principal (antes de Pilotos.iniciar).
 function ServicioDatos.iniciar()
 	EleccionMulitas.definirColores(coloresDe)
+	EventosProgreso.escuchar(alProgreso)
 
 	Players.PlayerAdded:Connect(function(jugador: Player)
 		cargar(jugador)
@@ -332,6 +410,8 @@ function ServicioDatos.iniciar()
 			-- renovar = true: aunque no haya cambios, para que la sesión no venza.
 			for jugador, registro in registros do
 				task.spawn(guardar, jugador, registro, false, true)
+				-- Por si cambió el día: que vea las misiones nuevas.
+				publicar(jugador, registro)
 			end
 		end
 	end)

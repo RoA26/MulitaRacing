@@ -7,6 +7,11 @@
 
 local ReglasTienda = {}
 
+-- Los mismos tipos que en ReglasProgreso (se repiten aquí para no tener que
+-- requerir un módulo desde otro: las reglas se prueban sueltas, fuera de Roblox).
+type Records = { [string]: number }
+type EstadoMisiones = { Dia: number, Progreso: { [string]: number }, Cobradas: { [string]: boolean } }
+
 -- Los datos guardados de un jugador.
 export type Datos = {
 	Version: number,
@@ -15,6 +20,10 @@ export type Datos = {
 	Skins: { [string]: boolean },
 	-- La skin puesta, o nil = los colores propios de la mulita.
 	SkinEquipada: string?,
+	-- Récords por pista y misiones del día (los limpia y cambia ReglasProgreso;
+	-- aquí solo se llevan de una copia a la otra).
+	Records: Records?,
+	Misiones: EstadoMisiones?,
 }
 
 export type ConfigPremios = {
@@ -81,7 +90,16 @@ local function copiar(datos: Datos): Datos
 	for id, tiene in datos.Skins do
 		skins[id] = tiene
 	end
-	return { Version = datos.Version, Monedas = datos.Monedas, Skins = skins, SkinEquipada = datos.SkinEquipada }
+	return {
+		Version = datos.Version,
+		Monedas = datos.Monedas,
+		Skins = skins,
+		SkinEquipada = datos.SkinEquipada,
+		-- ReglasProgreso nunca cambia estas tablas (devuelve otras), así que se
+		-- pueden compartir entre copias.
+		Records = datos.Records,
+		Misiones = datos.Misiones,
+	}
 end
 
 -- Suma monedas (sin pasar del máximo).

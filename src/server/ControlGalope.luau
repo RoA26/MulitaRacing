@@ -24,6 +24,7 @@ local ConfiguracionMulita = require(ReplicatedStorage.Compartido.ConfiguracionMu
 local Nombres = require(ReplicatedStorage.Compartido.Nombres)
 local Reloj = require(ReplicatedStorage.Compartido.Reloj)
 local LimiteMensajes = require(script.Parent.LimiteMensajes)
+local EventosProgreso = require(script.Parent.EventosProgreso)
 local Pilotos = require(script.Parent.Pilotos)
 local ReglasEstamina = require(script.Parent.ReglasEstamina)
 local ReglasGalope = require(script.Parent.ReglasGalope)
@@ -171,6 +172,10 @@ function ControlGalope.confirmar(piloto: Piloto)
 	end
 
 	local turbo = if resultado == Nombres.Galope.Perfecto then Galope.Perfecto else Galope.Debil
+	if resultado == Nombres.Galope.Perfecto then
+		-- Misiones diarias ("haz 10 galopes perfectos").
+		EventosProgreso.avisar(piloto.jugador, "Perfectos")
+	end
 	local duracion, extra = turbo.Duracion, turbo.VelocidadExtra
 
 	-- Súper turbo: la cadena de perfectos con la alfalfa activa. La alfalfa la

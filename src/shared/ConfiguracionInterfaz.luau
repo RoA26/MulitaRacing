@@ -115,6 +115,20 @@ local ConfiguracionInterfaz = {
 		ColorFila = Color3.fromRGB(45, 50, 65),
 	}),
 
+	-- Misiones de hoy, récords y mejores tiempos (PanelProgreso). Usa los
+	-- tamaños y colores de la tienda; aquí solo lo propio.
+	Progreso = table.freeze({
+		AltoFila = 28,
+		AnchoBotonPista = 120,
+		ColorCumplida = Color3.fromRGB(120, 220, 130),
+		ColorMio = Color3.fromRGB(255, 215, 90),
+		ColorPistaElegida = Color3.fromRGB(60, 110, 160),
+		-- El aviso de "¡Nuevo récord!" o "Misión cumplida": arriba, en el centro.
+		AlturaAviso = 0.14,
+		TamanoTextoAviso = 28,
+		DuracionAviso = 4,
+	}),
+
 	-- Duelo de tiempo: aviso, combinación de flechas y botones táctiles.
 	Duelo = table.freeze({
 		-- Altura del aviso y de la fila de flechas (0 = arriba, 1 = abajo).

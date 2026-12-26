@@ -896,3 +896,22 @@ prueba sin Roblox.
 **Juzgar con el reloj del servidor**: si el cliente dijera "apreté a tiempo",
 un tramposo podría mentir. Por eso el cliente solo manda qué tecla apretó y el
 servidor mira la hora en que le llegó, con un pequeño margen por el lag.
+
+## Sexta tanda
+
+**OrderedDataStore**: un almacén de Roblox que guarda números y los mantiene
+ordenados. `GetSortedAsync(true, 8)` devuelve los 8 más chicos (los mejores
+tiempos). Solo guarda enteros: por eso los tiempos van en milésimas.
+
+**UpdateAsync que no escribe**: si la función devuelve `nil`, Roblox no cambia
+nada. Así un tiempo peor no pisa a uno mejor.
+
+**JSONEncode / JSONDecode**: convierten una tabla en texto y al revés. Los
+atributos no guardan tablas, así que las misiones viajan como texto JSON.
+
+**Requires circulares**: si A requiere a B y B requiere a A, Roblox da error.
+EventosProgreso evita el círculo: los que avisan y el que escucha solo lo
+requieren a él.
+
+**ScrollingFrame**: un marco con barra para desplazar. Con
+`AutomaticCanvasSize` Roblox calcula solo cuánto mide lo de adentro.

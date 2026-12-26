@@ -17,6 +17,7 @@ local ConfiguracionDuelo = require(ReplicatedStorage.Compartido.ConfiguracionDue
 local Nombres = require(ReplicatedStorage.Compartido.Nombres)
 local Reloj = require(ReplicatedStorage.Compartido.Reloj)
 local ControlGalope = require(script.Parent.ControlGalope)
+local EventosProgreso = require(script.Parent.EventosProgreso)
 local LimiteMensajes = require(script.Parent.LimiteMensajes)
 local Pilotos = require(script.Parent.Pilotos)
 local ReglasDuelo = require(script.Parent.ReglasDuelo)
@@ -157,6 +158,8 @@ local function cerrar(d: ReglasDuelo.Duelo<Piloto>)
 	local ganador = resultado.ganador
 	if ganador ~= nil and Pilotos.existe(ganador) then
 		ControlGalope.darTurbo(ganador, C.DuracionTurbo, resultado.extra)
+		-- Misiones diarias ("gana un duelo de tiempo").
+		EventosProgreso.avisar(ganador.jugador, "Duelos")
 	end
 	for piloto in d.participantes do
 		marcar(piloto, false)

@@ -670,3 +670,28 @@ rendimiento en un teléfono de verdad. La lista para Aatenea está en
      botones táctiles están programados pero no tengo un mando ni un celular;
      el emulador no se usó para esto) y un duelo entre dos personas de verdad
      (solo jugador + IA).
+
+## Sexta tanda — misiones, récords, poderes, skins y cuarta pista (26/12/2026)
+
+### Registro de cambios
+
+1. **Misiones diarias, récords y mejores tiempos** (ReglasProgreso,
+   EventosProgreso, ServicioTiempos, PanelProgreso, ConfiguracionProgreso;
+   ServicioDatos, Partida, ControlGalope, ControlPoderes, ControlDuelo; remoto
+   AvisoProgreso). Botón "Misiones" en el lobby (debajo de "Tienda"): las 3
+   misiones de hoy con su avance, los 8 mejores tiempos de cada pista y tu
+   récord. Aviso arriba al cumplir una misión o batir tu récord. Todo lo cuenta
+   el servidor; el cliente solo lo muestra. Decisiones 86 a 89.
+   - Pruebas nuevas (`pruebas/ReglasProgreso.prueba.luau`, 1.554
+     comprobaciones): misiones del día (siempre las mismas, sin repetir, todas
+     salen alguna vez, cambio de día justo a la hora), avance y cobro una sola
+     vez, misiones de una pista, cantidades raras, datos guardados inflados o
+     inventados, récords (mejor, peor, igual, imposibles) y que comprar o sumar
+     monedas no borre los récords.
+   - Probado en Studio: al entrar se publicaron las misiones del día; ganar un
+     duelo cumplió "Gana un duelo de tiempo" y se cobró sola (+60); al terminar
+     el Glaciar en 107,75 s llegó "¡Nuevo récord!", se guardó el récord y la
+     tabla de mejores tiempos (OrderedDataStore real, desde Studio) lo mostró.
+   - No probado: dos servidores a la vez escribiendo la tabla, el cambio de día
+     con el juego abierto (está en las pruebas, no en Studio) y la tabla con
+     muchos jugadores.

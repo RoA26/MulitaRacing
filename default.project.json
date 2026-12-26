@@ -73,6 +73,9 @@
         },
         "AvisoDuelo": {
           "$className": "RemoteEvent"
+        },
+        "AvisoProgreso": {
+          "$className": "RemoteEvent"
         }
       }
     }

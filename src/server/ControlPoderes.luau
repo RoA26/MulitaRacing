@@ -22,6 +22,7 @@ local Reloj = require(ReplicatedStorage.Compartido.Reloj)
 local ConstruirPista = require(script.Parent.ConstruirPista)
 local ControlGalope = require(script.Parent.ControlGalope)
 local LimiteMensajes = require(script.Parent.LimiteMensajes)
+local EventosProgreso = require(script.Parent.EventosProgreso)
 local Pilotos = require(script.Parent.Pilotos)
 local ReglasPoderes = require(script.Parent.ReglasPoderes)
 local SeguimientoCarrera = require(script.Parent.SeguimientoCarrera)
@@ -261,6 +262,8 @@ function ControlPoderes.usar(piloto: Piloto)
 	poderDe[piloto] = nil
 	mulita:SetAttribute("Poder", nil)
 	AvisoEfecto:FireAllClients("Poder", mulita, poder)
+	-- Misiones diarias ("usa 5 poderes").
+	EventosProgreso.avisar(piloto.jugador, "Poderes")
 
 	if poder == "Rebuzno" then
 		rebuzno(piloto, mulita, lista)

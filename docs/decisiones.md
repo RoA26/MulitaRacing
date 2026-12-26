@@ -358,3 +358,28 @@ y cambiarla si no convence.
     `pruebas/ReglasVelocidad.prueba.luau` y no hubo avisos en Studio. El
     interruptor `ConfiguracionDuelo.Activado = false` apaga todo: el servidor
     rechaza los pedidos y el botón no aparece.
+
+## Sexta tanda — misiones, récords, poderes, skins, cuarta pista
+
+86. **Misiones diarias: 3 por día, iguales para todos, que se cobran solas.**
+    Se eligen de una lista de 13 con un azar que depende solo de la fecha
+    (todos los servidores eligen las mismas). El día cambia a las 3:00 UTC
+    (medianoche en Argentina y Uruguay). Cuentan solo cosas que ve el servidor:
+    carreras terminadas (en general o en una pista), podios, victorias,
+    galopes perfectos, poderes usados y duelos ganados. Al cumplir una, las
+    monedas se suman enseguida, sin botón de cobrar (lo más simple). Si los
+    datos todavía se están cargando, lo que pase en ese momento no cuenta.
+87. **Récords personales guardados con los demás datos.** El tiempo es el que
+    midió el servidor (SeguimientoCarrera), nunca el del cliente, y ningún
+    tiempo por debajo de 30 s se acepta (imposible en 3 vueltas).
+88. **Tabla de mejores tiempos con un OrderedDataStore por pista.** Clave: el
+    UserId (un tiempo por jugador, su mejor); valor: milésimas enteras,
+    redondeadas hacia arriba. Solo se escribe al batir el récord personal y
+    UpdateAsync se queda con el mejor de los dos, así que un tiempo peor nunca
+    pisa uno mejor. Se leen los 8 mejores de cada pista cada 60 s y se publican
+    en EstadoPartida. Es una tabla propia, en el panel "Misiones": no se usa la
+    tabla de la lista de jugadores de Roblox porque admite un solo almacén por
+    juego y aquí hay una tabla por pista.
+89. **Nada se compra con dinero real.** Las misiones solo dan monedas del juego y
+    ninguna pide pagar (las pruebas lo comprueban). No hay atajos pagos para
+    los récords.

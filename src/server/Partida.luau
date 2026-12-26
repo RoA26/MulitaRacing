@@ -26,6 +26,7 @@ local Pilotos = require(script.Parent.Pilotos)
 local ReglasParticipantes = require(script.Parent.ReglasParticipantes)
 local ReglasTienda = require(script.Parent.ReglasTienda)
 local ServicioDatos = require(script.Parent.ServicioDatos)
+local EventosProgreso = require(script.Parent.EventosProgreso)
 local ServicioMulitas = require(script.Parent.ServicioMulitas)
 local TiposCarrera = require(ReplicatedStorage.Compartido.TiposCarrera)
 
@@ -280,6 +281,22 @@ local function armarResultadosYPagar(): { TiposCarrera.Resultado }
 		if jugador ~= nil then
 			monedas = ReglasTienda.monedasPorCarrera(posicion, corredor.terminado, corredor.cruces, ConfiguracionTienda.Premios)
 			ServicioDatos.sumarMonedas(jugador, monedas or 0)
+			-- Récord personal, tabla de tiempos y misiones: solo si terminó, con
+			-- el tiempo que midió el servidor (SeguimientoCarrera).
+			local pista = EstadoPartida:GetAttribute("Pista")
+			local tiempo = corredor.tiempoFinal
+			if corredor.terminado and typeof(pista) == "string" then
+				if tiempo ~= nil then
+					ServicioDatos.registrarTiempo(jugador, pista, tiempo)
+				end
+				EventosProgreso.avisar(jugador, "Carreras", 1, pista)
+				if posicion <= 3 then
+					EventosProgreso.avisar(jugador, "Podio", 1, pista)
+				end
+				if posicion == 1 then
+					EventosProgreso.avisar(jugador, "Ganar", 1, pista)
+				end
+			end
 		end
 		table.insert(resultados, {
 			Nombre = corredor.piloto.nombre,
