@@ -21,6 +21,22 @@ local mulita: BasePart? = nil
 -- Cuando aparece una mulita nueva, la cámara salta directo a su lugar en vez de
 -- "viajar" suavemente desde donde estaba (por ejemplo, desde donde te caíste).
 local saltarAlLugar = true
+-- La última dirección "plana" que tuvo la mulita (ver abajo).
+local ultimaPlana = Vector3.new(0, 0, -1)
+-- Dónde estaría la cámara sin paredes, ya suavizada. Se guarda aparte de la
+-- cámara de verdad: si suavizáramos desde la cámara corregida por una pared,
+-- al salir de la curva tardaría en volver a su lugar.
+local camaraSuave: CFrame? = nil
+
+-- El rayo que busca paredes detrás de la mulita. Ignora a todas las mulitas
+-- (la propia y las demás: una mulita que pasa no es una pared) y lo que no
+-- choca (efectos, cajas de poder, checkpoints invisibles).
+local parametrosPared = RaycastParams.new()
+parametrosPared.FilterType = Enum.RaycastFilterType.Exclude
+parametrosPared.RespectCanCollide = true
+task.spawn(function()
+	parametrosPared.FilterDescendantsInstances = { Workspace:WaitForChild(Mulitas.NombreCarpeta) }
+end)
 
 MiMulita.alAparecer(function(nueva: BasePart)
 	mulita = nueva
@@ -42,14 +58,18 @@ local function actualizarCamara(dt: number)
 	local mirada = m.CFrame.LookVector
 	local plana = Vector3.new(mirada.X, 0, mirada.Z)
 	if plana.Magnitude < Camara.LargoMinimoMirada then
-		plana = Vector3.new(0, 0, -1)
+		-- Apunta casi recto arriba o abajo (por ejemplo, tras un golpe): seguimos
+		-- con la última dirección buena en vez de girar la cámara de golpe.
+		plana = ultimaPlana
 	else
 		plana = plana.Unit
+		ultimaPlana = plana
 	end
 
 	-- Lugar ideal de la cámara: detrás y arriba. Mira a un punto sobre la mulita.
 	local posicion = m.Position - plana * Camara.Distancia + Vector3.new(0, Camara.Altura, 0)
 	local puntoMirado = m.Position + Vector3.new(0, Camara.AlturaMirada, 0)
+
 	-- CFrame.lookAt arma una posición que mira hacia otro punto.
 	local objetivo = CFrame.lookAt(posicion, puntoMirado)
 
@@ -66,19 +86,35 @@ local function actualizarCamara(dt: number)
 		else Camara.CampoVisionNormal
 
 	-- Si la mulita se teletransportó (quedó muy lejos de la cámara), saltamos.
-	local muyLejos = (camara.CFrame.Position - posicion).Magnitude > Camara.DistanciaSalto
-	if saltarAlLugar or muyLejos then
+	local anterior = camaraSuave
+	local muyLejos = anterior == nil or (anterior.Position - posicion).Magnitude > Camara.DistanciaSalto
+	local suave: CFrame
+	if saltarAlLugar or muyLejos or anterior == nil then
 		saltarAlLugar = false
-		camara.CFrame = objetivo
+		suave = objetivo
 		camara.FieldOfView = campoObjetivo
-		return
+	else
+		-- Nos acercamos al lugar ideal de a poco: así la cámara se atrasa un
+		-- pelín en las curvas y se nota el giro (y el derrape), en vez de estar
+		-- clavada.
+		local mezcla = 1 - math.exp(-Camara.Suavizado * dt)
+		suave = anterior:Lerp(objetivo, mezcla)
+		local mezclaCampo = 1 - math.exp(-Camara.SuavizadoCampoVision * dt)
+		camara.FieldOfView += (campoObjetivo - camara.FieldOfView) * mezclaCampo
 	end
+	camaraSuave = suave
 
-	-- Nos acercamos al lugar ideal de a poco: así la cámara se atrasa un pelín en
-	-- las curvas y se nota el giro (y el derrape), en vez de estar clavada.
-	local mezcla = 1 - math.exp(-Camara.Suavizado * dt)
-	camara.CFrame = camara.CFrame:Lerp(objetivo, mezcla)
-	camara.FieldOfView += (campoObjetivo - camara.FieldOfView) * mezcla
+	-- ¿Hay una pared entre la mulita y la cámara? Entonces la cámara se pone
+	-- delante de la pared, para no ver desde adentro del muro. Se revisa al
+	-- final, sobre la posición ya suavizada, así nunca atraviesa un muro.
+	local haciaCamara = suave.Position - puntoMirado
+	local pared = Workspace:Raycast(puntoMirado, haciaCamara, parametrosPared)
+	if pared ~= nil then
+		local libre = math.max((pared.Position - puntoMirado).Magnitude - Camara.MargenPared, 0)
+		camara.CFrame = suave + (haciaCamara.Unit * libre - haciaCamara)
+	else
+		camara.CFrame = suave
+	end
 end
 
 -- BindToRenderStep corre la función en cada cuadro con una prioridad: ponemos

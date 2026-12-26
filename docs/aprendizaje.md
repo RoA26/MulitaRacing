@@ -769,3 +769,10 @@ Roblox y la muesca del celular (zona segura).
 
 **`TextWrapped`**: si el texto no entra en una línea, sigue en la siguiente en vez
 de salirse de la caja.
+
+**Cámara que no atraviesa paredes**: se lanza un rayo desde la mulita hacia donde
+iría la cámara. Si choca con algo, la cámara se pone un poco antes de ese punto.
+Se hace al final, después de suavizar, para que nunca quede adentro de un muro.
+
+**`RaycastParams.RespectCanCollide`**: con `true`, el rayo ignora las piezas que
+no chocan (`CanCollide = false`), como efectos o zonas invisibles.

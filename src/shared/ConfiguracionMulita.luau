@@ -297,6 +297,14 @@ local Interfaz = {
 	AnchoMensaje = 400,
 	AltoMensaje = 42,
 	TiempoMensaje = 1.2,
+	-- Al acertar un galope, el círculo suelta un "pulso": un aro que crece y se
+	-- desvanece. Es lento y suave (no un destello) y no aparece con efectos
+	-- reducidos.
+	DuracionPulso = 0.45,
+	EscalaPulso = 1.8,
+	-- El mensaje aparece un poco más grande y se acomoda a su tamaño ("pop").
+	EscalaPopMensaje = 1.3,
+	DuracionPopMensaje = 0.2,
 
 	-- Colores. Verde para "listo / perfecto", gris para "todavía no".
 	ColorFondoBarra = Color3.fromRGB(40, 40, 40),
@@ -331,6 +339,13 @@ local Camara = {
 	-- Si la mirada aplanada mide menos que esto, la mulita apunta casi recto
 	-- arriba o abajo: usamos una dirección fija para no girar la cámara al azar.
 	LargoMinimoMirada = 0.01,
+	-- Si hay una pared entre la mulita y el lugar ideal de la cámara (en las
+	-- curvas con muros altos), la cámara se pone delante de la pared, a esta
+	-- distancia de ella, para no quedar adentro del muro.
+	MargenPared = 1,
+	-- Suavizado propio del campo de visión: más bajo que el de la posición, para
+	-- que la apertura del turbo se sienta como un empujón suave y no un salto.
+	SuavizadoCampoVision = 4,
 }
 
 -- table.freeze solo congela la tabla de afuera, no las de adentro.
