@@ -217,3 +217,37 @@ dentro de un tramo. Hay que confirmar que todo sigue funcionando.
 - Cuando uno tiene el súper turbo, los otros ven su estela arcoíris pero su pantalla
   NO se tiñe.
 - El que tiene el súper turbo cruza los checkpoints normalmente (la vuelta cuenta).
+
+## Fase 6 — contenido
+
+### Con 1 jugador
+- En el Explorer, Workspace → Pistas tiene el lobby y tres carpetas: Pradera, Cañón y
+  Glaciar. Mirarlas desde lejos (cámara libre): ningún tramo se cruza con otro, los
+  muros cierran bien las curvas y no hay rendijas en el camino.
+- **Pradera**: camino de tierra, cerco de madera, arbustos verdes (algunos amarillos)
+  sobre los muros, luz de mediodía.
+- **Cañón**: camino de arena, muros de roca roja, rocas sobre los muros, luz de
+  atardecer con niebla anaranjada.
+- **Glaciar**: camino de hielo, muros de nieve, cristales celestes, luz de mañana con
+  niebla fría.
+- En el lobby el aviso dice "… · Pista: Pradera". Después de cada carrera cambia a la
+  siguiente (Pradera → Cañón → Glaciar → Pradera).
+- En cada pista: la parrilla de 8 entra detrás de la línea, hay curvas, rampa y bajada,
+  y las 3 vueltas se cuentan bien (pasar por todos los checkpoints).
+- **El manejo se siente igual en las tres** (en especial, el hielo del Glaciar NO debe
+  resbalar más). Anotar tiempos de vuelta parecidos si se puede.
+- Las IA siguen bien las tres pistas (sobre todo la S del Cañón y la curva cerrada
+  del Glaciar). Anotar en qué lugares chocan mucho.
+- Las cajas de poderes aparecen en las tres pistas, en el camino.
+- **Mulitas**: en el lobby, a la izquierda, "Elige tu mulita" con 4 botones (parda,
+  tordilla, overa, mora). Al tocar uno, tu mulita cambia de aspecto y el botón queda
+  marcado. Las piezas (orejas, patas, cola) se mueven pegadas a la mulita, sin
+  temblar, y no la frenan ni la hacen chocar distinto.
+- Las IA usan las 4 mulitas.
+- El botón no aparece durante la carrera.
+
+### Con 3 jugadores
+- Cada jugador elige una mulita distinta y todos ven las mulitas de los demás con el
+  aspecto correcto.
+- Una mulita que se cae y reaparece conserva su aspecto.
+- Cambiar de mulita muchas veces seguidas no traba nada (hay límite de mensajes).

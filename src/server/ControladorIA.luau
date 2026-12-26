@@ -52,7 +52,7 @@ type EstadoIA = {
 }
 
 -- La pista de la carrera actual (la define Partida en cada largada).
-local datos: ConstruirPista.DatosPista
+local datos: ConstruirPista.DatosPista? = nil
 local estados: { [Piloto]: EstadoIA } = {}
 -- Cuenta de IA creadas, para que cada una tenga un id distinto ("IA_7").
 local creadas = 0
@@ -64,17 +64,23 @@ local function aleatorio(): number
 	return azar:NextNumber()
 end
 
+-- La línea central de la pista actual (vacía si todavía no hay pista).
+local function centro(): { Vector3 }
+	local d = datos
+	return if d ~= nil then d.centro else {}
+end
+
 -- Punto i de la línea central, dando la vuelta (el punto n+1 es el 1).
 local function punto(i: number): Vector3
-	local cantidad = #datos.centro
-	return datos.centro[((i - 1) % cantidad) + 1]
+	local puntos = centro()
+	return puntos[((i - 1) % #puntos) + 1]
 end
 
 -- El próximo punto adelante de una posición: busca el tramo (i → i+1) más
 -- cercano y devuelve i+1. Se usa al largar y después de cada reaparición.
 local function indiceAdelante(posicion: Vector3): number
 	local mejor, mejorDistancia = 1, math.huge
-	for i = 1, #datos.centro do
+	for i = 1, #centro() do
 		local a, b = punto(i), punto(i + 1)
 		local tramo = b - a
 		local fraccion = math.clamp((posicion - a):Dot(tramo) / tramo:Dot(tramo), 0, 1)
@@ -113,7 +119,8 @@ end
 
 local function manejar(piloto: Piloto, estado: EstadoIA, dt: number)
 	local mulita = ServicioMulitas.obtener(piloto)
-	if mulita == nil then
+	-- Sin pista definida todavía, no hay a dónde ir.
+	if mulita == nil or #centro() < 2 then
 		return
 	end
 	local orientador = mulita:FindFirstChild("Orientador")

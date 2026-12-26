@@ -135,6 +135,9 @@ Plan:
    choque y la misma física. Se eligen en el lobby (remoto ElegirMulita, validado).
    Prueba: todas las mulitas solo cambian el aspecto.
 3. Revisión, pruebas para Studio y etiqueta `fase-6`.
+
+Hecho. En la revisión se arregló que, en la primera carrera, las IA empezaban a
+manejar antes de saber qué pista seguir.
 ## Fase 7 — monedas (pendiente)
 
 ## Bloqueos

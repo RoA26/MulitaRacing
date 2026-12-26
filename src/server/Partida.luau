@@ -155,6 +155,8 @@ local function prepararLargada(): { Piloto }
 	end
 
 	-- Los lugares vacíos se llenan con IA (solo si corre al menos un jugador).
+	-- Primero se les dice qué pista seguir: empiezan a manejar apenas existen.
+	ControladorIA.definirPista(datos)
 	if #lista > 0 then
 		local faltan = math.min(ConfiguracionIA.LlenarHasta, cupo) - #lista
 		for _, ia in ControladorIA.crear(math.max(faltan, 0)) do
@@ -162,9 +164,8 @@ local function prepararLargada(): { Piloto }
 		end
 	end
 
-	-- Luz y niebla del tema de esta pista, y la pista que sigue la IA.
+	-- Luz y niebla del tema de esta pista.
 	AmbientePista.aplicar(datos.tema)
-	ControladorIA.definirPista(datos)
 
 	participantes = {}
 	EstadoPartida:SetAttribute("CantidadCorredores", #lista)
