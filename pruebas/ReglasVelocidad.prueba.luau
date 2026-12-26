@@ -275,13 +275,28 @@ end
 
 local permitidaNormal = ReglasVelocidad.permitida(Manejo.VelocidadMaxima, Validacion)
 
-do -- Golpe de velocidad enorme: castigo inmediato.
+do -- Golpe de velocidad enorme sostenido: castigo enseguida (en TiempoExtremo).
 	local m = nueva()
 	correr(m, 3)
 	m.costadoX = permitidaNormal * Validacion.FactorExtremo + 1
 	m.sinControlHasta = math.huge
-	paso(m, 0, 0)
+	correr(m, Validacion.TiempoExtremo + 2 * DT)
 	prueba.igual(m.castigos, 1, "golpe de velocidad enorme")
+end
+
+do -- Sin trampa: un solo cuadro a 242 studs/s en un choque (visto en Studio)
+	-- y la posición sigue normal. No se castiga.
+	local estado = ReglasVelocidad.nuevoEstado()
+	local t, z, castigos = 1000, 0, 0
+	for i = 1, math.floor(4 / DT) do
+		t += DT
+		z -= Manejo.VelocidadMaxima * DT
+		local reportada = if i == math.floor(2 / DT) then 242 else Manejo.VelocidadMaxima
+		if ReglasVelocidad.revisar(estado, t, DT, 0, z, 0, -reportada, 0, permitidaNormal, Validacion) ~= nil then
+			castigos += 1
+		end
+	end
+	prueba.igual(castigos, 0, "un cuadro suelto muy rápido en un choque")
 end
 
 do -- Un poco más rápido de lo permitido, sostenido.

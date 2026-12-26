@@ -233,9 +233,13 @@ y cambiarla si no convence.
     antes de la rampa y la de después de la bajada quedaron 20 studs más afuera)
     y del Glaciar (la subida y la bajada, que iban en diagonal, ahora son rectas;
     la subida quedó un poco más empinada: 11,3° en vez de 10,1°).
-
 66. **Barrera invisible sobre los muros en vez de muros más altos.** El globo
     salta ~9 studs y pasaba los muros de 4. Muros más altos tapaban la vista de
     la pista (por eso eran bajos); una barrera invisible de 14 studs mantiene el
     aspecto y frena saltos y lanzamientos. Es invisible y CanQuery = false para
     que la cámara no choque con ella.
+67. **El castigo por "golpe de velocidad" necesita 0,1 s, no un cuadro.** Un
+    choque puede dar un cuadro suelto muy rápido (visto: 242 studs/s) y eso
+    castigaba sin trampa. Lo más simple fue pedir que dure más de
+    `TiempoExtremo` (0,1 s, unos 6 cuadros). Un tramposo que se lanza a 400 igual
+    cae enseguida, porque el manejo conserva esa velocidad varios cuadros.

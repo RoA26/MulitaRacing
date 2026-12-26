@@ -416,3 +416,58 @@ mecánicas nuevas, sin tocar B5 ni el duelo de tiempo.
    no tiene el símbolo ↺ y el botón mostraba un cuadradito. Ahora dice VOLVER, y
    el consejo del tutorial también. Comprobado en Studio: se lee "VOLVER".
 
+8. **Castigo sin trampa por un choque** (`ReglasVelocidad`,
+   `ConfiguracionMulita`, con prueba). Visto en Studio: en el Cañón, el jugador
+   (sin trampa) fue devuelto 2 s atrás por "golpe de velocidad de 242 studs/s",
+   junto a una IA detenida en la rampa. Un solo cuadro por encima del doble del
+   límite castigaba al instante; la física puede dar ese cuadro al separar dos
+   mulitas metidas una en otra. Ahora tiene que durar más de 0,1 s
+   (`TiempoExtremo`). No se pudo repetir el choque a propósito (chocar a 75
+   contra una mulita quieta junto al muro no da el pico), así que el arreglo
+   está comprobado con la prueba nueva, no con ese choque. Comprobado en
+   Studio que las trampas siguen castigadas: el golpe de 400 (M1) da "golpe de
+   velocidad de 398" y 120 sostenido (A3) da "velocidad de 120".
+
+## Resumen de la tercera tanda
+
+**Arreglos (8, un commit cada uno, todos vistos en Studio):**
+1. Las pendientes se contaban dos veces: las IA no subían la rampa.
+2. Escalones donde cambia la pendiente y agujeros en curvas sobre pendientes
+   (cambió el trazado del Cañón y del Glaciar; decisión 65).
+3. Una mulita detenida en una subida no lograba arrancar.
+4. Una IA detenida y de costado quedaba trabada.
+5. Agujeros en la esquina de afuera de las curvas cerradas (cuñas).
+6. El globo hacía saltar a las mulitas por encima de los muros (barrera
+   invisible; decisión 66).
+7. El botón ↺ del celular se veía vacío (ahora dice VOLVER).
+8. Un choque podía castigar sin trampa (un solo cuadro muy rápido; decisión 67).
+
+**Qué quedó comprobado en Studio** (detalle en `docs/pruebas-studio.md`):
+- Más de 15 carreras seguidas en las 3 pistas, con 7 IA, sin ningún error del
+  juego en la consola. Tras los arreglos: ninguna caída; un castigo sin trampa por un choque
+  (arreglo 8).
+- El jugador (con piloto automático) terminó la Pradera y el Cañón. En el
+  Glaciar las carreras terminaron sin errores, pero el piloto automático llegó
+  unos segundos tarde (después de los 30 s de gracia): es más lento que las IA
+  porque choca en las curvas cerradas, sobre todo con súper turbo. No es un
+  error del juego.
+- Galope (también con la barra espaciadora), súper turbo, los 5 poderes,
+  monedas, tienda de skins (con los rechazos del servidor), guardado entre
+  sesiones, tutorial, teclado real y la pantalla del celular en el emulador.
+- Rendimiento con 8 mulitas: el servidor usa ~1,2 ms de scripts y ~2,4 ms de
+  física por cuadro. No hubo nada que acelerar.
+
+**Qué no se pudo comprobar** (lo tiene que probar Aatenea): mando (no se puede
+simular), toques reales en el celular, varios jugadores, lag, sensación de
+manejo, bloqueo de sesión entre servidores y las pruebas de trampas.
+
+**Observaciones sin arreglar** (no son errores claros; anotadas para decidir):
+- Un aviso de velocidad en el Cañón (107 de 98 studs/s, bajando con turbo entre
+  IA), antes del arreglo 8. Era el castigo "sostenido" (no el de un cuadro): pasó
+  una sola vez en todas las carreras y no se pudo repetir.
+- Las IA a veces quedan trabadas contra la punta de un muro en las curvas
+  cerradas (Glaciar P4) o de costado en la bajada del Cañón; reaparecen solas a
+  los pocos segundos, como está pensado.
+
+**Para subir:** `git push origin trabajo-autonomo --tags` (lo hace Aatenea).
+

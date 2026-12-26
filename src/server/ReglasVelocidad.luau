@@ -21,6 +21,7 @@ export type Config = {
 	FrenadoMinimo: number,
 	TiempoTolerancia: number,
 	FactorExtremo: number,
+	TiempoExtremo: number,
 	VentanaMedicion: number,
 	ExtraMaximoAutorizado: number,
 	DuracionMaximaAutorizacion: number,
@@ -46,10 +47,12 @@ export type Estado<T> = {
 	muestras: { Muestra<T> },
 	-- Segundos seguidos que la velocidad reportada lleva por encima del límite.
 	tiempoExcedido: number,
+	-- Segundos seguidos que lleva por encima del límite extremo.
+	tiempoExtremo: number,
 }
 
 function ReglasVelocidad.nuevoEstado<T>(): Estado<T>
-	return { muestras = {}, tiempoExcedido = 0 }
+	return { muestras = {}, tiempoExcedido = 0, tiempoExtremo = 0 }
 end
 
 -- Anota una autorización, recortada a los máximos de la configuración (así un
@@ -139,8 +142,18 @@ function ReglasVelocidad.revisar<T>(
 
 	-- 1. Velocidad reportada.
 	local reportada = math.sqrt(vx * vx + vz * vz)
+	-- Muy por encima: castigo casi inmediato, pero no por un solo cuadro. Visto
+	-- en Studio: un choque entre mulitas puede dar UN cuadro a 242 studs/s (la
+	-- física separando piezas que se metieron una en otra), y eso castigaba a un
+	-- jugador sin trampa. TiempoExtremo deja pasar ese instante; un tramposo que
+	-- sostiene la velocidad igual cae enseguida.
 	if reportada > permitida * cfg.FactorExtremo then
-		return string.format("golpe de velocidad de %.0f studs/s (máximo %.0f)", reportada, permitida)
+		estado.tiempoExtremo += dt
+		if estado.tiempoExtremo > cfg.TiempoExtremo then
+			return string.format("golpe de velocidad de %.0f studs/s (máximo %.0f)", reportada, permitida)
+		end
+	else
+		estado.tiempoExtremo = 0
 	end
 	-- Algo por encima: tolerancia, porque un choque puede lanzarla un instante.
 	if reportada > permitida then
