@@ -20,8 +20,7 @@ local NOMBRE_CARPETA = "Aspecto"
 type Colores = ConfiguracionMulitas.Colores
 
 -- Una pieza pegada a la mulita en "relativa" (posición y giro respecto del
--- centro de la caja). "parte" dice qué color le toca (Cuerpo, Crin…): las skins
--- cambian los colores por parte.
+-- centro de la caja).
 local function pieza(
 	mulita: BasePart,
 	padre: Instance,
@@ -41,6 +40,9 @@ local function pieza(
 	p.CanQuery = false
 	p.CanTouch = false
 	p.Massless = true
+	-- Las piezas chicas no hacen sombra: de lejos no se nota y ahorra trabajo a
+	-- la placa de video (con 8 mulitas son cientos de piezas).
+	p.CastShadow = tamano.Magnitude > 1.5
 	p.CFrame = mulita.CFrame * relativa
 	-- WeldConstraint pega la pieza a la caja tal como está ahora.
 	local union = Instance.new("WeldConstraint")
@@ -48,6 +50,11 @@ local function pieza(
 	union.Part1 = p
 	union.Parent = p
 	p.Parent = padre
+end
+
+-- Una bola de diámetro d.
+local function bola(d: number): Vector3
+	return Vector3.new(d, d, d)
 end
 
 -- Viste la mulita con el modelo dado. "colores" reemplaza los del modelo (las
@@ -73,48 +80,92 @@ function AparienciaMulita.vestir(mulita: BasePart, nombreModelo: string, colores
 	local function en(posicion: Vector3): CFrame
 		return CFrame.new(posicion)
 	end
+	-- Giro sobre X en grados. Negativo inclina hacia adelante lo que apunta
+	-- arriba; positivo lo inclina hacia atrás.
+	local function girarX(grados: number): CFrame
+		return CFrame.Angles(math.rad(grados), 0, 0)
+	end
+	-- Un cilindro de Roblox está acostado sobre X: girado 90° queda a lo largo.
+	local aLoLargo = CFrame.Angles(0, math.rad(90), 0)
 
-	pieza(mulita, carpeta, "Cuerpo", Piezas.Cuerpo.Tamano, en(Piezas.Cuerpo.Posicion), c.Cuerpo)
-	-- El cuello se inclina hacia adelante (giro sobre X).
-	pieza(mulita, carpeta, "Cuello", Piezas.Cuello.Tamano,
-		en(Piezas.Cuello.Posicion) * CFrame.Angles(math.rad(-Piezas.InclinacionCuello), 0, 0), c.Cuerpo)
-	pieza(mulita, carpeta, "Cabeza", Piezas.Cabeza.Tamano, en(Piezas.Cabeza.Posicion), c.Cuerpo)
-	pieza(mulita, carpeta, "Hocico", Piezas.Hocico.Tamano, en(Piezas.Hocico.Posicion), c.Hocico)
+	-- Cuerpo: barril, pecho y anca.
+	pieza(mulita, carpeta, "Barril", Vector3.new(Piezas.Barril.Largo, Piezas.Barril.Diametro, Piezas.Barril.Diametro),
+		en(Piezas.Barril.Posicion) * aLoLargo, c.Cuerpo, Enum.PartType.Cylinder)
+	pieza(mulita, carpeta, "Pecho", bola(Piezas.Pecho.Diametro), en(Piezas.Pecho.Posicion), c.Cuerpo, Enum.PartType.Ball)
+	pieza(mulita, carpeta, "Anca", bola(Piezas.Anca.Diametro), en(Piezas.Anca.Posicion), c.Cuerpo, Enum.PartType.Ball)
 
-	-- Orejas: el largo cambia según el modelo; la base queda sobre la cabeza.
+	-- Cuello inclinado hacia adelante, con la crin por la nuca.
+	local cuello = en(Piezas.Cuello.Posicion) * girarX(-Piezas.InclinacionCuello)
+	pieza(mulita, carpeta, "Cuello", Piezas.Cuello.Tamano, cuello, c.Cuerpo)
+	local Crin = Piezas.Crin
+	local fondoCuello = Piezas.Cuello.Tamano.Z / 2
+	pieza(mulita, carpeta, "Crin", Vector3.new(Crin.Ancho, Crin.Largo, modelo.AltoCrin),
+		cuello * en(Vector3.new(0, 0.1, fondoCuello + modelo.AltoCrin / 2 - 0.1)), c.Crin)
+
+	-- Cabeza larga, nariz abajo. Todo lo de la cabeza se ubica desde "cabeza".
+	local cabeza = en(Piezas.Cabeza.Posicion) * girarX(-Piezas.InclinacionCabeza)
+	pieza(mulita, carpeta, "Cabeza", Piezas.Cabeza.Tamano, cabeza, c.Cuerpo)
+	pieza(mulita, carpeta, "Hocico", Piezas.Hocico.Tamano, cabeza * en(Piezas.Hocico.Posicion), c.Hocico)
+	pieza(mulita, carpeta, "Mechon", Piezas.Mechon.Tamano, cabeza * en(Piezas.Mechon.Posicion), c.Crin)
+	local Ojo = Piezas.Ojo
 	local Oreja = Piezas.Oreja
 	for _, lado in { -1, 1 } do
-		local posicion = Vector3.new(Oreja.Posicion.X * lado, Oreja.Posicion.Y + modelo.LargoOrejas / 2, Oreja.Posicion.Z)
-		pieza(mulita, carpeta, "Oreja", Vector3.new(Oreja.Ancho, modelo.LargoOrejas, Oreja.Ancho),
-			en(posicion) * CFrame.Angles(0, 0, math.rad(-10 * lado)), c.Cuerpo)
+		pieza(mulita, carpeta, "Ojo", bola(Ojo.Diametro),
+			cabeza * en(Vector3.new(Ojo.Posicion.X * lado, Ojo.Posicion.Y, Ojo.Posicion.Z)), Piezas.ColorOjo, Enum.PartType.Ball)
+		-- Oreja: se abre hacia afuera y se echa hacia atrás; la base queda sobre la
+		-- cabeza y la punta sube "LargoOrejas".
+		local base = cabeza * en(Vector3.new(Oreja.Posicion.X * lado, Oreja.Posicion.Y, Oreja.Posicion.Z))
+			* girarX(Oreja.Atras) * CFrame.Angles(0, 0, math.rad(-Oreja.Apertura * lado))
+		pieza(mulita, carpeta, "Oreja", Vector3.new(Oreja.Ancho, modelo.LargoOrejas, Oreja.Grosor),
+			base * en(Vector3.new(0, modelo.LargoOrejas / 2, 0)), c.Cuerpo)
+		-- Por dentro, más clara (del color del hocico).
+		pieza(mulita, carpeta, "OrejaAdentro", Vector3.new(Oreja.Ancho * 0.55, modelo.LargoOrejas * 0.75, 0.05),
+			base * en(Vector3.new(0, modelo.LargoOrejas * 0.45, -Oreja.Grosor / 2)), c.Hocico)
+	end
+	if modelo.Lucero then
+		pieza(mulita, carpeta, "Lucero", Piezas.Lucero.Tamano, cabeza * en(Piezas.Lucero.Posicion), c.Manchas)
 	end
 
-	-- Crin sobre el cuello, inclinada como él.
-	local Crin = Piezas.Crin
-	pieza(mulita, carpeta, "Crin", Vector3.new(Crin.Ancho, modelo.AltoCrin, Crin.Largo),
-		en(Crin.Posicion) * CFrame.Angles(math.rad(-Piezas.InclinacionCuello), 0, 0), c.Crin)
-
-	-- Cuatro patas (espejadas adelante/atrás e izquierda/derecha).
+	-- Cuatro patas (espejadas adelante/atrás e izquierda/derecha): muslo del
+	-- color del cuerpo, caña del color de las patas y casco oscuro.
 	local Pata = Piezas.Pata
 	for _, x in { -1, 1 } do
-		for _, z in { -1, 1 } do
-			local posicion = Vector3.new(Pata.Posicion.X * x, Pata.Posicion.Y, Pata.Posicion.Z * z)
-			pieza(mulita, carpeta, "Pata", Pata.Tamano, en(posicion), c.Patas)
+		for _, z in { Pata.ZAdelante, Pata.ZAtras } do
+			local px = Pata.X * x
+			pieza(mulita, carpeta, "Muslo", Pata.Muslo.Tamano, en(Vector3.new(px, Pata.Muslo.Y, z)), c.Cuerpo)
+			pieza(mulita, carpeta, "Cana", Pata.Cana.Tamano, en(Vector3.new(px, Pata.Cana.Y, z)), c.Patas)
+			pieza(mulita, carpeta, "Casco", Pata.Casco.Tamano, en(Vector3.new(px, Pata.Casco.Y, z)), Piezas.ColorCasco)
 		end
 	end
 
-	-- Cola: sale de atrás, inclinada hacia abajo.
+	-- Cola: sale de arriba del anca, inclinada hacia abajo, con el mechón al final.
 	local Cola = Piezas.Cola
-	local giroCola = CFrame.Angles(math.rad(Piezas.InclinacionCola), 0, 0)
+	-- La cola apunta hacia atrás (+Z): girar en positivo baja la punta.
+	local cola = en(Cola.Posicion) * girarX(Piezas.InclinacionCola)
 	pieza(mulita, carpeta, "Cola", Vector3.new(Cola.Grosor, Cola.Grosor, modelo.LargoCola),
-		en(Cola.Posicion) * giroCola * CFrame.new(0, 0, modelo.LargoCola / 2), c.Crin)
+		cola * en(Vector3.new(0, 0, modelo.LargoCola / 2)), c.Crin)
+	pieza(mulita, carpeta, "PuntaCola", bola(Cola.DiametroPunta), cola * en(Vector3.new(0, 0, modelo.LargoCola)), c.Crin, Enum.PartType.Ball)
 
+	-- Manchas: bolas hundidas en el cuerpo.
 	for _, m in modelo.Manchas do
-		pieza(mulita, carpeta, "Mancha", m.Tamano, en(m.Posicion), c.Manchas)
+		pieza(mulita, carpeta, "Mancha", bola(m.Diametro), en(m.Posicion), c.Manchas, Enum.PartType.Ball)
 	end
-	if modelo.Lucero then
-		pieza(mulita, carpeta, "Lucero", Piezas.Lucero.Tamano, en(Piezas.Lucero.Posicion), c.Manchas)
+
+	-- Manta del color del modelo: arriba del lomo y cayendo por los costados.
+	local Manta = Piezas.Manta
+	local radio = Piezas.Barril.Diametro / 2
+	local arriba = Piezas.Barril.Posicion.Y + radio
+	pieza(mulita, carpeta, "Manta", Vector3.new(Manta.AnchoArriba, Manta.Grosor, Manta.Largo),
+		en(Vector3.new(0, arriba + Manta.Grosor / 2, Manta.Z)), modelo.ColorManta)
+	for _, lado in { -1, 1 } do
+		local x = (radio + Manta.Grosor / 2) * lado
+		local y = arriba - Manta.AltoCostado / 2
+		pieza(mulita, carpeta, "Manta", Vector3.new(Manta.Grosor, Manta.AltoCostado, Manta.Largo),
+			en(Vector3.new(x, y, Manta.Z)), modelo.ColorManta)
+		pieza(mulita, carpeta, "Ribete", Vector3.new(Manta.Grosor + 0.02, 0.14, Manta.Largo + 0.02),
+			en(Vector3.new(x, y - Manta.AltoCostado / 2 + 0.07, Manta.Z)), Piezas.ColorRibete)
 	end
+	pieza(mulita, carpeta, "Mono", bola(Piezas.Mono.Diametro), en(Piezas.Mono.Posicion), modelo.ColorManta, Enum.PartType.Ball)
 
 	carpeta.Parent = mulita
 	-- Para la pantalla (qué mulita tienes elegida).

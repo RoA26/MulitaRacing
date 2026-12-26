@@ -472,3 +472,37 @@ manejo, bloqueo de sesión entre servidores y las pruebas de trampas.
 
 **Para subir:** `git push origin trabajo-autonomo --tags` (lo hace Aatenea).
 
+
+## Cuarta tanda — varios jugadores y aspecto visual (26/12/2026)
+
+Pedido: probar con 2 o más jugadores, mejorar lo visual (mulitas, ambiente de
+cada pista, lobby, podio y menús) con piezas propias, capturas antes y después,
+y volver a medir el rendimiento y terminar una carrera en cada pista. Sin tocar
+el manejo, B5 ni el duelo de tiempo.
+
+### Varios jugadores (punto 1): no se pudo simular
+- Las herramientas de Studio por MCP no pueden crear jugadores: crear un
+  `Player` desde un script da "lacking capability WritePlayer", y el modo
+  "Clientes y servidor" de Studio no se puede abrir desde aquí. Además, el código
+  que corre por MCP tiene su propia copia de los módulos (no ve los pilotos del
+  juego), así que tampoco se pueden fingir jugadores desde adentro.
+- En su lugar se revisó el código de entrar tarde, salir a media carrera,
+  poderes sobre alguien que se va y guardado al salir (Partida, Pilotos,
+  ControlPoderes, ServicioMulitas, ServicioDatos). No se encontró ningún error:
+  quien se va se saca de la carrera y de los poderes antes de borrar su mulita,
+  los golpes con demora vuelven a mirar si la mulita sigue, quien entra en plena
+  carrera espera en el lobby, y quien se va mientras se cargan sus datos suelta
+  la sesión. **Todo esto lo tiene que probar Aatenea** (ver pruebas-studio.md).
+
+### Registro de cambios visuales
+1. **Mulitas con forma de mula** (AparienciaMulita, ConfiguracionMulitas):
+   cuerpo redondo (barril, pecho y anca), cuello y cabeza larga con la nariz
+   hacia abajo, ojos, orejas con el interior más claro, crin por la nuca y
+   mechón, patas con muslo, caña y casco oscuro, y cola con mechón. Cada modelo
+   lleva una manta de su color (parda roja, tordilla azul, overa verde, mora
+   amarilla) y un moño del mismo color en la cola, que se ve desde la cámara de
+   atrás. La manta es del modelo y no de la skin: con skin se sigue
+   reconociendo. Las manchas ahora son bolas hundidas en el cuerpo (en un cuerpo
+   redondo, una placa plana quedaba flotando). Capturas antes y después: de
+   cerca, a ~85 studs y desde atrás; las 4 se distinguen bien de lejos. La
+   prueba de mulitas ahora también exige mantas de distinto color.
