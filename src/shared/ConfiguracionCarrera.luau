@@ -36,6 +36,9 @@ local ConfiguracionCarrera = {
 	TiempoMaximoCarrera = 300,
 	-- Segundos que se muestra la pantalla de resultados antes de volver al lobby.
 	TiempoPantallaFinal = 10,
+	-- Si algo falla dentro del ciclo de la partida, segundos de pausa antes de
+	-- volver a empezar desde el lobby.
+	EsperaTrasError = 5,
 
 	-- ── Cruces de checkpoint ──
 	-- Un movimiento solo puede contar como cruce si es creíble. El avance

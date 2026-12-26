@@ -52,3 +52,8 @@ y cambiarla si no convence.
     ignorando la carpeta de mulitas. Es lo más simple; una mulita colgando del borde
     con el centro afuera también cuenta como "sobre el vacío" y reaparece a los 2 s,
     lo que de todos modos le conviene (sin suelo bajo el centro no puede manejar).
+14. **M4: después de un error, pausa de 5 s (`EsperaTrasError`) y se vuelve a empezar
+    desde el lobby.** Lo que estaba en juego se pierde (no hay resultados de esa
+    carrera); es lo más simple y evita que un error repetido trabe el servidor.
+    La parte final de `terminarCarrera` pasó a una función `devolverAlLobby` para
+    usarla también en ese caso.

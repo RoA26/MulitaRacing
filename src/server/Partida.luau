@@ -213,16 +213,9 @@ local function armarResultados(): { TiposCarrera.Resultado }
 	return resultados
 end
 
-local function terminarCarrera()
-	ponerFase("Fin", ahora() + ConfiguracionCarrera.TiempoPantallaFinal)
-	-- A TODOS los clientes, también a quienes miraban desde el lobby.
-	ResultadosCarrera:FireAllClients(armarResultados())
-	-- Congelamos a todos mientras se ven los resultados.
-	for jugador in participantes do
-		ServicioMulitas.congelar(jugador, true)
-	end
-	task.wait(ConfiguracionCarrera.TiempoPantallaFinal)
-
+-- Borra la carrera y manda a los corredores al lobby, descongelados.
+-- Se usa al terminar cada carrera y también si algo falló a mitad de camino.
+local function devolverAlLobby()
 	SeguimientoCarrera.terminar()
 	-- Vaciamos la lista ANTES de reaparecer: así puntoDeReaparicion los manda
 	-- al lobby y no a la parrilla.
@@ -238,7 +231,31 @@ local function terminarCarrera()
 	end
 end
 
+local function terminarCarrera()
+	ponerFase("Fin", ahora() + ConfiguracionCarrera.TiempoPantallaFinal)
+	-- A TODOS los clientes, también a quienes miraban desde el lobby.
+	ResultadosCarrera:FireAllClients(armarResultados())
+	-- Congelamos a todos mientras se ven los resultados.
+	for jugador in participantes do
+		ServicioMulitas.congelar(jugador, true)
+	end
+	task.wait(ConfiguracionCarrera.TiempoPantallaFinal)
+	devolverAlLobby()
+end
+
 -- ── Arranque ────────────────────────────────────────────────────────────────
+
+-- Una vuelta completa del ciclo: lobby, largada, carrera y fin.
+local function jugarUnaPartida()
+	ponerFase("Lobby", 0)
+	esperarEnLobby()
+	local lista = prepararLargada()
+	if #lista > 0 then
+		hacerCuentaRegresiva()
+		correr()
+		terminarCarrera()
+	end
+end
 
 local function alSalirJugador(jugador: Player)
 	participantes[jugador] = nil
@@ -256,13 +273,24 @@ function Partida.iniciar(datosPista: ConstruirPista.DatosPista)
 	-- terminaría y Principal se quedaría trabado aquí.
 	task.spawn(function()
 		while true do
-			ponerFase("Lobby", 0)
-			esperarEnLobby()
-			local lista = prepararLargada()
-			if #lista > 0 then
-				hacerCuentaRegresiva()
-				correr()
-				terminarCarrera()
+			-- xpcall ("llamada protegida") corre la función y, si da error, en vez
+			-- de matar este hilo llama a la segunda función con el error y
+			-- devuelve false. Sin esto, un solo error en cualquier parte de la
+			-- carrera dejaba al servidor sin carreras para siempre.
+			-- debug.traceback agrega al mensaje la lista de funciones por las que
+			-- pasó, para encontrar dónde falló.
+			local mensaje = ""
+			local bien = xpcall(jugarUnaPartida, function(problema: any)
+				mensaje = debug.traceback(tostring(problema))
+			end)
+			if not bien then
+				warn("Error en la partida; se vuelve al lobby.\n" .. mensaje)
+				-- La limpieza también va protegida: si el error viene de un
+				-- jugador en mal estado, podría repetirse aquí.
+				pcall(devolverAlLobby)
+				-- Una pausa antes de reintentar: si el error se repite siempre, así
+				-- no se repite miles de veces por segundo trabando el servidor.
+				task.wait(ConfiguracionCarrera.EsperaTrasError)
 			end
 		end
 	end)

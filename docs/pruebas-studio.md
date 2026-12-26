@@ -73,3 +73,10 @@ Esta es la lista de lo que hay que probar en Studio, con qué mirar en cada caso
   maneja normal; nunca "vuelve" sola al lugar anterior.
 - Con *Incoming Replication Lag* en 0,3: reaparecer con R varias veces. Si la mulita
   vuelve sola al lugar donde estaba, es el problema B4 (anotarlo).
+
+### M4 — Un error dentro de la partida
+- Provocar un error a propósito (solo para probar, y después deshacerlo): en
+  `Partida.luau`, al principio de `correr()`, agregar `error("prueba")`.
+- Esperado: en el Output sale "Error en la partida; se vuelve al lobby." con la
+  lista de funciones; los corredores vuelven al lobby descongelados; a los 5 s vuelve
+  a empezar la cuenta del lobby. Borrar la línea de prueba al terminar.
