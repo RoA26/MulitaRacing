@@ -245,3 +245,79 @@ empezar la sesión.
 3. **Tutorial corto** en la primera carrera.
 4. **Interfaz legible en celular**: escala según el tamaño de pantalla.
 5. **Cámara y efectos del galope**: pulir lo que ya hay.
+
+## Estado de la segunda tanda
+
+| Punto | Estado | Commits |
+|-------|--------|---------|
+| 1. Probar en Studio (Play, consola, carrera contra 7 IA en las 3 pistas) | **bloqueado**: sin conexión con Studio | — |
+| 2. Jugar con teclado simulado y capturas | **bloqueado**: sin conexión con Studio | — |
+| 3. Medir (vueltas, IA, castigos, rendimiento) | **bloqueado**: sin conexión con Studio | — |
+| 4. Guardado con bloqueo de sesión | hecho, con prueba | `0a1d6f5` |
+| 5. Pulir: mando | hecho | `1356e36` |
+| 5. Pulir: controles táctiles | hecho | `4aaac44` |
+| 5. Pulir: interfaz legible en celular | hecho | `980a547`, `c7e1852` |
+| 5. Pulir: tutorial de la primera carrera | hecho | `554b94b`, `41818a7` |
+| 5. Pulir: cámara | hecho | `09f2892` |
+| 5. Pulir: efectos del galope | hecho | `5e98b78` |
+| 6. Repetir 1-3 después de pulir | **bloqueado**: sin conexión con Studio | — |
+
+## Resumen de la segunda tanda
+
+**No hubo conexión con Roblox Studio.** No había herramientas MCP de Studio, y
+Studio y `rojo serve` no estaban abiertos. Por eso los puntos 1, 2, 3 y 6 (probar,
+jugar, medir y repetir) no se hicieron. **Nada de esta tanda se probó en Studio.**
+Todo pasa `bash scripts/comprobar.sh`: tipos, requires en círculo, 13 pruebas y
+construcción.
+
+### Guardado (punto 4)
+- **Bloqueo de sesión**: el nuevo `ReglasSesion` es puro y tiene prueba de 107
+  comprobaciones.
+  - Junto con los datos se guarda "los usa tal servidor hasta tal hora" (6 minutos,
+    renovado en cada autoguardado).
+  - Un servidor solo escribe si la marca es suya. Si un servidor se cae, la marca
+    vence sola.
+  - Al salir y al cerrar se guarda y se suelta la marca.
+  - Si no se pueden cargar los datos (o siguen en uso en otro servidor después de
+    esperar unos 30 s), el jugador corre igual y nunca se sobrescribe lo guardado.
+  - Los datos del formato viejo se siguen leyendo.
+- **Monedas ganadas mientras se cargan los datos**: ahora quedan en espera y se
+  suman al terminar la carga. Antes se perdían.
+- F1 y F5 de la auditoría final quedan arreglados.
+
+### Pulido (punto 5), sin mecánicas nuevas
+- **Mando**:
+  - el gatillo derecho acelera y el izquierdo frena;
+  - la palanca gira, con zona muerta y más giro cuanto más se inclina;
+  - la cruz también gira.
+- **Celular**:
+  - botones propios: ◀ ▶, GALOPE, FRENAR, PODER y ↺. ↺ y PODER solo se ven en
+    carrera;
+  - la mulita acelera sola;
+  - se apagan los controles táctiles de Roblox.
+- **Interfaz en celular**:
+  - escala según el alto de la pantalla (entre 0,6 y 1) y letras de 20 como
+    mínimo;
+  - el anillo del galope y su mensaje ya no tapan el velocímetro en pantallas
+    bajas.
+- **Tutorial**: 5 consejos cortos en la primera carrera de cada visita, con textos
+  para teclado, mando o pantalla táctil.
+- **Cámara**:
+  - no se mete en los muros;
+  - no gira de golpe si la mulita queda de punta;
+  - el campo de visión del turbo se abre más suave.
+- **Galope**:
+  - pulso suave al acertar y mensaje con "pop";
+  - las dos cosas se apagan con efectos reducidos;
+  - una prueba comprueba que no son destellos.
+
+### Lo que no se tocó (como se pidió)
+B5 (margen de velocidad) y el duelo de tiempo.
+
+### Para la próxima sesión
+1. Abrir Studio con el lugar de Mulita Racing, correr `rojo serve`, conectar el
+   plugin de Rojo y tener el MCP de Studio conectado a Claude Code. Así se pueden
+   hacer los puntos 1-3 y 6.
+2. O probar a mano siguiendo `docs/pruebas-studio.md` (sección "Estado" y
+   "Segunda tanda").
+3. Subir los cambios (lo hace Aatenea): `git push origin trabajo-autonomo --tags`

@@ -6,6 +6,42 @@ comprobó que `luau-lsp` no da errores, que la prueba de `ReglasGalope` pasa y q
 
 Esta es la lista de lo que hay que probar en Studio, con qué mirar en cada caso.
 
+## Estado (segunda tanda, 25/12/2026)
+
+### Lo que se probó de verdad
+
+**En Studio: nada.** En esa sesión no había conexión con Roblox Studio: ninguna
+herramienta MCP de Studio, y ni Studio ni `rojo serve` estaban abiertos. Por eso
+no se pudo dar Play, leer la consola, jugar con teclado simulado, sacar capturas
+ni medir tiempos por vuelta, caídas de la IA, castigos o rendimiento. Ninguna
+línea de este documento dice que algo funcione en Studio.
+
+**Fuera de Studio** (`bash scripts/comprobar.sh`, pasa entero en el último commit):
+
+| Qué | Resultado |
+|-----|-----------|
+| Tipos (luau-lsp, `--!strict`) | sin errores |
+| Requires en círculo | ninguno |
+| 13 pruebas con luau | todas pasan (unas 130 000 comprobaciones) |
+| `ReglasSesion` (nueva): bloqueo de sesión | 107 comprobaciones: servidor caído (la sesión vence y otro la toma), cambio rápido de servidor (se espera y no se pierde la última carrera), guardado al salir y al cerrar con 8 jugadores, Roblox caído (nunca se pisa lo guardado), salir y volver al mismo servidor, UpdateAsync repetido |
+| `ReglasVelocidad`: nadie es castigado por un poder o un golpe | pasa |
+| Efectos sin destellos y escala del celular (en `ReglasSuperTurbo`) | pasa |
+| `rojo build` | construye |
+
+### Lo que tienes que probar tú
+
+Todo lo de este documento, y en especial:
+1. **Puntos 1-3 del encargo** (no se pudieron hacer): Play, consola sin errores,
+   una carrera completa contra 7 IA en las 3 pistas; jugar todo con teclado; anotar
+   tiempos por vuelta, caídas/atascos de la IA, castigos injustos (deben ser 0,
+   mirar el Output) y rendimiento con 8 mulitas (*View → Performance Stats*, o
+   Ctrl+Shift+F5 para ver los cuadros por segundo).
+2. **Lo nuevo de la segunda tanda** (secciones de abajo): guardado con bloqueo de
+   sesión, mando, controles táctiles, interfaz en celular, tutorial, cámara y
+   efectos del galope.
+3. **Varios jugadores reales, lag y sensación de manejo**: solo se pueden juzgar
+   jugando.
+
 ## Cómo preparar las pruebas
 
 - **Varios jugadores**: pestaña *Test* → *Clients and Servers* → elegir 2 o 3 jugadores
@@ -284,3 +320,51 @@ publicado en Roblox para que el DataStore funcione.
 - Todos ven la skin puesta de los demás.
 - Cerrar el servidor con los 3 adentro (Stop) y volver a entrar: nadie pierde
   monedas (se guardan al cerrar).
+
+
+## Segunda tanda — guardado y pulido
+
+Para probar el celular en Studio: pestaña *Test* → *Device* (emulador): elegir un
+teléfono apaisado (por ejemplo, iPhone 14 o Galaxy S22) y tocar con el mouse.
+
+### Con 1 jugador
+- **Guardado** (juego publicado y API Services activado):
+  - Entrar, ganar monedas, salir. Volver a entrar enseguida: las monedas están (la
+    sesión se soltó al salir y no hay que esperar). En el Output no debe aparecer
+    "siguen en uso en otro servidor".
+  - Detener el juego con *Stop* en medio de una carrera y volver a darle Play: las
+    monedas del último autoguardado están (BindToClose guarda y suelta).
+  - Datos viejos (de antes del bloqueo): si ya tenías monedas guardadas, siguen ahí.
+- **Mando** (conectar uno a la computadora): gatillo derecho acelera, izquierdo
+  frena, palanca izquierda y cruz giran (la palanca gira más cuanto más se
+  inclina); A galope, X poder, Y reaparecer. Con la palanca suelta, la mulita no
+  debe girar sola.
+- **Celular** (emulador):
+  - Se ven ◀ ▶ abajo a la izquierda y GALOPE (verde, grande) y FRENAR abajo a la
+    derecha. No se ven la palanca ni el botón de salto de Roblox.
+  - La mulita acelera sola; FRENAR frena y va marcha atrás; ◀ ▶ giran mientras se
+    mantienen apretados (también los dos dedos a la vez: girar y galopar).
+  - En carrera aparecen ↺ (arriba de ◀) y PODER (arriba de GALOPE); en el lobby no.
+    El recuadro del poder queda encima de PODER, sin taparlo.
+  - Nada se pisa: panel de arriba a la izquierda, selector de mulita en el lobby,
+    monedas y botón Efectos arriba a la derecha, velocímetro abajo al centro,
+    anillo del galope encima del velocímetro, podio y tienda enteros en pantalla.
+  - Todas las letras se leen (ninguna menor que 12 en pantalla).
+- **Tutorial** (primera carrera de la visita): consejos de a uno, arriba al
+  centro: manejar (en la cuenta regresiva), galope (4 s después del ¡YA!),
+  estamina (después del primer galope), poder (al agarrar el primero), reaparecer
+  (a los 45 s). En la segunda carrera no aparece. Los textos dicen las teclas del
+  teclado, los botones del mando o los táctiles según con qué juegues.
+- **Cámara**: en las curvas del Cañón (muros altos) la cámara no se mete en el
+  muro; al salir de la curva vuelve suave a su lugar. Tras un golpe de herradura o
+  el globo no gira de golpe. El turbo abre la vista de forma suave.
+- **Galope**: al acertar, un aro sale del círculo y se desvanece; el mensaje
+  aparece con un pequeño "pop". Con "Efectos: reducidos" no hay aro ni pop.
+
+### Con 3 jugadores
+- Uno con teclado, uno con el emulador de celular: los dos ven su propia
+  interfaz bien; el tutorial sale a cada uno en su primera carrera.
+- **Bloqueo de sesión entre servidores** (solo en el juego publicado, con dos
+  servidores): entrar a un servidor, ganar monedas y pasar a otro servidor con
+  "Unirse" desde la página del juego. En el segundo, las monedas tienen que
+  incluir la última carrera.

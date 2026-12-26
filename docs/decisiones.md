@@ -212,3 +212,7 @@ y cambiarla si no convence.
     en el DataStore. Es lo más simple: son 5 consejos cortos que no molestan, y no
     hace falta un remoto nuevo ni cambiar el formato de los datos guardados. Si
     después molesta a quien vuelve seguido, se puede guardar un "ya lo vio".
+63. **Si el último guardado al salir falla del todo** (Roblox caído), la sesión
+    queda tomada hasta que vence (6 minutos). En ese rato, el jugador que entra a
+    otro servidor espera unos 30 s y corre sin guardar. Se prefiere eso a arriesgar
+    que se pisen datos.
