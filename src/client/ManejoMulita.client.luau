@@ -146,7 +146,7 @@ local function alSimular(dt: number)
 	-- ¿Va hacia adelante o hacia atrás? Solo cambiamos de opinión si casi toda la
 	-- velocidad va a lo largo de la mulita (ver ProporcionCambioSentido).
 	local haciaAdelante = horizontal:Dot(adelante)
-	if math.abs(haciaAdelante) >= horizontal.Magnitude * Manejo.ProporcionCambioSentido and math.abs(haciaAdelante) > 0.1 then
+	if math.abs(haciaAdelante) >= horizontal.Magnitude * Manejo.ProporcionCambioSentido and math.abs(haciaAdelante) > Manejo.VelocidadCasiQuieta then
 		sentido = if haciaAdelante > 0 then 1 else -1
 	end
 	-- rapidez: velocidad con signo (+ adelante, - marcha atrás).
@@ -193,10 +193,10 @@ local function alSimular(dt: number)
 	-- más fracción. Usamos math.exp para que dé lo mismo a 30 o a 144 cuadros
 	-- por segundo.
 	local direccionObjetivo = if rapidez >= 0 then adelante else -adelante
-	local direccionActual = if horizontal.Magnitude > 0.1 then horizontal.Unit else direccionObjetivo
+	local direccionActual = if horizontal.Magnitude > Manejo.VelocidadCasiQuieta then horizontal.Unit else direccionObjetivo
 	local mezcla = 1 - math.exp(-Manejo.Agarre * dt)
 	local nuevaDireccion = direccionActual:Lerp(direccionObjetivo, mezcla)
-	if nuevaDireccion.Magnitude < 0.001 then
+	if nuevaDireccion.Magnitude < Manejo.LargoMinimoDireccion then
 		-- Pasa si iba exactamente al revés: elegimos directamente la nueva dirección.
 		nuevaDireccion = direccionObjetivo
 	end

@@ -112,7 +112,7 @@ mensaje.Size = UDim2.fromOffset(Interfaz.AnchoMensaje, Interfaz.AltoMensaje)
 mensaje.BackgroundTransparency = 1
 mensaje.Font = Enum.Font.GothamBold
 mensaje.TextSize = Interfaz.TamanoTexto
-mensaje.TextColor3 = Color3.new(1, 1, 1)
+mensaje.TextColor3 = ConfiguracionInterfaz.ColorTextoComun
 -- Contorno negro para que se lea sobre cualquier fondo.
 mensaje.TextStrokeTransparency = 0
 mensaje.Text = ""

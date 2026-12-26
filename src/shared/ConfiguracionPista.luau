@@ -94,8 +94,9 @@ local ConfiguracionPista = {
 	-- esconderlos.
 	MostrarCheckpoints = true,
 	TransparenciaCheckpoint = 0.85,
-	-- Grosor de la franja blanca de la línea de salida.
+	-- Grosor (a lo largo del camino) y alto de la franja blanca de la línea de salida.
 	GrosorLinea = 3,
+	AltoLinea = 0.2,
 
 	-- Parrilla de salida: 8 lugares en dos columnas, detrás de la línea.
 	Parrilla = table.freeze({

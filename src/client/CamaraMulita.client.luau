@@ -38,7 +38,7 @@ local function actualizarCamara(dt: number)
 	-- la cámara no cabecee en cada rampa.
 	local mirada = m.CFrame.LookVector
 	local plana = Vector3.new(mirada.X, 0, mirada.Z)
-	if plana.Magnitude < 0.01 then
+	if plana.Magnitude < Camara.LargoMinimoMirada then
 		plana = Vector3.new(0, 0, -1)
 	else
 		plana = plana.Unit

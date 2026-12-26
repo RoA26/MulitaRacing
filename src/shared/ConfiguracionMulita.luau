@@ -70,6 +70,15 @@ local Manejo = {
 	-- el sentido que traía. Sin esto, un derrape fuerte podía confundirse con
 	-- marcha atrás y dar vuelta la mulita de golpe.
 	ProporcionCambioSentido = 0.5,
+
+	-- Por debajo de esta velocidad (studs/s) consideramos que la mulita está
+	-- quieta: su dirección de movimiento no es confiable (podría apuntar a
+	-- cualquier lado por un temblor de la física).
+	VelocidadCasiQuieta = 0.1,
+
+	-- Si al mezclar dos direcciones el resultado mide menos que esto, es que eran
+	-- opuestas y se anularon: se usa directamente la dirección nueva.
+	LargoMinimoDireccion = 0.001,
 }
 
 -- ── Estamina ────────────────────────────────────────────────────────────────
@@ -276,6 +285,9 @@ local Camara = {
 	-- Si la cámara queda más lejos que esto de su lugar ideal (porque la mulita
 	-- se teletransportó), salta directo en vez de viajar suavemente.
 	DistanciaSalto = 80,
+	-- Si la mirada aplanada mide menos que esto, la mulita apunta casi recto
+	-- arriba o abajo: usamos una dirección fija para no girar la cámara al azar.
+	LargoMinimoMirada = 0.01,
 }
 
 -- table.freeze solo congela la tabla de afuera, no las de adentro.

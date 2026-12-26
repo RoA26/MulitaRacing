@@ -82,7 +82,7 @@ textoVelocidad.Size = UDim2.fromOffset(Estilo.DiametroFondo, Estilo.AltoTextoVel
 textoVelocidad.BackgroundTransparency = 1
 textoVelocidad.Font = Enum.Font.GothamBold
 textoVelocidad.TextSize = Estilo.TamanoTextoVelocidad
-textoVelocidad.TextColor3 = Color3.new(1, 1, 1)
+textoVelocidad.TextColor3 = ConfiguracionInterfaz.ColorTextoComun
 textoVelocidad.Text = "0"
 textoVelocidad.Parent = pantalla
 

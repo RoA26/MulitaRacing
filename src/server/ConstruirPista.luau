@@ -157,8 +157,9 @@ local function construirCheckpoints(carpeta: Folder): { CFrame }
 	-- Franja blanca en la línea de salida (el primer checkpoint).
 	local linea = crearBloque(
 		"LineaSalida",
-		Vector3.new(Pista.Ancho, 0.2, Pista.GrosorLinea),
-		lista[1] * CFrame.new(0, 0.1, 0),
+		Vector3.new(Pista.Ancho, Pista.AltoLinea, Pista.GrosorLinea),
+		-- Subida media altura: así queda apoyada justo sobre el camino.
+		lista[1] * CFrame.new(0, Pista.AltoLinea / 2, 0),
 		Pista.ColorLinea,
 		carpeta
 	)

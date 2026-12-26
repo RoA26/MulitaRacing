@@ -5,6 +5,9 @@
 -- (Los números del anillo del galope siguen en ConfiguracionMulita.Interfaz.)
 
 local ConfiguracionInterfaz = {
+	-- Color de los textos que no tienen uno propio (blanco).
+	ColorTextoComun = Color3.fromRGB(255, 255, 255),
+
 	-- Orden de las capas de pantalla: la de número más alto se dibuja encima.
 	Capas = table.freeze({
 		Velocimetro = 1,
