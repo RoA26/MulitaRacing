@@ -38,8 +38,17 @@ function ReglasIA.giroHacia(rumbo: number, deseado: number, ganancia: number): n
 	return math.clamp(diferencia * ganancia, -1, 1)
 end
 
--- ¿Acelera? Suelta el acelerador si tiene que girar mucho (curva cerrada).
-function ReglasIA.acelera(rumbo: number, deseado: number, dificultad: Dificultad): boolean
+-- ¿Acelera? Suelta el acelerador si tiene que girar mucho (curva cerrada),
+-- pero solo si ya va rápido. Una mulita casi quieta no puede girar (ver
+-- ManejoArcade: gira según su velocidad), así que si soltara el acelerador para
+-- girar se quedaría trabada para siempre (visto en Studio: IA detenidas de
+-- costado después de un choque, hasta que reaparecían a los 5 s).
+-- "rapidez" es su velocidad (studs/s) y "rapidezParaGirar", la velocidad a la
+-- que ya gira del todo (ConfiguracionMulita.Manejo.VelocidadParaGiroCompleto).
+function ReglasIA.acelera(rumbo: number, deseado: number, dificultad: Dificultad, rapidez: number, rapidezParaGirar: number): boolean
+	if rapidez < rapidezParaGirar then
+		return true
+	end
 	local diferencia = math.abs(ReglasIA.normalizarAngulo(deseado - rumbo))
 	return diferencia <= math.rad(dificultad.AnguloSoltarAcelerador)
 end

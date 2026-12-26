@@ -24,6 +24,17 @@ prueba.comprobar(ReglasIA.giroHacia(0, math.rad(30), 2) > 0, "objetivo a la izqu
 prueba.comprobar(ReglasIA.giroHacia(0, math.rad(-30), 2) < 0, "objetivo a la derecha: gira a la derecha")
 prueba.igual(ReglasIA.giroHacia(0, math.rad(170), 5), 1, "el giro no pasa de 1")
 -- Cruzando el ±180°: de 179° a -179° hay que girar 2° a la izquierda, no 358°.
+-- Acelerador: lo suelta para girar en una curva cerrada si ya va rápido, pero
+-- casi quieta acelera igual (si no, no puede girar y queda trabada).
+do
+	local normal = ConfiguracionIA.Dificultades.Normal
+	local paraGirar = ConfiguracionMulita.Manejo.VelocidadParaGiroCompleto
+	prueba.comprobar(ReglasIA.acelera(0, math.rad(10), normal, 40, paraGirar), "curva suave rápida: acelera")
+	prueba.comprobar(not ReglasIA.acelera(0, math.rad(120), normal, 40, paraGirar), "curva cerrada rápida: suelta")
+	prueba.comprobar(ReglasIA.acelera(0, math.rad(120), normal, 0, paraGirar), "quieta y de costado: acelera para poder girar")
+	prueba.comprobar(ReglasIA.acelera(0, math.rad(180), normal, paraGirar / 2, paraGirar), "lenta y al revés: acelera para poder girar")
+end
+
 local g = ReglasIA.giroHacia(math.rad(179), math.rad(-179), 1)
 prueba.comprobar(g > 0 and g < 0.1, "giro corto al cruzar ±180°: " .. g)
 

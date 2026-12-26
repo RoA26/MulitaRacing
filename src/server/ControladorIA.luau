@@ -159,7 +159,15 @@ local function manejar(piloto: Piloto, estado: EstadoIA, dt: number)
 
 	local deseado = ReglasIA.anguloDe(hacia.X, hacia.Z)
 	entradas.giro = ReglasIA.giroHacia(estado.manejo.rumbo, deseado, estado.dificultad.GananciaGiro)
-	entradas.acelerar = ReglasIA.acelera(estado.manejo.rumbo, deseado, estado.dificultad)
+	local velocidad = mulita.AssemblyLinearVelocity
+	local rapidez = Vector3.new(velocidad.X, 0, velocidad.Z).Magnitude
+	entradas.acelerar = ReglasIA.acelera(
+		estado.manejo.rumbo,
+		deseado,
+		estado.dificultad,
+		rapidez,
+		ConfiguracionMulita.Manejo.VelocidadParaGiroCompleto
+	)
 
 	-- Galope: primero, confirmar el que está abierto cuando toca.
 	local ahora = Reloj.ahora()

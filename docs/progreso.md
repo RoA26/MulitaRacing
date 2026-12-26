@@ -387,3 +387,11 @@ mecánicas nuevas, sin tocar B5 ni el duelo de tiempo.
    pasar el 0 en el mismo cuadro y, si va para el lado contrario, no se mezcla.
    Comprobado en Studio: detenida en la rampa de la Pradera, arranca y llega
    arriba a 38 studs/s.
+4. **IA trabada de costado** (`ReglasIA.acelera`, `ControladorIA`, con prueba).
+   Visto en Studio: 5 veces en una carrera de la Pradera, una IA quedó detenida
+   y mirando para otro lado (después de un choque o en una curva). Para girar
+   soltaba el acelerador, pero una mulita quieta no gira: quedaba trabada hasta
+   reaparecer a los 5 s. Ahora, si va más lenta que
+   `VelocidadParaGiroCompleto`, acelera igual. Comprobado en Studio: en la
+   siguiente carrera ninguna IA se trabó en medio de la pista (solo junto a mi
+   mulita, que estaba quieta en la largada a propósito).
