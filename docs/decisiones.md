@@ -81,3 +81,9 @@ y cambiarla si no convence.
     y `Pilotos.iniciar()` va al final de Principal, cuando ya todos escuchan.
 20. **La validación de velocidad solo revisa jugadores**: la física de una IA la
     calcula el servidor, no puede hacer trampa.
+21. **Dificultades de la IA por habilidad, no por velocidad**: cambian el volante,
+    cuánto anticipan las curvas, cuánto zigzaguean y el acierto del galope. Con la
+    configuración actual, la prueba mide: fácil 28 % perfectos, normal 63 %, difícil
+    94 %. Las IA de relleno se reparten fácil, normal, difícil, fácil… (configurable
+    en `ConfiguracionIA.DificultadesRelleno`).
+22. **Nombres de las IA** propios ("Pocha", "Rulo", "Chispa"…), sin personajes ajenos.
