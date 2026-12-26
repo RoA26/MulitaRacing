@@ -133,6 +133,16 @@ for _, pista in C.Pistas do
 		end
 		prueba.comprobar(angulo <= 120, string.format("%s: curva demasiado cerrada en el punto %d (%.0f°)", nombre, i + 1, angulo))
 		prueba.comprobar(largoPlano(a, b) >= C.Ancho, string.format("%s: tramo %d muy corto", nombre, i))
+		-- Las curvas, planas a los dos lados. Si en una curva también cambia la
+		-- pendiente, queda un agujero en la esquina de afuera (visto en Studio:
+		-- había agujeros en el Cañón y el Glaciar). Así, además, la pendiente
+		-- solo cambia en rectas, donde los tramos se juntan sin escalón.
+		if angulo > 1 then
+			prueba.comprobar(
+				a.Y == b.Y and b.Y == c.Y,
+				string.format("%s: la curva del punto %d no es plana (cambia la pendiente en una curva)", nombre, i + 1)
+			)
+		end
 	end
 	prueba.comprobar(sube, nombre .. ": no tiene rampa")
 	prueba.comprobar(baja, nombre .. ": no tiene bajada")

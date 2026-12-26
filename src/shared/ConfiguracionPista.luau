@@ -9,6 +9,14 @@
 -- último se une con el primero (circuito cerrado). X = derecha, Z = atrás
 -- (en Roblox "adelante" es -Z) e Y = altura. Entre dos puntos seguidos hay un
 -- "segmento": el segmento 1 va del punto 1 al 2, y así.
+--
+-- Regla para subidas y bajadas: la pendiente solo puede cambiar en una RECTA
+-- (el segmento de antes y el de después van en la misma dirección vista desde
+-- arriba), y las curvas tienen que ser planas a los dos lados. Si una curva y
+-- un cambio de pendiente caen en el mismo punto, queda un agujero en la esquina
+-- de afuera (ahí no se puede poner el disco que tapa las curvas: sobresaldría).
+-- Además, la curva de arriba de una subida taparía la subida con su disco: las
+-- curvas van al pie de las pendientes, no arriba. La prueba de pistas lo revisa.
 
 -- Un lugar dentro de la pista: un segmento y qué fracción de su largo
 -- (0 = al principio, 0,5 = a la mitad, 1 = al final).
@@ -160,12 +168,13 @@ local Pradera: Tema = {
 --        3 ── 4 ── 5
 --      ╱            ╲
 --     2              6
---     ↑              7   ← subida
+--     ↑              7   ← subida (hasta el 8)
 --     │ (largada)    8   ← meseta
---     1              9   ← bajada
---     15 ╲          10
---     14   11 ─────╯
---       ╲ 13 ─ 12
+--     1              9   ← bajada (hasta el 10)
+--     16             10
+--     15 ╲           11
+--         14       ╱
+--          ╲ 13 ─ 12
 local Canon: Tema = {
 	Nombre = "Cañón",
 	Origen = Vector3.new(600, 100, 0),
@@ -175,32 +184,33 @@ local Canon: Tema = {
 		Vector3.new(30, 0, -150), -- 3: curva norte
 		Vector3.new(100, 0, -180), -- 4
 		Vector3.new(170, 0, -150), -- 5
-		Vector3.new(200, 0, -80), -- 6
-		Vector3.new(200, 10, -20), -- 7: arriba de la rampa (10 de alto)
-		Vector3.new(200, 10, 40), -- 8: fin de la meseta
-		Vector3.new(200, 0, 120), -- 9: pie de la bajada
-		Vector3.new(170, 0, 180), -- 10
-		Vector3.new(100, 0, 200), -- 11: entrada de la S
-		Vector3.new(60, 0, 260), -- 12
-		Vector3.new(0, 0, 260), -- 13
-		Vector3.new(-30, 0, 200), -- 14
-		Vector3.new(0, 0, 160), -- 15
+		Vector3.new(200, 0, -100), -- 6: curva (plana, antes de la recta de la rampa)
+		Vector3.new(200, 0, -60), -- 7: pie de la rampa
+		Vector3.new(200, 10, 0), -- 8: arriba de la rampa (10 de alto)
+		Vector3.new(200, 10, 40), -- 9: fin de la meseta
+		Vector3.new(200, 0, 120), -- 10: pie de la bajada
+		Vector3.new(200, 0, 160), -- 11: curva (plana, después de la bajada)
+		Vector3.new(100, 0, 200), -- 12: entrada de la S
+		Vector3.new(60, 0, 260), -- 13
+		Vector3.new(0, 0, 260), -- 14
+		Vector3.new(-30, 0, 200), -- 15
+		Vector3.new(0, 0, 160), -- 16
 	}),
 	Checkpoints = table.freeze({
 		lugar(1, 0.3), -- línea de salida/meta
 		lugar(2, 0.5), -- entrada curva norte
 		lugar(4, 0.5), -- salida curva norte
-		lugar(6, 0.5), -- antes de la rampa
-		lugar(7, 0.5), -- meseta
-		lugar(9, 0.5), -- después de la bajada
-		lugar(11, 0.5), -- la S
-		lugar(13, 0.5), -- salida de la S
+		lugar(7, 0.5), -- rampa
+		lugar(8, 0.5), -- meseta
+		lugar(11, 0.5), -- después de la bajada
+		lugar(12, 0.5), -- la S
+		lugar(14, 0.5), -- salida de la S
 	}),
 	CajasPoder = table.freeze({
 		fila(1, 0.6), -- recta principal
 		fila(4, 0.5), -- curva norte
-		fila(7, 0.5), -- meseta
-		fila(11, 0.5), -- entrada de la S
+		fila(8, 0.5), -- meseta
+		fila(12, 0.5), -- entrada de la S
 	}),
 	ColorCamino = Color3.fromRGB(215, 170, 110), -- arena
 	MaterialCamino = "Sand",
@@ -228,19 +238,19 @@ local Canon: Tema = {
 }
 
 -- ── Pista 3: Glaciar ─────────────────────────────────────────────────────────
--- La subida va en diagonal hasta una meseta con curva, arriba de todo.
+-- Una subida recta hasta una meseta con curva, arriba de todo.
 --
---        3 ── 4
---      ╱        ╲
---     2          5   ← subida en diagonal
---     ↑          6   ← meseta
+--        3 ──── 4
+--      ╱        5   ← subida (hasta el 6)
+--     2         6
+--     ↑         7   ← meseta
 --     │           ╲
---     │ (largada)   7
---     1             8   ← empieza la bajada
---      ╲          ╱
---       13      9
---         ╲  10
---        12 11
+--     │ (largada)   8
+--     1             9   ← bajada (hasta el 10)
+--      ╲            10
+--       15          11
+--         ╲      ╱
+--      14  13 ─ 12
 local Glaciar: Tema = {
 	Nombre = "Glaciar",
 	Origen = Vector3.new(-600, 100, 0),
@@ -248,32 +258,34 @@ local Glaciar: Tema = {
 		Vector3.new(0, 0, 100), -- 1: recta principal
 		Vector3.new(0, 0, -100), -- 2
 		Vector3.new(50, 0, -160), -- 3: curva norte
-		Vector3.new(130, 0, -160), -- 4: pie de la subida
-		Vector3.new(160, 12, -100), -- 5: arriba (12 de alto)
-		Vector3.new(160, 12, -20), -- 6: meseta
-		Vector3.new(220, 12, 20), -- 7: curva en la meseta
-		Vector3.new(220, 12, 80), -- 8: empieza la bajada
-		Vector3.new(160, 0, 140), -- 9: pie de la bajada
-		Vector3.new(100, 0, 140), -- 10
-		Vector3.new(60, 0, 200), -- 11
-		Vector3.new(10, 0, 230), -- 12: curva cerrada
-		Vector3.new(-20, 0, 170), -- 13
+		Vector3.new(160, 0, -160), -- 4: esquina (plana, antes de la recta de la subida)
+		Vector3.new(160, 0, -120), -- 5: pie de la subida
+		Vector3.new(160, 12, -60), -- 6: arriba (12 de alto)
+		Vector3.new(160, 12, -20), -- 7: meseta
+		Vector3.new(220, 12, 20), -- 8: curva en la meseta
+		Vector3.new(220, 12, 60), -- 9: empieza la bajada
+		Vector3.new(220, 0, 130), -- 10: pie de la bajada
+		Vector3.new(220, 0, 170), -- 11: curva (plana, después de la bajada)
+		Vector3.new(100, 0, 150), -- 12
+		Vector3.new(60, 0, 200), -- 13
+		Vector3.new(10, 0, 230), -- 14: curva cerrada
+		Vector3.new(-20, 0, 170), -- 15
 	}),
 	Checkpoints = table.freeze({
 		lugar(1, 0.3), -- línea de salida/meta
 		lugar(2, 0.5), -- entrada curva norte
 		lugar(3, 0.5), -- curva norte
-		lugar(4, 0.5), -- subida
-		lugar(6, 0.5), -- meseta
-		lugar(8, 0.5), -- bajada
-		lugar(10, 0.5), -- después de la bajada
-		lugar(12, 0.5), -- curva cerrada
+		lugar(5, 0.5), -- subida
+		lugar(7, 0.5), -- meseta
+		lugar(9, 0.5), -- bajada
+		lugar(12, 0.5), -- después de la bajada
+		lugar(14, 0.5), -- curva cerrada
 	}),
 	CajasPoder = table.freeze({
 		fila(1, 0.6), -- recta principal
 		fila(3, 0.5), -- curva norte
-		fila(6, 0.5), -- meseta
-		fila(10, 0.5), -- después de la bajada
+		fila(7, 0.5), -- meseta
+		fila(12, 0.5), -- después de la bajada
 	}),
 	ColorCamino = Color3.fromRGB(190, 215, 235), -- hielo
 	MaterialCamino = "Glacier",
@@ -326,7 +338,8 @@ local ConfiguracionPista = {
 	-- Ancho para 8 mulitas: dos filas de 4 caben con margen para adelantar.
 	Ancho = 40,
 	Grosor = 2,
-	-- Cada tramo se alarga un poco para que no queden rendijas entre tramos.
+	-- Cada tramo se alarga un poco para que no queden rendijas entre tramos
+	-- (menos en la punta donde cambia la pendiente: ver ConstruirPista).
 	Solape = 1,
 	-- En las curvas planas ponemos un disco para tapar el hueco entre tramos.
 	-- Es un poco más ancho que el camino para cubrir la esquina de afuera.

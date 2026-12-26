@@ -225,3 +225,11 @@ y cambiarla si no convence.
     que dice su comentario. Subir una rampa de 10° ahora frena unos 17 studs/s² en
     vez de 53: se llega arriba sin turbo. Bajarla acelera menos que antes (antes
     la mulita seguía acelerando en la bajada por encima de la velocidad máxima).
+65. **Las pendientes solo cambian en rectas y las curvas son planas.** Es lo más
+    simple para que no queden agujeros ni escalones: en una recta los tramos se
+    juntan justo en el borde de arriba, y en una curva plana el disco tapa la
+    esquina. Las curvas van al pie de las pendientes (si van arriba, el disco
+    sobresale por encima de la pendiente). Cambió el trazado del Cañón (la curva
+    antes de la rampa y la de después de la bajada quedaron 20 studs más afuera)
+    y del Glaciar (la subida y la bajada, que iban en diagonal, ahora son rectas;
+    la subida quedó un poco más empinada: 11,3° en vez de 10,1°).

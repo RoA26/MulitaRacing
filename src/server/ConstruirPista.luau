@@ -143,15 +143,31 @@ local function construirUnaPista(tema: Tema, padre: Instance): DatosPista
 		return punto(i) + diagonal * (lado * distancia * alargue)
 	end
 
+	-- Pendiente del segmento i (cuánto sube por cada stud que avanza).
+	local function pendiente(i: number): number
+		local a, b = punto(i), punto(i + 1)
+		return (b.Y - a.Y) / aplanar(b - a).Magnitude
+	end
+
 	-- Camino.
 	local materialCamino = material(tema.MaterialCamino)
 	for i = 1, cantidad do
 		local a, b = punto(i), punto(i + 1)
-		local largo = (b - a).Magnitude + Pista.Solape
+		-- Cada tramo se alarga un poco en cada punta (Solape) para tapar rendijas,
+		-- salvo en la punta donde cambia la pendiente: ahí el pedazo de más
+		-- sobresale por encima del tramo vecino y forma un escalón (de 0,1 studs,
+		-- pero alcanza para frenar en seco a una mulita, que no tiene roce). Como
+		-- la pendiente solo cambia en rectas (ver ConfiguracionPista), ahí los
+		-- dos tramos se juntan justo en el borde de arriba y no queda rendija.
+		local direccion = (b - a).Unit
+		local atras = if math.abs(pendiente(i - 1) - pendiente(i)) < 1e-6 then Pista.Solape / 2 else 0
+		local adelante = if math.abs(pendiente(i + 1) - pendiente(i)) < 1e-6 then Pista.Solape / 2 else 0
+		local desde, hasta = a - direccion * atras, b + direccion * adelante
+		local largo = (hasta - desde).Magnitude
 		-- lookAt inclina el tramo si a y b están a distinta altura: así salen
 		-- solas la rampa y la bajada. Lo bajamos medio grosor para que la cara
 		-- de arriba pase justo por los puntos.
-		local ubicacion = CFrame.lookAt((a + b) / 2, b) * CFrame.new(0, -Pista.Grosor / 2, 0)
+		local ubicacion = CFrame.lookAt((desde + hasta) / 2, hasta) * CFrame.new(0, -Pista.Grosor / 2, 0)
 		local tramo = crearBloque("Tramo" .. i, Vector3.new(Pista.Ancho, Pista.Grosor, largo), ubicacion, tema.ColorCamino, carpeta)
 		tramo.Material = materialCamino
 

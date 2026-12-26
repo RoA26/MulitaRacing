@@ -363,3 +363,18 @@ mecánicas nuevas, sin tocar B5 ni el duelo de tiempo.
    se frenaba en ~42 studs y la rampa mide 82. Ahora se descuenta lo que pone
    Roblox y la pendiente se siente solo con `EmpujePendientes`, como dice su
    comentario (y como suponía `FrenadoMinimo` de la validación).
+2. **Escalones y agujeros en las pistas** (`ConstruirPista`, `ConfiguracionPista`,
+   prueba de pistas). Visto en Studio: aun con el arreglo 1, las IA se frenaban
+   en seco al final de la meseta de la Pradera y en la meseta del Cañón. Cada
+   tramo se alargaba 0,5 studs en cada punta (`Solape`); donde cambia la
+   pendiente, ese pedazo sobresalía 0,07-0,1 studs por encima del tramo vecino,
+   y una mulita (sin roce) chocaba contra ese borde y quedaba a 1 studs/s.
+   Además, un escaneo encontró **agujeros** en el camino (22 puntos sin suelo en
+   el Cañón y 98 en el Glaciar) en las esquinas de afuera de curvas donde también
+   cambiaba la pendiente (ahí no se pone el disco de las curvas). Arreglo: sin
+   `Solape` en la punta donde cambia la pendiente; en el Cañón y el Glaciar, las
+   curvas pasan al pie de las pendientes (planas) y las subidas y bajadas son
+   rectas (puntos nuevos; checkpoints y cajas renumerados). La prueba de pistas
+   ahora exige curvas planas. Comprobado en Studio: 0 agujeros y 0 escalones en
+   las 3 pistas, y en la siguiente carrera (Cañón) **las 7 IA terminaron** (antes,
+   casi todas quedaban trabadas).
