@@ -13,7 +13,7 @@ Si la conversación se resume: releer `CLAUDE.md` y este archivo antes de seguir
 |------|--------|----------|
 | Paso 0 — limpieza (B3, B6, B13, B14) | hecho | — |
 | Fase 2 — carrera completa | hecho | fase-2 |
-| Fase 3 — mulitas con IA | pendiente | fase-3 |
+| Fase 3 — mulitas con IA | en curso | fase-3 |
 | Fase 4 — poderes | pendiente | fase-4 |
 | Fase 5 — súper turbo | pendiente | fase-5 |
 | Fase 6 — contenido (3 pistas, 4 mulitas) | pendiente | fase-6 |
@@ -53,7 +53,22 @@ Lo que falta es separar la lógica pura y probarla. Plan:
    a lo largo del tramo entre checkpoints, no en línea recta). Hecho.
 2. `ReglasEstamina`: recarga, cobro y si alcanza para galopar, con prueba. Hecho.
 3. Pruebas para Studio con 1 y 3 jugadores; etiqueta `fase-2`. Hecho.
-## Fase 3 — mulitas con IA (pendiente)
+## Fase 3 — mulitas con IA
+
+Plan:
+1. **Pilotos**: hoy todo el servidor usa `Player` como llave, pero una mulita de IA no
+   es un jugador. Nuevo módulo `Pilotos`: un piloto es un jugador o una IA, con un
+   `id` (el UserId de un jugador, o "IA_1"…) y un nombre. ServicioMulitas,
+   ControlGalope, SeguimientoCarrera, Partida y ValidarVelocidad pasan a usar pilotos.
+   La física de una IA la lleva el servidor (no tiene dueño cliente).
+2. **ManejoArcade** compartido: el cálculo del manejo sale de ManejoMulita a un módulo
+   en `shared`, para que la IA (en el servidor) maneje con las mismas reglas.
+3. **ReglasIA** (pura, con prueba) y **ConfiguracionIA**: 3 dificultades (fácil,
+   normal, difícil) que cambian la precisión del volante, cuánto mira adelante y el
+   acierto del galope (con fallos a propósito). Sin velocidad extra: solo habilidad.
+4. **ControladorIA**: llena los lugares vacíos hasta 8 en cada largada, sigue la
+   línea central de la pista, galopa en las rectas y se borra al volver al lobby.
+5. Revisión, pruebas para Studio y etiqueta `fase-3`.
 ## Fase 4 — poderes (pendiente)
 ## Fase 5 — súper turbo (pendiente)
 ## Fase 6 — contenido (pendiente)

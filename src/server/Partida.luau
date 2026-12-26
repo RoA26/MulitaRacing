@@ -18,12 +18,15 @@ local Reloj = require(ReplicatedStorage.Compartido.Reloj)
 local ConstruirPista = require(script.Parent.ConstruirPista)
 local ControlGalope = require(script.Parent.ControlGalope)
 local SeguimientoCarrera = require(script.Parent.SeguimientoCarrera)
+local Pilotos = require(script.Parent.Pilotos)
 local ReglasParticipantes = require(script.Parent.ReglasParticipantes)
 local ServicioMulitas = require(script.Parent.ServicioMulitas)
 local TiposCarrera = require(ReplicatedStorage.Compartido.TiposCarrera)
 
 local EstadoPartida = ReplicatedStorage:WaitForChild("EstadoPartida")
 local ResultadosCarrera = ReplicatedStorage:WaitForChild("Remotos"):WaitForChild("ResultadosCarrera") :: RemoteEvent
+
+type Piloto = Pilotos.Piloto
 
 local Partida = {}
 
@@ -33,7 +36,7 @@ local datos: ConstruirPista.DatosPista
 
 -- Jugadores de la carrera actual y su lugar en la parrilla.
 -- Vacía mientras se está en el lobby.
-local participantes: { [Player]: number? } = {}
+local participantes: { [Piloto]: number? } = {}
 
 -- Carreras que corrió cada jugador. Con más de 8 jugadores, corren primero los
 -- que corrieron menos. Ver ReglasParticipantes.
@@ -48,18 +51,27 @@ local function ponerFase(fase: string, finFase: number)
 	EstadoPartida:SetAttribute("FinFase", finFase)
 end
 
+-- Pone un atributo en el jugador del piloto (los ven todos los clientes, para la
+-- pantalla). Las IA no tienen pantalla: no hace nada.
+local function ponerEnJugador(piloto: Piloto, nombre: string, valor: any)
+	local jugador = piloto.jugador
+	if jugador ~= nil then
+		jugador:SetAttribute(nombre, valor)
+	end
+end
+
 -- ── Dónde aparece cada uno ──────────────────────────────────────────────────
 
 -- Un lugar del lobby donde no haya otra mulita. Antes se usaba el número del
 -- jugador en la lista, pero cuando alguien se va los números se corren y dos
 -- jugadores podían aparecer uno dentro del otro.
-local function lugarEnLobby(jugador: Player): CFrame
+local function lugarEnLobby(piloto: Piloto): CFrame
 	local distanciaLibre = ConfiguracionPista.Lobby.Separacion / 2
 	for _, lugar in datos.lobby do
 		local libre = true
-		for _, otro in Players:GetPlayers() do
+		for _, otro in Pilotos.lista() do
 			local mulita = ServicioMulitas.obtener(otro)
-			if otro ~= jugador and mulita ~= nil and (mulita.Position - lugar.Position).Magnitude < distanciaLibre then
+			if otro ~= piloto and mulita ~= nil and (mulita.Position - lugar.Position).Magnitude < distanciaLibre then
 				libre = false
 				break
 			end
@@ -74,14 +86,14 @@ end
 
 -- Le dice a ServicioMulitas dónde reaparece cada jugador según la fase:
 -- los participantes en la pista, el resto en el lobby.
-local function puntoDeReaparicion(jugador: Player): CFrame
-	local lugar = participantes[jugador]
+local function puntoDeReaparicion(piloto: Piloto): CFrame
+	local lugar = participantes[piloto]
 	if lugar == nil then
-		return lugarEnLobby(jugador)
+		return lugarEnLobby(piloto)
 	end
 	-- Durante la carrera, su último checkpoint. Antes (en la cuenta regresiva)
 	-- todavía no hay seguimiento: su lugar en la parrilla.
-	local corredor = SeguimientoCarrera.obtener(jugador)
+	local corredor = SeguimientoCarrera.obtener(piloto)
 	if corredor ~= nil then
 		return corredor.ultimoPunto
 	end
@@ -122,28 +134,35 @@ end
 
 -- Elige a los participantes, los lleva a la parrilla congelados y llena su
 -- estamina. Devuelve la lista en orden de parrilla.
-local function prepararLargada(): { Player }
+local function prepararLargada(): { Piloto }
 	local cupo = math.min(ConfiguracionCarrera.MaximoJugadores, #datos.parrilla)
 	-- Con más jugadores que lugares, corren primero los que corrieron menos.
 	local candidatos = Players:GetPlayers()
-	local lista = ReglasParticipantes.elegir(candidatos, carrerasCorridas, cupo)
-	carrerasCorridas = ReglasParticipantes.actualizarCorridas(candidatos, lista, carrerasCorridas)
+	local elegidos = ReglasParticipantes.elegir(candidatos, carrerasCorridas, cupo)
+	carrerasCorridas = ReglasParticipantes.actualizarCorridas(candidatos, elegidos, carrerasCorridas)
+	local lista: { Piloto } = {}
+	for _, jugador in elegidos do
+		local piloto = Pilotos.deJugador(jugador)
+		if piloto ~= nil then
+			table.insert(lista, piloto)
+		end
+	end
 
 	participantes = {}
 	EstadoPartida:SetAttribute("CantidadCorredores", #lista)
-	for lugar, jugador in lista do
-		participantes[jugador] = lugar
+	for lugar, piloto in lista do
+		participantes[piloto] = lugar
 		-- Atributos en el jugador: los ven todos los clientes (para la pantalla).
-		jugador:SetAttribute("Corriendo", true)
-		jugador:SetAttribute("Posicion", lugar)
-		jugador:SetAttribute("Vuelta", 1)
-		jugador:SetAttribute("TiempoFinal", nil)
+		ponerEnJugador(piloto, "Corriendo", true)
+		ponerEnJugador(piloto, "Posicion", lugar)
+		ponerEnJugador(piloto, "Vuelta", 1)
+		ponerEnJugador(piloto, "TiempoFinal", nil)
 
 		-- Primero congelar y después colocar: así, al terminar de colocarla,
 		-- la mulita se queda quieta hasta el "¡YA!".
-		ServicioMulitas.congelar(jugador, true)
-		ServicioMulitas.colocar(jugador, datos.parrilla[lugar])
-		ControlGalope.reiniciarEstamina(jugador)
+		ServicioMulitas.congelar(piloto, true)
+		ServicioMulitas.colocar(piloto, datos.parrilla[lugar])
+		ControlGalope.reiniciarEstamina(piloto)
 	end
 	return lista
 end
@@ -162,9 +181,9 @@ local function publicarProgreso()
 	local orden = SeguimientoCarrera.ordenados()
 	EstadoPartida:SetAttribute("CantidadCorredores", #orden)
 	for posicion, corredor in orden do
-		corredor.jugador:SetAttribute("Posicion", posicion)
-		corredor.jugador:SetAttribute("Vuelta", SeguimientoCarrera.vueltaActual(corredor))
-		corredor.jugador:SetAttribute("TiempoFinal", corredor.tiempoFinal)
+		ponerEnJugador(corredor.piloto, "Posicion", posicion)
+		ponerEnJugador(corredor.piloto, "Vuelta", SeguimientoCarrera.vueltaActual(corredor))
+		ponerEnJugador(corredor.piloto, "TiempoFinal", corredor.tiempoFinal)
 	end
 end
 
@@ -179,8 +198,8 @@ local function correr()
 	ponerFase(Nombres.Fases.Carrera, 0)
 
 	-- ¡YA!
-	for jugador in participantes do
-		ServicioMulitas.congelar(jugador, false)
+	for piloto in participantes do
+		ServicioMulitas.congelar(piloto, false)
 	end
 
 	local finPorGanador: number? = nil
@@ -224,8 +243,7 @@ local function armarResultados(): { TiposCarrera.Resultado }
 	local resultados: { TiposCarrera.Resultado } = {}
 	for posicion, corredor in SeguimientoCarrera.ordenados() do
 		table.insert(resultados, {
-			-- DisplayName es el nombre que el jugador eligió mostrar.
-			Nombre = corredor.jugador.DisplayName,
+			Nombre = corredor.piloto.nombre,
 			Posicion = posicion,
 			Tiempo = corredor.tiempoFinal,
 		})
@@ -241,13 +259,13 @@ local function devolverAlLobby()
 	-- al lobby y no a la parrilla.
 	local anteriores = participantes
 	participantes = {}
-	for jugador in anteriores do
-		jugador:SetAttribute("Corriendo", nil)
-		jugador:SetAttribute("Posicion", nil)
-		jugador:SetAttribute("Vuelta", nil)
-		jugador:SetAttribute("TiempoFinal", nil)
-		ServicioMulitas.congelar(jugador, false)
-		ServicioMulitas.reaparecer(jugador)
+	for piloto in anteriores do
+		ponerEnJugador(piloto, "Corriendo", nil)
+		ponerEnJugador(piloto, "Posicion", nil)
+		ponerEnJugador(piloto, "Vuelta", nil)
+		ponerEnJugador(piloto, "TiempoFinal", nil)
+		ServicioMulitas.congelar(piloto, false)
+		ServicioMulitas.reaparecer(piloto)
 	end
 end
 
@@ -256,8 +274,8 @@ local function terminarCarrera()
 	-- A TODOS los clientes, también a quienes miraban desde el lobby.
 	ResultadosCarrera:FireAllClients(armarResultados())
 	-- Congelamos a todos mientras se ven los resultados.
-	for jugador in participantes do
-		ServicioMulitas.congelar(jugador, true)
+	for piloto in participantes do
+		ServicioMulitas.congelar(piloto, true)
 	end
 	task.wait(ConfiguracionCarrera.TiempoPantallaFinal)
 	devolverAlLobby()
@@ -277,10 +295,13 @@ local function jugarUnaPartida()
 	end
 end
 
-local function alSalirJugador(jugador: Player)
-	participantes[jugador] = nil
-	carrerasCorridas[jugador] = nil
-	SeguimientoCarrera.quitar(jugador)
+local function alQuitarPiloto(piloto: Piloto)
+	participantes[piloto] = nil
+	SeguimientoCarrera.quitar(piloto)
+	local jugador = piloto.jugador
+	if jugador ~= nil then
+		carrerasCorridas[jugador] = nil
+	end
 end
 
 -- Arranca el ciclo. Se llama una sola vez, desde Principal, ANTES de crear las
@@ -288,7 +309,7 @@ end
 function Partida.iniciar(datosPista: ConstruirPista.DatosPista)
 	datos = datosPista
 	ServicioMulitas.definirPuntoDeReaparicion(puntoDeReaparicion)
-	Players.PlayerRemoving:Connect(alSalirJugador)
+	Pilotos.alQuitar(alQuitarPiloto)
 
 	-- task.spawn corre el ciclo "en paralelo": si no, este while true nunca
 	-- terminaría y Principal se quedaría trabado aquí.

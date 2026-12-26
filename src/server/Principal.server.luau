@@ -13,6 +13,7 @@ local ServicioMulitas = require(Servidor.ServicioMulitas)
 local ControlGalope = require(Servidor.ControlGalope)
 local ValidarVelocidad = require(Servidor.ValidarVelocidad)
 local Partida = require(Servidor.Partida)
+local Pilotos = require(Servidor.Pilotos)
 
 -- 1. La pista primero: todo lo demás necesita saber dónde están las cosas.
 local datosPista = ConstruirPista.construir()
@@ -25,3 +26,7 @@ ServicioMulitas.definirAlturaCaida(datosPista.alturaCaida)
 ServicioMulitas.iniciar()
 ControlGalope.iniciar()
 ValidarVelocidad.iniciar()
+
+-- 4. Al final, los pilotos: recién ahora se avisa de los jugadores que ya
+-- estaban, cuando todos los sistemas de arriba ya están escuchando.
+Pilotos.iniciar()

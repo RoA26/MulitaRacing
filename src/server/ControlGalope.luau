@@ -1,6 +1,6 @@
 --!strict
 -- ControlGalope
--- Lleva la estamina de cada jugador y decide si su galope sale perfecto, débil
+-- Lleva la estamina de cada piloto (jugador o IA) y decide si su galope sale perfecto, débil
 -- o perdido.
 -- Todo esto lo decide el servidor: si el cliente pudiera decir "tengo estamina"
 -- o "me salió perfecto", un tramposo tendría turbo perfecto infinito.
@@ -17,7 +17,6 @@
 -- Es un módulo (no un script suelto) para que la partida pueda llamar a
 -- reiniciarEstamina antes de cada largada. Lo arranca Principal con iniciar().
 
-local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
@@ -25,9 +24,12 @@ local ConfiguracionMulita = require(ReplicatedStorage.Compartido.ConfiguracionMu
 local Nombres = require(ReplicatedStorage.Compartido.Nombres)
 local Reloj = require(ReplicatedStorage.Compartido.Reloj)
 local LimiteMensajes = require(script.Parent.LimiteMensajes)
+local Pilotos = require(script.Parent.Pilotos)
 local ReglasEstamina = require(script.Parent.ReglasEstamina)
 local ReglasGalope = require(script.Parent.ReglasGalope)
 local ServicioMulitas = require(script.Parent.ServicioMulitas)
+
+type Piloto = Pilotos.Piloto
 
 local Estamina = ConfiguracionMulita.Estamina
 local Galope = ConfiguracionMulita.Galope
@@ -37,7 +39,7 @@ local IniciarGalope = Remotos:WaitForChild("IniciarGalope") :: RemoteEvent
 local ConfirmarGalope = Remotos:WaitForChild("ConfirmarGalope") :: RemoteEvent
 local ResultadoGalope = Remotos:WaitForChild("ResultadoGalope") :: RemoteEvent
 
--- Todo lo que el servidor recuerda del galope de un jugador.
+-- Todo lo que el servidor recuerda del galope de un piloto.
 type EstadoGalope = {
 	estamina: number,
 	-- Hora en que se abrió el anillo, o nil si no hay anillo abierto.
@@ -50,7 +52,7 @@ type EstadoGalope = {
 	esperaHasta: number,
 }
 
-local estados: { [Player]: EstadoGalope? } = {}
+local estados: { [Piloto]: EstadoGalope? } = {}
 
 local ControlGalope = {}
 
@@ -66,16 +68,26 @@ local function ponerAtributo(objeto: Instance, nombre: string, valor: number)
 	end
 end
 
+-- Le cuenta el resultado a la pantalla del jugador. Una IA no tiene pantalla:
+-- se entera leyendo los atributos de su mulita.
+local function avisar(piloto: Piloto, resultado: string)
+	local jugador = piloto.jugador
+	if jugador ~= nil then
+		ResultadoGalope:FireClient(jugador, resultado)
+	end
+end
+
 -- ── Paso 1: empezar el galope ───────────────────────────────────────────────
-local function alIniciarGalope(jugador: Player)
-	local estado = estados[jugador]
+-- Pública para que la IA galope con exactamente las mismas reglas.
+function ControlGalope.empezar(piloto: Piloto)
+	local estado = estados[piloto]
 	if estado == nil then
 		return
 	end
 
 	local t = ahora()
 	-- Cada condición es una regla del juego. Si alguna falla, rechazamos el pedido.
-	local mulita = ServicioMulitas.obtener(jugador)
+	local mulita = ServicioMulitas.obtener(piloto)
 	-- Anclada = congelada (por ejemplo, en la cuenta regresiva): no se galopa.
 	local tieneMulita = mulita ~= nil and not mulita.Anchored
 	local anilloCerrado = estado.inicioAnillo == nil
@@ -85,7 +97,7 @@ local function alIniciarGalope(jugador: Player)
 
 	if not (tieneMulita and anilloCerrado and sinTurbo and yaEspero and alcanzaEstamina) then
 		-- Avisamos al cliente para que borre el anillo que ya empezó a dibujar.
-		ResultadoGalope:FireClient(jugador, Nombres.Galope.Rechazado)
+		avisar(piloto, Nombres.Galope.Rechazado)
 		return
 	end
 
@@ -95,8 +107,8 @@ local function alIniciarGalope(jugador: Player)
 end
 
 -- ── Paso 2: confirmar el galope ─────────────────────────────────────────────
-local function alConfirmarGalope(jugador: Player)
-	local estado = estados[jugador]
+function ControlGalope.confirmar(piloto: Piloto)
+	local estado = estados[piloto]
 	if estado == nil then
 		return
 	end
@@ -117,7 +129,7 @@ local function alConfirmarGalope(jugador: Player)
 		-- abajo ya lo habría dado por perdido, pero el mensaje pudo llegar justo
 		-- entre dos vueltas del bucle). La estamina ya se cobró al empezar.
 		estado.esperaHasta = t + Galope.EsperaEntreGalopes
-		ResultadoGalope:FireClient(jugador, resultado)
+		avisar(piloto, resultado)
 		return
 	end
 
@@ -126,7 +138,7 @@ local function alConfirmarGalope(jugador: Player)
 	estado.velocidadExtra = turbo.VelocidadExtra
 	-- La espera se cuenta desde que TERMINA el turbo, para no poder encadenarlos.
 	estado.esperaHasta = estado.turboTerminaEn + Galope.EsperaEntreGalopes
-	ResultadoGalope:FireClient(jugador, resultado)
+	avisar(piloto, resultado)
 end
 
 -- ── Cada cuadro: recargar, vencer anillos y publicar atributos ──────────────
@@ -135,7 +147,7 @@ end
 -- aunque el servidor vaya más lento o más rápido.
 local function alPasarCuadro(dt: number)
 	local t = ahora()
-	for jugador, estado in estados do
+	for piloto, estado in estados do
 		if estado == nil then
 			continue
 		end
@@ -145,7 +157,7 @@ local function alPasarCuadro(dt: number)
 		if inicio ~= nil and t > inicio + Galope.DuracionAnillo + Galope.TiempoMaximoAtraso then
 			estado.inicioAnillo = nil
 			estado.esperaHasta = t + Galope.EsperaEntreGalopes
-			ResultadoGalope:FireClient(jugador, Nombres.Galope.Perdido)
+			avisar(piloto, Nombres.Galope.Perdido)
 		end
 
 		-- No se recarga mientras galopa (ver ReglasEstamina.recargar).
@@ -155,7 +167,7 @@ local function alPasarCuadro(dt: number)
 		-- Publicamos el estado en la mulita para que el cliente lo vea.
 		-- La estamina va redondeada hacia abajo: alcanza para la barra y cambia
 		-- muchas menos veces (menos mensajes por internet).
-		local mulita = ServicioMulitas.obtener(jugador)
+		local mulita = ServicioMulitas.obtener(piloto)
 		if mulita ~= nil then
 			ponerAtributo(mulita, "Estamina", math.floor(estado.estamina))
 			ponerAtributo(mulita, "EsperaHasta", estado.esperaHasta)
@@ -165,10 +177,10 @@ local function alPasarCuadro(dt: number)
 	end
 end
 
--- ── Jugadores que entran y salen ────────────────────────────────────────────
-local function alEntrarJugador(jugador: Player)
+-- ── Pilotos que entran y salen ──────────────────────────────────────────────
+local function alAgregarPiloto(piloto: Piloto)
 	-- Empieza con la barra llena para poder galopar en la largada.
-	estados[jugador] = {
+	estados[piloto] = {
 		estamina = Estamina.Maxima,
 		inicioAnillo = nil,
 		turboTerminaEn = 0,
@@ -177,14 +189,14 @@ local function alEntrarJugador(jugador: Player)
 	}
 end
 
-local function alSalirJugador(jugador: Player)
-	estados[jugador] = nil
+local function alQuitarPiloto(piloto: Piloto)
+	estados[piloto] = nil
 end
 
 -- Llena la estamina y borra galopes a medias. La partida lo usa antes de cada
 -- largada para que todos salgan en igualdad de condiciones.
-function ControlGalope.reiniciarEstamina(jugador: Player)
-	local estado = estados[jugador]
+function ControlGalope.reiniciarEstamina(piloto: Piloto)
+	local estado = estados[piloto]
 	if estado == nil then
 		return
 	end
@@ -197,15 +209,22 @@ end
 -- Arranca el control del galope. Se llama una sola vez, desde Principal.
 function ControlGalope.iniciar()
 	-- Con límite de mensajes por segundo (ver LimiteMensajes).
-	LimiteMensajes.conectar(IniciarGalope, alIniciarGalope)
-	LimiteMensajes.conectar(ConfirmarGalope, alConfirmarGalope)
+	-- Lo que manda un jugador se traduce a su piloto.
+	LimiteMensajes.conectar(IniciarGalope, function(jugador: Player)
+		local piloto = Pilotos.deJugador(jugador)
+		if piloto ~= nil then
+			ControlGalope.empezar(piloto)
+		end
+	end)
+	LimiteMensajes.conectar(ConfirmarGalope, function(jugador: Player)
+		local piloto = Pilotos.deJugador(jugador)
+		if piloto ~= nil then
+			ControlGalope.confirmar(piloto)
+		end
+	end)
 	RunService.Heartbeat:Connect(alPasarCuadro)
-	Players.PlayerAdded:Connect(alEntrarJugador)
-	Players.PlayerRemoving:Connect(alSalirJugador)
-
-	for _, jugador in Players:GetPlayers() do
-		alEntrarJugador(jugador)
-	end
+	Pilotos.alAgregar(alAgregarPiloto)
+	Pilotos.alQuitar(alQuitarPiloto)
 end
 
 return ControlGalope

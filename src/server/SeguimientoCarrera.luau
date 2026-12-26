@@ -19,7 +19,10 @@ local ConfiguracionMulita = require(ReplicatedStorage.Compartido.ConfiguracionMu
 local ConfiguracionPista = require(ReplicatedStorage.Compartido.ConfiguracionPista)
 local ConstruirPista = require(script.Parent.ConstruirPista)
 local ReglasCarrera = require(script.Parent.ReglasCarrera)
+local Pilotos = require(script.Parent.Pilotos)
 local ServicioMulitas = require(script.Parent.ServicioMulitas)
+
+type Piloto = Pilotos.Piloto
 
 local SeguimientoCarrera = {}
 
@@ -28,12 +31,12 @@ local SeguimientoCarrera = {}
 local velocidadTope = ConfiguracionMulita.Manejo.VelocidadMaxima + ConfiguracionMulita.Galope.Perfecto.VelocidadExtra
 
 export type Corredor = {
-	jugador: Player,
+	piloto: Piloto,
 	-- Su lugar en la parrilla (1 a 8).
 	lugarSalida: number,
 	-- Checkpoints cruzados en orden desde la largada.
 	cruces: number,
-	-- Última posición NUEVA que llegó del jugador (nil = recién teletransportado)
+	-- Última posición NUEVA que llegó de la mulita (nil = recién teletransportado)
 	-- y la hora en que llegó.
 	posicionAnterior: Vector3?,
 	tiempoAnterior: number,
@@ -106,23 +109,23 @@ end
 -- ── Ciclo de la carrera ─────────────────────────────────────────────────────
 
 -- Prepara una carrera nueva con estos participantes.
--- "participantes" dice el lugar de parrilla de cada jugador ({[Player]: número}).
+-- "participantes" dice el lugar de parrilla de cada piloto ({[Piloto]: número}).
 -- Es un mapa y no una lista porque si alguien se fue durante la cuenta regresiva
 -- hay un hueco, y cada uno debe conservar SU lugar (de ahí sale dónde reaparece).
 function SeguimientoCarrera.empezar(
 	datosPista: ConstruirPista.DatosPista,
-	participantes: { [Player]: number? },
+	participantes: { [Piloto]: number? },
 	inicio: number
 )
 	datos = datosPista
 	inicioCarrera = inicio
 	corredores = {}
-	for jugador, lugar in participantes do
+	for piloto, lugar in participantes do
 		if lugar == nil then
 			continue
 		end
 		table.insert(corredores, {
-			jugador = jugador,
+			piloto = piloto,
 			lugarSalida = lugar,
 			cruces = 0,
 			posicionAnterior = nil,
@@ -147,7 +150,7 @@ local function revisarAtascado(corredor: Corredor, mulita: BasePart, dt: number)
 	end
 	if corredor.tiempoQuieto > ConfiguracionCarrera.TiempoAtascado then
 		corredor.tiempoQuieto = 0
-		ServicioMulitas.reaparecer(corredor.jugador)
+		ServicioMulitas.reaparecer(corredor.piloto)
 	end
 end
 
@@ -165,7 +168,7 @@ function SeguimientoCarrera.actualizar(ahora: number, dt: number)
 			continue
 		end
 
-		local mulita = ServicioMulitas.obtener(corredor.jugador)
+		local mulita = ServicioMulitas.obtener(corredor.piloto)
 		if mulita == nil or mulita.Anchored then
 			-- Sin mulita o anclada (reapareciendo): olvidamos la posición anterior
 			-- para que el salto del teletransporte no cuente como cruce.
@@ -227,7 +230,7 @@ function SeguimientoCarrera.ordenados(): { Corredor }
 	local total = #d.checkpoints
 	return ReglasCarrera.ordenar(corredores, function(corredor: Corredor): ReglasCarrera.Avance
 		local progreso = -math.huge -- sin mulita (reapareciendo): último entre los de su avance
-		local mulita = ServicioMulitas.obtener(corredor.jugador)
+		local mulita = ServicioMulitas.obtener(corredor.piloto)
 		if mulita ~= nil then
 			local desde = d.checkpoints[ReglasCarrera.checkpointAnterior(corredor.cruces, total)].Position
 			local hacia = d.checkpoints[ReglasCarrera.siguienteCheckpoint(corredor.cruces, total)].Position
@@ -244,18 +247,18 @@ function SeguimientoCarrera.ordenados(): { Corredor }
 end
 
 -- Saca a un corredor (por ejemplo, si se fue del juego).
-function SeguimientoCarrera.quitar(jugador: Player)
+function SeguimientoCarrera.quitar(piloto: Piloto)
 	for indice, corredor in corredores do
-		if corredor.jugador == jugador then
+		if corredor.piloto == piloto then
 			table.remove(corredores, indice)
 			return
 		end
 	end
 end
 
-function SeguimientoCarrera.obtener(jugador: Player): Corredor?
+function SeguimientoCarrera.obtener(piloto: Piloto): Corredor?
 	for _, corredor in corredores do
-		if corredor.jugador == jugador then
+		if corredor.piloto == piloto then
 			return corredor
 		end
 	end

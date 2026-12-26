@@ -16,14 +16,16 @@
 -- Castigo: la mulita vuelve a donde estaba al principio de la ventana (antes de
 -- la trampa). Frenarla no alcanzaba: la distancia ganada quedaba ganada.
 
-local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
 local ConfiguracionMulita = require(ReplicatedStorage.Compartido.ConfiguracionMulita)
 local Mulitas = require(ReplicatedStorage.Compartido.Mulitas)
 local Reloj = require(ReplicatedStorage.Compartido.Reloj)
+local Pilotos = require(script.Parent.Pilotos)
 local ServicioMulitas = require(script.Parent.ServicioMulitas)
+
+type Piloto = Pilotos.Piloto
 
 local Manejo = ConfiguracionMulita.Manejo
 local Validacion = ConfiguracionMulita.ValidacionVelocidad
@@ -36,7 +38,7 @@ type Muestra = {
 	cframe: CFrame,
 }
 
--- Lo que recordamos de cada jugador.
+-- Lo que recordamos de cada jugador (las IA no se revisan).
 type Estado = {
 	-- La pieza que estamos midiendo. Si cambia (la mulita se recreó), empezamos
 	-- de cero: el salto de la vieja a la nueva no es un movimiento real.
@@ -48,7 +50,7 @@ type Estado = {
 	tiempoExcedido: number,
 }
 
-local estados: { [Player]: Estado? } = {}
+local estados: { [Piloto]: Estado? } = {}
 
 -- Velocidad máxima permitida AHORA para esta mulita (ya con margen).
 -- El turbo lo decide el servidor (ControlGalope) y lo escribe en atributos;
@@ -70,31 +72,31 @@ local function horizontal(vector: Vector3): number
 end
 
 -- Devuelve la mulita a la posición más vieja que recordamos.
-local function castigar(jugador: Player, estado: Estado, motivo: string)
+local function castigar(piloto: Piloto, estado: Estado, motivo: string)
 	-- warn escribe un aviso en la consola (Output) de Studio: útil para ver si la
 	-- validación salta por error al probar.
-	warn(string.format("%s: %s. Vuelve %.1f s atrás.", jugador.Name, motivo, os.clock() - estado.muestras[1].tiempo))
+	warn(string.format("%s: %s. Vuelve %.1f s atrás.", piloto.nombre, motivo, os.clock() - estado.muestras[1].tiempo))
 	local destino = estado.muestras[1].cframe
 	-- Olvidamos las muestras: después del teletransporte se empieza a medir de nuevo.
-	estados[jugador] = nil
+	estados[piloto] = nil
 	-- colocar la deja anclada un momento y con velocidad 0.
-	ServicioMulitas.colocar(jugador, destino)
+	ServicioMulitas.colocar(piloto, destino)
 end
 
-local function revisar(jugador: Player, dt: number)
-	local mulita = ServicioMulitas.obtener(jugador)
+local function revisar(piloto: Piloto, dt: number)
+	local mulita = ServicioMulitas.obtener(piloto)
 	-- Anclada = quieta a propósito (cuenta regresiva o teletransporte).
 	if mulita == nil or mulita.Anchored then
-		estados[jugador] = nil
+		estados[piloto] = nil
 		return
 	end
 
 	-- Seguimos con lo que había, salvo que sea la primera vez o una mulita nueva.
-	local anterior = estados[jugador]
+	local anterior = estados[piloto]
 	local estado: Estado = if anterior ~= nil and anterior.mulita == mulita
 		then anterior
 		else { mulita = mulita, muestras = {}, tiempoExcedido = 0 }
-	estados[jugador] = estado
+	estados[piloto] = estado
 
 	-- Guardamos la posición de ahora y borramos las que ya no hacen falta: nos
 	-- quedamos con justo una más vieja que la ventana (el punto de partida).
@@ -112,7 +114,7 @@ local function revisar(jugador: Player, dt: number)
 	-- un instante y recorra poco, sirve para lanzar a otra mulita fuera de la
 	-- pista. Ningún choque normal llega a esto.
 	if reportada > permitida * Validacion.FactorExtremo then
-		castigar(jugador, estado, string.format("golpe de velocidad de %.0f studs/s (máximo %.0f)", reportada, permitida))
+		castigar(piloto, estado, string.format("golpe de velocidad de %.0f studs/s (máximo %.0f)", reportada, permitida))
 		return
 	end
 	-- Algo por encima: tolerancia, porque un choque puede lanzarla un instante.
@@ -122,7 +124,7 @@ local function revisar(jugador: Player, dt: number)
 		estado.tiempoExcedido = math.max(estado.tiempoExcedido - dt, 0)
 	end
 	if estado.tiempoExcedido > Validacion.TiempoTolerancia then
-		castigar(jugador, estado, string.format("velocidad de %.0f studs/s (máximo %.0f)", reportada, permitida))
+		castigar(piloto, estado, string.format("velocidad de %.0f studs/s (máximo %.0f)", reportada, permitida))
 		return
 	end
 
@@ -135,22 +137,26 @@ local function revisar(jugador: Player, dt: number)
 	if transcurrido >= Validacion.VentanaMedicion then
 		local medida = horizontal(mulita.Position - primera.cframe.Position) / transcurrido
 		if medida > permitida then
-			castigar(jugador, estado, string.format("recorrió a %.0f studs/s (máximo %.0f)", medida, permitida))
+			castigar(piloto, estado, string.format("recorrió a %.0f studs/s (máximo %.0f)", medida, permitida))
 		end
 	end
 end
 
 local function alPasarCuadro(dt: number)
-	for _, jugador in Players:GetPlayers() do
-		revisar(jugador, dt)
+	-- Solo los jugadores: la física de una IA la calcula el propio servidor,
+	-- así que no puede hacer trampa.
+	for _, piloto in Pilotos.lista() do
+		if piloto.jugador ~= nil then
+			revisar(piloto, dt)
+		end
 	end
 end
 
 -- Arranca la validación. Se llama una sola vez, desde Principal.
 function ValidarVelocidad.iniciar()
 	RunService.Heartbeat:Connect(alPasarCuadro)
-	Players.PlayerRemoving:Connect(function(jugador: Player)
-		estados[jugador] = nil
+	Pilotos.alQuitar(function(piloto: Piloto)
+		estados[piloto] = nil
 	end)
 end
 

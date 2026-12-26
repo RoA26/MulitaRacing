@@ -1,6 +1,7 @@
 --!strict
 -- ServicioMulitas
--- Crea la mulita de cada jugador y es el ÚNICO que la mueve desde el servidor:
+-- Crea la mulita de cada piloto (jugador o IA) y es el ÚNICO que la mueve
+-- desde el servidor:
 -- teletransportar, congelar y devolver el control.
 -- ¿Por qué uno solo? Porque varias partes del juego (la partida, la validación
 -- de velocidad, las reapariciones) quieren tocar la mulita. Si cada una lo hiciera
@@ -16,6 +17,9 @@ local ConfiguracionMulita = require(ReplicatedStorage.Compartido.ConfiguracionMu
 local Mulitas = require(ReplicatedStorage.Compartido.Mulitas)
 local Reloj = require(ReplicatedStorage.Compartido.Reloj)
 local LimiteMensajes = require(script.Parent.LimiteMensajes)
+local Pilotos = require(script.Parent.Pilotos)
+
+type Piloto = Pilotos.Piloto
 
 local Apariencia = ConfiguracionMulita.Apariencia
 local Fisica = ConfiguracionMulita.Fisica
@@ -25,11 +29,11 @@ local PedirReaparecer = ReplicatedStorage:WaitForChild("Remotos"):WaitForChild("
 
 local ServicioMulitas = {}
 
--- {[Player]: BasePart?} = "para cada jugador, su pieza (o nil)".
-local mulitaDe: { [Player]: BasePart? } = {}
+-- {[Piloto]: BasePart?} = "para cada piloto, su pieza (o nil)".
+local mulitaDe: { [Piloto]: BasePart? } = {}
 -- Jugadores congelados a propósito (por ejemplo, en la cuenta regresiva).
 -- Mientras estén aquí, nadie les devuelve el control.
-local congelados: { [Player]: boolean? } = {}
+local congelados: { [Piloto]: boolean? } = {}
 
 local carpeta: Folder? = nil
 
@@ -37,14 +41,14 @@ local carpeta: Folder? = nil
 -- cae) hasta que Principal la defina con los datos de la pista.
 local alturaCaida = -math.huge
 
--- Hora en que cada jugador podrá volver a pedir reaparecer con R.
-local proximaReaparicionManual: { [Player]: number? } = {}
+-- Hora en que cada piloto podrá volver a pedir reaparecer con R.
+local proximaReaparicionManual: { [Piloto]: number? } = {}
 
 -- Cuántas veces se teletransportó cada mulita (ver colocar).
-local turnoColocar: { [Player]: number? } = {}
+local turnoColocar: { [Piloto]: number? } = {}
 
 -- Segundos seguidos que cada mulita lleva sobre el vacío (sin pista debajo).
-local tiempoSobreVacio: { [Player]: number? } = {}
+local tiempoSobreVacio: { [Piloto]: number? } = {}
 
 -- El rayo que busca pista debajo de cada mulita ignora a todas las mulitas: si
 -- no, una mulita encima de otra creería que tiene suelo. Se completa en iniciar(),
@@ -52,36 +56,38 @@ local tiempoSobreVacio: { [Player]: number? } = {}
 local parametrosVacio = RaycastParams.new()
 parametrosVacio.FilterType = Enum.RaycastFilterType.Exclude
 
--- Función que dice dónde debe reaparecer cada jugador. La define la partida
+-- Función que dice dónde debe reaparecer cada piloto. La define la partida
 -- (en el lobby, en la parrilla, en el último checkpoint…), así este módulo no
 -- necesita saber nada de carreras. La de aquí es solo un respaldo por si nadie
 -- definió otra.
-local function puntoPorDefecto(_jugador: Player): CFrame
+local function puntoPorDefecto(_jugador: Piloto): CFrame
 	return CFrame.new(Aparicion.PosicionDeRespaldo)
 end
-local puntoDeReaparicion: (Player) -> CFrame = puntoPorDefecto
+local puntoDeReaparicion: (Piloto) -> CFrame = puntoPorDefecto
 
-local crearMulita: (jugador: Player) -> ()
+local crearMulita: (piloto: Piloto) -> ()
 
 -- ── Control de la física ────────────────────────────────────────────────────
 
--- Devuelve al jugador el control de la física de su mulita, si corresponde.
+-- Devuelve al piloto el control de la física de su mulita, si corresponde.
 -- Se llama después de congelar, teletransportar o castigar.
-function ServicioMulitas.devolverControl(jugador: Player)
-	local mulita = mulitaDe[jugador]
-	if mulita == nil or mulita.Parent == nil or congelados[jugador] then
+function ServicioMulitas.devolverControl(piloto: Piloto)
+	local mulita = mulitaDe[piloto]
+	if mulita == nil or mulita.Parent == nil or congelados[piloto] then
 		return
 	end
 	mulita.Anchored = false
 	-- SetNetworkOwner solo funciona en piezas no ancladas que están en el mundo.
-	mulita:SetNetworkOwner(jugador)
+	-- Un jugador maneja su propia física (responde sin retraso); la de una IA la
+	-- calcula el servidor (nil = el servidor).
+	mulita:SetNetworkOwner(piloto.jugador)
 end
 
 -- Congela (ancla) o descongela la mulita. Anclada no se mueve ni se cae, y el
 -- cliente no la puede mover.
-function ServicioMulitas.congelar(jugador: Player, congelar: boolean)
-	congelados[jugador] = if congelar then true else nil
-	local mulita = mulitaDe[jugador]
+function ServicioMulitas.congelar(piloto: Piloto, congelar: boolean)
+	congelados[piloto] = if congelar then true else nil
+	local mulita = mulitaDe[piloto]
 	if mulita == nil then
 		return
 	end
@@ -89,15 +95,15 @@ function ServicioMulitas.congelar(jugador: Player, congelar: boolean)
 		mulita.Anchored = true
 		mulita.AssemblyLinearVelocity = Vector3.zero
 	else
-		ServicioMulitas.devolverControl(jugador)
+		ServicioMulitas.devolverControl(piloto)
 	end
 end
 
 -- Teletransporta la mulita a un lugar y orientación.
--- La anclamos un instante porque, si el jugador es el dueño de la física, su
+-- La anclamos un instante porque, si el piloto es el dueño de la física, su
 -- computadora podría "pisar" la nueva posición con la vieja.
-function ServicioMulitas.colocar(jugador: Player, destino: CFrame)
-	local mulita = mulitaDe[jugador]
+function ServicioMulitas.colocar(piloto: Piloto, destino: CFrame)
+	local mulita = mulitaDe[piloto]
 	if mulita == nil then
 		return
 	end
@@ -116,30 +122,30 @@ function ServicioMulitas.colocar(jugador: Player, destino: CFrame)
 	-- primero llegaría cuando el segundo apenas empezó y la soltaría antes de
 	-- que la computadora del jugador vea la nueva posición. Solo suelta la
 	-- mulita el aviso del ÚLTIMO teletransporte.
-	local turno = (turnoColocar[jugador] or 0) + 1
-	turnoColocar[jugador] = turno
+	local turno = (turnoColocar[piloto] or 0) + 1
+	turnoColocar[piloto] = turno
 	task.delay(Aparicion.TiempoAncladaAlColocar, function()
-		if turnoColocar[jugador] == turno then
-			ServicioMulitas.devolverControl(jugador)
+		if turnoColocar[piloto] == turno then
+			ServicioMulitas.devolverControl(piloto)
 		end
 	end)
 end
 
--- Lleva al jugador a su punto de reaparición.
-function ServicioMulitas.reaparecer(jugador: Player)
-	if mulitaDe[jugador] == nil then
-		crearMulita(jugador)
+-- Lleva al piloto a su punto de reaparición.
+function ServicioMulitas.reaparecer(piloto: Piloto)
+	if mulitaDe[piloto] == nil then
+		crearMulita(piloto)
 	else
-		ServicioMulitas.colocar(jugador, puntoDeReaparicion(jugador))
+		ServicioMulitas.colocar(piloto, puntoDeReaparicion(piloto))
 	end
 end
 
-function ServicioMulitas.definirPuntoDeReaparicion(funcion: (Player) -> CFrame)
+function ServicioMulitas.definirPuntoDeReaparicion(funcion: (Piloto) -> CFrame)
 	puntoDeReaparicion = funcion
 end
 
-function ServicioMulitas.obtener(jugador: Player): BasePart?
-	return mulitaDe[jugador]
+function ServicioMulitas.obtener(piloto: Piloto): BasePart?
+	return mulitaDe[piloto]
 end
 
 function ServicioMulitas.definirAlturaCaida(altura: number)
@@ -166,77 +172,81 @@ end
 --     llega a la altura de caída en medio segundo; quedarse más es que alguien
 --     anuló la gravedad (trampa) para cruzar por el aire y cortar camino.
 local function revisarCaidas(dt: number)
-	for jugador, mulita in mulitaDe do
+	for piloto, mulita in mulitaDe do
 		if mulita == nil or mulita.Anchored then
-			tiempoSobreVacio[jugador] = nil
+			tiempoSobreVacio[piloto] = nil
 			continue
 		end
 		if mulita.Position.Y < alturaCaida then
-			tiempoSobreVacio[jugador] = nil
-			ServicioMulitas.reaparecer(jugador)
+			tiempoSobreVacio[piloto] = nil
+			ServicioMulitas.reaparecer(piloto)
 			continue
 		end
 		-- Sin altura de caída definida (-infinito) no hay hasta dónde lanzar el rayo.
 		if alturaCaida == -math.huge or not sobreElVacio(mulita) then
-			tiempoSobreVacio[jugador] = nil
+			tiempoSobreVacio[piloto] = nil
 			continue
 		end
-		local tiempo = (tiempoSobreVacio[jugador] or 0) + dt
+		local tiempo = (tiempoSobreVacio[piloto] or 0) + dt
 		if tiempo > Aparicion.TiempoMaximoSobreVacio then
-			warn(string.format("%s: %.1f s sobre el vacío sin caer. Reaparece.", jugador.Name, tiempo))
-			tiempoSobreVacio[jugador] = nil
-			ServicioMulitas.reaparecer(jugador)
+			warn(string.format("%s: %.1f s sobre el vacío sin caer. Reaparece.", piloto.nombre, tiempo))
+			tiempoSobreVacio[piloto] = nil
+			ServicioMulitas.reaparecer(piloto)
 		else
-			tiempoSobreVacio[jugador] = tiempo
+			tiempoSobreVacio[piloto] = tiempo
 		end
 	end
 end
 
--- El jugador apretó R. El servidor decide si corresponde: no si está congelado
+-- El piloto apretó R. El servidor decide si corresponde: no si está congelado
 -- (cuenta regresiva, resultados) ni si lo pidió hace muy poco.
 local function alPedirReaparecer(jugador: Player)
+	local piloto = Pilotos.deJugador(jugador)
+	if piloto == nil then
+		return
+	end
 	local ahora = Reloj.ahora()
-	local mulita = mulitaDe[jugador]
-	if mulita == nil or mulita.Anchored or congelados[jugador] then
+	local mulita = mulitaDe[piloto]
+	if mulita == nil or mulita.Anchored or congelados[piloto] then
 		return
 	end
-	if ahora < (proximaReaparicionManual[jugador] or 0) then
+	if ahora < (proximaReaparicionManual[piloto] or 0) then
 		return
 	end
-	proximaReaparicionManual[jugador] = ahora + Aparicion.EsperaReaparicionManual
-	ServicioMulitas.reaparecer(jugador)
+	proximaReaparicionManual[piloto] = ahora + Aparicion.EsperaReaparicionManual
+	ServicioMulitas.reaparecer(piloto)
 end
 
 -- ── Crear y perder mulitas ──────────────────────────────────────────────────
 
 -- Se llama cuando una mulita deja de estar en el mundo (por ejemplo, cayó muy
 -- por debajo del mapa y Roblox la borró).
-local function alPerderMulita(jugador: Player, mulita: BasePart)
-	if mulitaDe[jugador] ~= mulita then
+local function alPerderMulita(piloto: Piloto, mulita: BasePart)
+	if mulitaDe[piloto] ~= mulita then
 		return
 	end
-	mulitaDe[jugador] = nil
+	mulitaDe[piloto] = nil
 
 	task.delay(Aparicion.EsperaReaparicion, function()
-		if jugador.Parent == Players and mulitaDe[jugador] == nil then
-			crearMulita(jugador)
+		if Pilotos.existe(piloto) and mulitaDe[piloto] == nil then
+			crearMulita(piloto)
 		end
 	end)
 end
 
-crearMulita = function(jugador: Player)
-	local destino = puntoDeReaparicion(jugador)
+crearMulita = function(piloto: Piloto)
+	local destino = puntoDeReaparicion(piloto)
 
 	-- Si alcanzó a aparecer el personaje normal de Roblox, lo borramos: la mulita
 	-- lo reemplaza.
-	local personaje = jugador.Character
-	if personaje ~= nil then
-		personaje:Destroy()
+	local jugador = piloto.jugador
+	if jugador ~= nil and jugador.Character ~= nil then
+		jugador.Character:Destroy()
 		jugador.Character = nil
 	end
 
 	local mulita = Instance.new("Part")
-	mulita.Name = Mulitas.nombreDe(jugador)
+	mulita.Name = Mulitas.nombreDeId(piloto.id)
 	mulita.Size = Apariencia.Tamano
 	mulita.Color = Apariencia.Color
 	mulita.Material = Enum.Material.SmoothPlastic
@@ -262,32 +272,35 @@ crearMulita = function(jugador: Player)
 	orientador.Parent = mulita
 
 	-- Si nace durante una cuenta regresiva, nace congelada.
-	mulita.Anchored = congelados[jugador] == true
+	mulita.Anchored = congelados[piloto] == true
 
 	mulita.Parent = carpeta
-	mulitaDe[jugador] = mulita
+	mulitaDe[piloto] = mulita
 
 	if not mulita.Anchored then
-		mulita:SetNetworkOwner(jugador)
+		mulita:SetNetworkOwner(piloto.jugador)
 	end
-	jugador.ReplicationFocus = mulita
+	if jugador ~= nil then
+		-- El mundo se carga alrededor de la mulita, no del personaje (que no hay).
+		jugador.ReplicationFocus = mulita
+	end
 
 	mulita.AncestryChanged:Connect(function()
 		if not mulita:IsDescendantOf(Workspace) then
-			alPerderMulita(jugador, mulita)
+			alPerderMulita(piloto, mulita)
 		end
 	end)
 end
 
-local function alSalirJugador(jugador: Player)
-	local mulita = mulitaDe[jugador]
+local function alQuitarPiloto(piloto: Piloto)
+	local mulita = mulitaDe[piloto]
 	-- Borramos los registros ANTES de destruir la mulita, para que alPerderMulita
 	-- vea que ya no es "su" mulita y no intente hacerla reaparecer.
-	mulitaDe[jugador] = nil
-	congelados[jugador] = nil
-	proximaReaparicionManual[jugador] = nil
-	tiempoSobreVacio[jugador] = nil
-	turnoColocar[jugador] = nil
+	mulitaDe[piloto] = nil
+	congelados[piloto] = nil
+	proximaReaparicionManual[piloto] = nil
+	tiempoSobreVacio[piloto] = nil
+	turnoColocar[piloto] = nil
 	if mulita ~= nil then
 		mulita:Destroy()
 	end
@@ -306,13 +319,10 @@ function ServicioMulitas.iniciar()
 	carpeta = nuevaCarpeta
 	parametrosVacio.FilterDescendantsInstances = { nuevaCarpeta }
 
-	Players.PlayerAdded:Connect(crearMulita)
-	Players.PlayerRemoving:Connect(alSalirJugador)
+	Pilotos.alAgregar(crearMulita)
+	Pilotos.alQuitar(alQuitarPiloto)
 	RunService.Heartbeat:Connect(revisarCaidas)
 	LimiteMensajes.conectar(PedirReaparecer, alPedirReaparecer)
-	for _, jugador in Players:GetPlayers() do
-		crearMulita(jugador)
-	end
 end
 
 return ServicioMulitas

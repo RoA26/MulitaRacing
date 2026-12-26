@@ -20,7 +20,13 @@ Mulitas.NombreCarpeta = "Mulitas"
 -- Usamos su UserId (un número único que nunca cambia) y no su nombre visible,
 -- porque dos jugadores podrían mostrar nombres parecidos.
 function Mulitas.nombreDe(jugador: Player): string
-	return "Mulita_" .. tostring(jugador.UserId)
+	return Mulitas.nombreDeId(tostring(jugador.UserId))
+end
+
+-- Nombre de la mulita de un piloto (jugador o IA) a partir de su id: el UserId
+-- de un jugador o "IA_1", "IA_2"… para las mulitas de IA.
+function Mulitas.nombreDeId(id: string): string
+	return "Mulita_" .. id
 end
 
 -- Lee el turbo que el servidor (ControlGalope) escribió en la mulita:

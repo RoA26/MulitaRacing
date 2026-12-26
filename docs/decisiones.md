@@ -71,3 +71,13 @@ y cambiarla si no convence.
     esperó más") dejaba siempre afuera a los mismos: la prueba lo detectó.
 17. **B6: lobby con 16 lugares** y cada jugador aparece en el primer lugar libre (sin
     otra mulita cerca). Si están todos ocupados, uno al azar.
+
+## Fase 3 — IA
+
+18. **Pilotos con un `id` de texto**: el UserId del jugador ("12345") o "IA_1", "IA_2"…
+    El nombre de la mulita sigue siendo `Mulita_<UserId>` para los jugadores (las
+    pruebas de Studio con la barra de comandos siguen sirviendo).
+19. **Los módulos se enteran de quién entra y sale por `Pilotos.alAgregar/alQuitar`**,
+    y `Pilotos.iniciar()` va al final de Principal, cuando ya todos escuchan.
+20. **La validación de velocidad solo revisa jugadores**: la física de una IA la
+    calcula el servidor, no puede hacer trampa.
