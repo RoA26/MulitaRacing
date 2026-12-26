@@ -540,3 +540,11 @@ el manejo, B5 ni el duelo de tiempo.
    entran. Además: borde dorado, filas con fondo, muestra con el color de la crin
    de borde y el panel un poco más arriba para no tapar tanto el velocímetro.
    Capturas antes y después.
+8. **Pantalla final** (PantallaFinal): tarjeta con borde dorado, título y
+   nombre de la pista, podio con esquinas redondeadas y la tabla en columnas
+   alineadas (puesto, nombre, tiempo, monedas) con tu fila marcada. Arreglos de
+   paso: el fondo oscuro no cubría la franja de arriba (ahora IgnoreGuiInset), y
+   al limpiar la pantalla de la carrera anterior se borraba también la escala
+   del celular (desde la segunda carrera la pantalla final salía sin achicar en
+   el teléfono). La tarjeta se ajusta a la cantidad de corredores. Capturas
+   antes y después.

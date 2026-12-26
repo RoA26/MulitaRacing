@@ -198,20 +198,30 @@ local ConfiguracionInterfaz = {
 		EsperaReaparecer = 45,
 	}),
 
-	-- Pantalla final con el podio y la tabla de tiempos.
+	-- Pantalla final con el podio y la tabla de tiempos, en una tarjeta.
+	-- Alto total: entra en un celular con la escala mínima (600 × 0,6 = 360).
 	PantallaFinal = table.freeze({
 		-- Fondo oscuro que cubre toda la pantalla, para que se lea bien.
-		TransparenciaFondo = 0.35,
+		TransparenciaFondo = 0.45,
 		ColorFondo = Color3.fromRGB(0, 0, 0),
 		AnchoPanel = 600,
+		-- Alto máximo: la tarjeta se ajusta a la cantidad de corredores.
 		AltoPanel = 600,
-		-- Título "Resultados".
-		TamanoTitulo = 48,
-		AltoTitulo = 60,
+		ColorPanel = Color3.fromRGB(25, 28, 40),
+		TransparenciaPanel = 0.1,
+		ColorBorde = Color3.fromRGB(255, 215, 90),
+		-- Espacio entre el borde de la tarjeta y lo de adentro.
+		Relleno = 14,
+		-- Título "Resultados" y, debajo, el nombre de la pista.
+		TamanoTitulo = 44,
+		AltoTitulo = 50,
+		TamanoSubtitulo = 20,
+		AltoSubtitulo = 26,
+		ColorSubtitulo = Color3.fromRGB(200, 205, 220),
 		-- Podio: tres columnas (2º, 1º, 3º) con distinta altura.
 		AnchoColumna = 150,
 		SeparacionColumnas = 12,
-		AlturasPodio = table.freeze({ 160, 120, 90 }), -- 1º, 2º, 3º
+		AlturasPodio = table.freeze({ 130, 100, 76 }), -- 1º, 2º, 3º
 		ColoresPodio = table.freeze({
 			Color3.fromRGB(240, 200, 60), -- oro
 			Color3.fromRGB(190, 190, 200), -- plata
@@ -221,9 +231,16 @@ local ConfiguracionInterfaz = {
 		TamanoTextoNombre = 22,
 		TamanoTextoPodio = 26,
 		-- Tabla con todos los tiempos, debajo del podio.
-		SeparacionTabla = 24,
+		SeparacionTabla = 14,
 		AltoFila = 30,
-		TamanoTextoTabla = 22,
+		TamanoTextoTabla = 20,
+		ColorFila = Color3.fromRGB(255, 255, 255),
+		TransparenciaFila = 0.94,
+		-- Tu fila se marca con el color del borde, bastante transparente.
+		TransparenciaFilaMia = 0.6,
+		ColorMonedas = Color3.fromRGB(255, 215, 90),
+		-- Ancho de cada columna de la tabla (el nombre ocupa lo que sobra).
+		Columnas = table.freeze({ Puesto = 50, Tiempo = 120, Monedas = 100, Margen = 8 }),
 	}),
 }
 
