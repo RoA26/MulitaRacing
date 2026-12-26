@@ -117,11 +117,7 @@ prueba.comprobar(largo(ReglasPoderes.golpeHerradura(0, -velocidadConTurbo, H.Fre
 local G = ConfiguracionPoderes.Globo
 prueba.comprobar(largo(ReglasPoderes.saltoGlobo(0, -1, G.Adelante, G.Arriba)) <= tope, "globo dentro del tope")
 
--- Las cajas están en tramos que existen.
-for _, fila in ConfiguracionPoderes.Cajas.Filas do
-	prueba.comprobar(fila.Tramo >= 1 and fila.Tramo <= #ConfiguracionPista.Puntos, "tramo de caja inexistente")
-	prueba.comprobar(fila.Fraccion >= 0 and fila.Fraccion <= 1, "fracción de caja")
-end
+-- Las cajas, dentro del camino (los tramos los revisa la prueba de Pistas).
 for _, lateral in ConfiguracionPoderes.Cajas.Laterales do
 	prueba.comprobar(math.abs(lateral) < ConfiguracionPista.Ancho / 2, "caja fuera del camino")
 end

@@ -124,7 +124,17 @@ Plan:
 4. Revisión, pruebas para Studio y etiqueta `fase-5`.
 
 Hecho.
-## Fase 6 — contenido (pendiente)
+## Fase 6 — contenido
+
+Plan:
+1. **3 pistas con temas distintos** (Pradera, Cañón, Glaciar): cada una con su forma,
+   colores, materiales, decoración y luz. Se corren por turno. Prueba de geometría
+   de las pistas.
+2. **4 mulitas** (parda, tordilla, overa y mora) de distinto aspecto, armadas con
+   piezas simples pegadas a la mulita (sin peso ni choque), con el mismo tamaño de
+   choque y la misma física. Se eligen en el lobby (remoto ElegirMulita, validado).
+   Prueba: todas las mulitas solo cambian el aspecto.
+3. Revisión, pruebas para Studio y etiqueta `fase-6`.
 ## Fase 7 — monedas (pendiente)
 
 ## Bloqueos

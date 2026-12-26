@@ -60,7 +60,7 @@ local inicioCarrera = 0
 -- que se prueba fuera de Studio. Aquí solo les pasamos los datos.
 local function cantidadCheckpoints(): number
 	local d = datos
-	return if d ~= nil then #d.checkpoints else #ConfiguracionPista.Checkpoints
+	return if d ~= nil then #d.checkpoints else 1
 end
 
 -- Vuelta en la que va (1, 2, 3), sin pasarse del total.

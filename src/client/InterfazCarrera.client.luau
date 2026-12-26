@@ -139,9 +139,12 @@ local function actualizar()
 
 	-- Aviso de arriba.
 	if fase == Nombres.Fases.Lobby then
-		textoAviso.Text = if finFase > 0
+		-- Qué pista toca (la elige el servidor: atributo "Pista").
+		local pista = EstadoPartida:GetAttribute("Pista")
+		local nombrePista = if typeof(pista) == "string" then " · Pista: " .. pista else ""
+		textoAviso.Text = (if finFase > 0
 			then "La carrera empieza en " .. tostring(restante)
-			else "Esperando jugadores…"
+			else "Esperando jugadores…") .. nombrePista
 	elseif fase == Nombres.Fases.Carrera and not corriendo then
 		textoAviso.Text = "Carrera en curso: espera la próxima en el lobby"
 	elseif fase == Nombres.Fases.Carrera and terminado then

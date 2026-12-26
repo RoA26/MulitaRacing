@@ -132,3 +132,19 @@ y cambiarla si no convence.
     que alcanza para 3 galopes perfectos con margen (la prueba lo comprueba).
 38. **La alfalfa vive en un solo lugar**: el atributo `AlfalfaHasta` de la mulita, que
     solo escribe el servidor (ControlPoderes) y lee ControlGalope.
+
+## Fase 6 — contenido
+
+39. **Las 3 pistas existen a la vez**, en lugares distintos (a 600 studs una de otra,
+    a la misma altura), y se corren por turno: Pradera → Cañón → Glaciar → Pradera…
+    El lobby es uno solo. Si una carrera no llega a empezar, la pista no cambia.
+40. **Mismo roce en todas las pistas**: el camino usa `CustomPhysicalProperties` fijas;
+    si no, el hielo del Glaciar resbalaría y cambiaría el manejo entre pistas.
+41. **La decoración va sobre los muros** (las pistas están en el aire, no hay suelo):
+    arbustos en Pradera, rocas en Cañón y cristales de hielo en Glaciar. Se arma con
+    un azar de semilla fija para que se vea igual en todos los servidores.
+42. **La luz cambia según la pista** (hora, ambiente, niebla), de a poco, al empezar
+    cada carrera.
+43. **La prueba de pistas** revisa que la largada tenga lugar para 8, que haya rampa,
+    bajada y curvas, que ningún tramo se cruce o se acerque a otro, que no haya más
+    de 4 tramos sin checkpoint y que las pistas no se encimen.

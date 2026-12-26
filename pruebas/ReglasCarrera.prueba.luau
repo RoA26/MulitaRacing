@@ -8,7 +8,6 @@ local ConfiguracionMulita = require("../.herramientas/pruebas/ConfiguracionMulit
 local ConfiguracionPista = require("../.herramientas/pruebas/ConfiguracionPista")
 
 local prueba = Prueba.nueva("ReglasCarrera")
-local cps = #ConfiguracionPista.Checkpoints
 local vueltas = ConfiguracionCarrera.Vueltas
 
 -- Vueltas y checkpoints con 8 checkpoints (como los comentarios del módulo).
@@ -21,15 +20,18 @@ prueba.igual(ReglasCarrera.vueltaActual(0, 8, 3), 1, "largada: vuelta 1")
 prueba.igual(ReglasCarrera.vueltaActual(8, 8, 3), 2, "una vuelta: vuelta 2")
 prueba.igual(ReglasCarrera.vueltaActual(24, 8, 3), 3, "terminó: no muestra vuelta 4")
 
--- Recorrer la carrera real cruce por cruce: termina exactamente al cruzar la
+-- Recorrer cada carrera real cruce por cruce: termina exactamente al cruzar la
 -- meta en la última vuelta, y los checkpoints siguen el orden 2, 3, …, n, 1.
-for cruces = 0, cps * vueltas - 1 do
-	prueba.comprobar(not ReglasCarrera.termino(cruces, cps, vueltas), "terminó antes: " .. cruces)
-	local esperado = (cruces + 1) % cps + 1
-	prueba.igual(ReglasCarrera.siguienteCheckpoint(cruces, cps), esperado, "orden con " .. cruces .. " cruces")
+for _, pista in ConfiguracionPista.Pistas do
+	local cps = #pista.Checkpoints
+	for cruces = 0, cps * vueltas - 1 do
+		prueba.comprobar(not ReglasCarrera.termino(cruces, cps, vueltas), pista.Nombre .. ": terminó antes: " .. cruces)
+		local esperado = (cruces + 1) % cps + 1
+		prueba.igual(ReglasCarrera.siguienteCheckpoint(cruces, cps), esperado, pista.Nombre .. ": orden con " .. cruces .. " cruces")
+	end
+	prueba.comprobar(ReglasCarrera.termino(cps * vueltas, cps, vueltas), pista.Nombre .. ": no terminó al cruzar la meta final")
+	prueba.igual(ReglasCarrera.siguienteCheckpoint(cps * vueltas - 1, cps), 1, pista.Nombre .. ": lo último es cruzar la meta")
 end
-prueba.comprobar(ReglasCarrera.termino(cps * vueltas, cps, vueltas), "no terminó al cruzar la meta final")
-prueba.igual(ReglasCarrera.siguienteCheckpoint(cps * vueltas - 1, cps), 1, "lo último es cruzar la meta")
 
 -- Avance creíble: a toda velocidad, sin lag (1/60 s) y con un corte de lag de
 -- 0,5 s, el movimiento real siempre entra; un teletransporte instantáneo no.

@@ -1,0 +1,204 @@
+--!strict
+-- Prueba de las 3 pistas de ConfiguracionPista: que cada una sea una carrera
+-- válida (largada con lugar para 8, rampa, bajada, curvas, checkpoints en orden)
+-- y que ningún tramo se cruce con otro ni las pistas se encimen.
+
+local Prueba = require("./Prueba")
+local ConfiguracionPista = require("../.herramientas/pruebas/ConfiguracionPista")
+local ConfiguracionMulita = require("../.herramientas/pruebas/ConfiguracionMulita")
+
+local prueba = Prueba.nueva("Pistas")
+local C = ConfiguracionPista
+
+-- Materiales que existen en Roblox (Enum.Material) y usamos en los temas.
+local MATERIALES = {
+	Ground = true, WoodPlanks = true, Grass = true, Sand = true, Slate = true,
+	Glacier = true, Snow = true, Ice = true, SmoothPlastic = true, Rock = true,
+}
+
+type P = { X: number, Y: number, Z: number }
+
+-- Distancia (en el plano) de un punto a un segmento.
+local function distanciaPuntoSegmento(px: number, pz: number, a: P, b: P): number
+	local dx, dz = b.X - a.X, b.Z - a.Z
+	local largo2 = dx * dx + dz * dz
+	local t = if largo2 > 0 then math.clamp(((px - a.X) * dx + (pz - a.Z) * dz) / largo2, 0, 1) else 0
+	local cx, cz = a.X + dx * t - px, a.Z + dz * t - pz
+	return math.sqrt(cx * cx + cz * cz)
+end
+
+-- ¿Se cruzan dos segmentos en el plano?
+local function seCruzan(a: P, b: P, c: P, d: P): boolean
+	local function lado(p: P, q: P, r: P): number
+		return (q.X - p.X) * (r.Z - p.Z) - (q.Z - p.Z) * (r.X - p.X)
+	end
+	local d1, d2 = lado(c, d, a), lado(c, d, b)
+	local d3, d4 = lado(a, b, c), lado(a, b, d)
+	return (d1 * d2 < 0) and (d3 * d4 < 0)
+end
+
+-- Distancia mínima (en el plano) entre dos segmentos.
+local function distanciaSegmentos(a: P, b: P, c: P, d: P): number
+	if seCruzan(a, b, c, d) then
+		return 0
+	end
+	return math.min(
+		distanciaPuntoSegmento(a.X, a.Z, c, d),
+		distanciaPuntoSegmento(b.X, b.Z, c, d),
+		distanciaPuntoSegmento(c.X, c.Z, a, b),
+		distanciaPuntoSegmento(d.X, d.Z, a, b)
+	)
+end
+
+local function largoPlano(a: P, b: P): number
+	return math.sqrt((b.X - a.X) ^ 2 + (b.Z - a.Z) ^ 2)
+end
+
+-- Ángulo de giro (grados) en el punto b, viniendo de a y yendo a c.
+local function giro(a: P, b: P, c: P): number
+	local ux, uz = b.X - a.X, b.Z - a.Z
+	local vx, vz = c.X - b.X, c.Z - b.Z
+	local cos = (ux * vx + uz * vz) / (math.sqrt(ux * ux + uz * uz) * math.sqrt(vx * vx + vz * vz))
+	return math.deg(math.acos(math.clamp(cos, -1, 1)))
+end
+
+-- Separación mínima entre los centros de dos tramos que no son vecinos: el ancho
+-- del camino más los dos muros, y un margen para que no se toquen.
+local SEPARACION_MINIMA = C.Ancho + 2 * C.GrosorMuro + 10
+-- Lo que ocupa la parrilla detrás de la línea de salida.
+local Parrilla = C.Parrilla
+local filas = math.ceil(Parrilla.Lugares / 2)
+local largoParrilla = Parrilla.DistanciaPrimeraFila + (filas - 1) * Parrilla.SeparacionFilas
+	+ ConfiguracionMulita.Apariencia.Tamano.Z / 2
+
+prueba.comprobar(#C.Pistas >= 3, "hay menos de 3 pistas")
+
+local cajas: { { minX: number, maxX: number, minZ: number, maxZ: number, nombre: string } } = {}
+local nombres: { [string]: boolean } = {}
+
+for _, pista in C.Pistas do
+	local n = #pista.Puntos
+	local nombre = pista.Nombre
+	prueba.comprobar(not nombres[nombre], "nombre repetido " .. nombre)
+	nombres[nombre] = true
+	prueba.comprobar(n >= 8, nombre .. ": pocos puntos")
+	prueba.igual(pista.Origen.Y, C.Origen.Y, nombre .. ": todas las pistas a la misma altura")
+
+	local function punto(i: number): P
+		return pista.Puntos[((i - 1) % n) + 1]
+	end
+
+	-- Largada: la línea en el segmento 1, con lugar para la parrilla detrás.
+	local salida = pista.Checkpoints[1]
+	prueba.igual(salida.Segmento, 1, nombre .. ": la línea de salida va en el segmento 1")
+	local delante = salida.Fraccion * largoPlano(punto(1), punto(2))
+	prueba.comprobar(delante >= largoParrilla, string.format("%s: la parrilla no entra (%.0f de %.0f)", nombre, delante, largoParrilla))
+	prueba.comprobar(punto(1).Y == 0 and punto(2).Y == 0, nombre .. ": la largada debe ser plana")
+
+	-- Checkpoints: al menos 6, en orden y dentro de la pista.
+	prueba.comprobar(#pista.Checkpoints >= 6, nombre .. ": pocos checkpoints")
+	for i, lugar in pista.Checkpoints do
+		prueba.comprobar(lugar.Segmento >= 1 and lugar.Segmento <= n, nombre .. ": checkpoint fuera de la pista")
+		prueba.comprobar(lugar.Fraccion >= 0 and lugar.Fraccion <= 1, nombre .. ": fracción de checkpoint")
+		if i > 1 then
+			local anterior = pista.Checkpoints[i - 1]
+			prueba.comprobar(
+				lugar.Segmento > anterior.Segmento or (lugar.Segmento == anterior.Segmento and lugar.Fraccion > anterior.Fraccion),
+				nombre .. ": checkpoints fuera de orden"
+			)
+		end
+	end
+	-- Ningún tramo largo sin checkpoint: si no, se podría cortar camino ahí.
+	-- (Entre dos checkpoints seguidos, como mucho 4 segmentos.)
+	for i = 1, #pista.Checkpoints do
+		local a = pista.Checkpoints[i].Segmento
+		local b = if i < #pista.Checkpoints then pista.Checkpoints[i + 1].Segmento else n + 1
+		prueba.comprobar(b - a <= 4, string.format("%s: muchos segmentos sin checkpoint después del %d", nombre, i))
+	end
+
+	-- Rampa, bajada y curvas; pendientes que se puedan subir.
+	local sube, baja, curvas = false, false, 0
+	for i = 1, n do
+		local a, b, c = punto(i), punto(i + 1), punto(i + 2)
+		local pendiente = (b.Y - a.Y) / largoPlano(a, b)
+		if pendiente > 0 then
+			sube = true
+		elseif pendiente < 0 then
+			baja = true
+		end
+		prueba.comprobar(math.abs(pendiente) <= 0.25, string.format("%s: tramo %d muy empinado (%.2f)", nombre, i, pendiente))
+		local angulo = giro(a, b, c)
+		if angulo > 20 then
+			curvas += 1
+		end
+		prueba.comprobar(angulo <= 120, string.format("%s: curva demasiado cerrada en el punto %d (%.0f°)", nombre, i + 1, angulo))
+		prueba.comprobar(largoPlano(a, b) >= C.Ancho, string.format("%s: tramo %d muy corto", nombre, i))
+	end
+	prueba.comprobar(sube, nombre .. ": no tiene rampa")
+	prueba.comprobar(baja, nombre .. ": no tiene bajada")
+	prueba.comprobar(curvas >= 4, nombre .. ": pocas curvas")
+
+	-- Ningún tramo se cruza ni se acerca demasiado a otro que no sea su vecino.
+	for i = 1, n do
+		for j = i + 2, n do
+			local vecinos = (i == 1 and j == n)
+			if not vecinos then
+				local distancia = distanciaSegmentos(punto(i), punto(i + 1), punto(j), punto(j + 1))
+				-- Los que están a un tramo de distancia (i y i+2) se tocan en las
+				-- curvas por el ancho del camino: se les pide la mitad.
+				local minimo = if j == i + 2 or (i == 1 and j == n - 1) or (i == 2 and j == n)
+					then SEPARACION_MINIMA / 2
+					else SEPARACION_MINIMA
+				prueba.comprobar(distancia >= minimo, string.format("%s: tramos %d y %d muy cerca (%.0f)", nombre, i, j, distancia))
+			end
+		end
+	end
+
+	-- Cajas en tramos que existen.
+	for _, filaCajas in pista.CajasPoder do
+		prueba.comprobar(filaCajas.Tramo >= 1 and filaCajas.Tramo <= n, nombre .. ": caja en tramo inexistente")
+	end
+
+	-- Tema.
+	prueba.comprobar(MATERIALES[pista.MaterialCamino] == true, nombre .. ": material de camino desconocido")
+	prueba.comprobar(MATERIALES[pista.MaterialMuro] == true, nombre .. ": material de muro desconocido")
+	prueba.comprobar(MATERIALES[pista.Decoracion.Material] == true, nombre .. ": material de decoración desconocido")
+	prueba.comprobar(#pista.Decoracion.Colores > 0, nombre .. ": decoración sin colores")
+	prueba.comprobar(pista.Decoracion.TamanoMinimo <= pista.Decoracion.TamanoMaximo, nombre .. ": tamaños de decoración")
+	prueba.comprobar(pista.Ambiente.Hora >= 0 and pista.Ambiente.Hora <= 24, nombre .. ": hora")
+
+	-- Rectángulo que ocupa (con muros y un margen) para ver que no se encime.
+	local minX, maxX, minZ, maxZ = math.huge, -math.huge, math.huge, -math.huge
+	for _, p in pista.Puntos do
+		minX, maxX = math.min(minX, p.X), math.max(maxX, p.X)
+		minZ, maxZ = math.min(minZ, p.Z), math.max(maxZ, p.Z)
+	end
+	local borde = C.Ancho / 2 + C.GrosorMuro + 20
+	table.insert(cajas, {
+		minX = pista.Origen.X + minX - borde,
+		maxX = pista.Origen.X + maxX + borde,
+		minZ = pista.Origen.Z + minZ - borde,
+		maxZ = pista.Origen.Z + maxZ + borde,
+		nombre = nombre,
+	})
+end
+
+-- El lobby también ocupa lugar.
+local L = C.Lobby
+local lobbyX, lobbyZ = C.Origen.X + L.Centro.X, C.Origen.Z + L.Centro.Z
+table.insert(cajas, {
+	minX = lobbyX - L.Ancho / 2,
+	maxX = lobbyX + L.Ancho / 2,
+	minZ = lobbyZ - L.Largo / 2,
+	maxZ = lobbyZ + L.Largo / 2,
+	nombre = "Lobby",
+})
+for i = 1, #cajas do
+	for j = i + 1, #cajas do
+		local a, b = cajas[i], cajas[j]
+		local encimadas = a.minX < b.maxX and b.minX < a.maxX and a.minZ < b.maxZ and b.minZ < a.maxZ
+		prueba.comprobar(not encimadas, a.nombre .. " y " .. b.nombre .. " se enciman")
+	end
+end
+
+prueba.terminar()

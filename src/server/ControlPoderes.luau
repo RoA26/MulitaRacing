@@ -344,7 +344,7 @@ local function alCambiarFase()
 end
 
 -- Arranca. Se llama una sola vez, desde Principal.
-function ControlPoderes.iniciar(datos: ConstruirPista.DatosPista)
+function ControlPoderes.iniciar(mundo: ConstruirPista.Mundo)
 	if not ConfiguracionPoderes.Activados then
 		return
 	end
@@ -355,14 +355,18 @@ function ControlPoderes.iniciar(datos: ConstruirPista.DatosPista)
 	carpetaEfectos.Name = "EfectosPoder"
 	carpetaEfectos.Parent = Workspace
 
-	for _, posicion in datos.cajas do
-		local pieza = piezaAdorno("Caja", Cajas.Color, Enum.PartType.Block, Cajas.Tamano)
-		pieza.Material = Enum.Material.Glass
-		pieza.Anchored = true
-		pieza.Transparency = Cajas.Transparencia
-		pieza.Position = posicion
-		pieza.Parent = carpetaCajas
-		table.insert(cajas, { pieza = pieza, disponibleDesde = 0 })
+	-- Las cajas de las tres pistas existen siempre; solo se recogen las de la
+	-- pista donde se corre (ahí están las mulitas).
+	for _, datos in mundo.pistas do
+		for _, posicion in datos.cajas do
+			local pieza = piezaAdorno("Caja", Cajas.Color, Enum.PartType.Block, Cajas.Tamano)
+			pieza.Material = Enum.Material.Glass
+			pieza.Anchored = true
+			pieza.Transparency = Cajas.Transparencia
+			pieza.Position = posicion
+			pieza.Parent = carpetaCajas
+			table.insert(cajas, { pieza = pieza, disponibleDesde = 0 })
+		end
 	end
 
 	RunService.Heartbeat:Connect(revisarCajas)

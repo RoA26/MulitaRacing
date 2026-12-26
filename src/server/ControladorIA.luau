@@ -49,6 +49,7 @@ type EstadoIA = {
 	usarPoderEn: number?,
 }
 
+-- La pista de la carrera actual (la define Partida en cada largada).
 local datos: ConstruirPista.DatosPista
 local estados: { [Piloto]: EstadoIA } = {}
 -- Cuenta de IA creadas, para que cada una tenga un id distinto ("IA_7").
@@ -237,8 +238,12 @@ function ControladorIA.quitarTodas()
 end
 
 -- Arranca. Se llama una sola vez, desde Principal.
-function ControladorIA.iniciar(datosPista: ConstruirPista.DatosPista)
+-- La pista que siguen las IA. Partida la define antes de cada largada.
+function ControladorIA.definirPista(datosPista: ConstruirPista.DatosPista)
 	datos = datosPista
+end
+
+function ControladorIA.iniciar()
 	Pilotos.alQuitar(function(piloto: Piloto)
 		estados[piloto] = nil
 	end)

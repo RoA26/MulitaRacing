@@ -16,6 +16,7 @@ local ConfiguracionIA = require(ReplicatedStorage.Compartido.ConfiguracionIA)
 local ConfiguracionPista = require(ReplicatedStorage.Compartido.ConfiguracionPista)
 local Nombres = require(ReplicatedStorage.Compartido.Nombres)
 local Reloj = require(ReplicatedStorage.Compartido.Reloj)
+local AmbientePista = require(script.Parent.AmbientePista)
 local ConstruirPista = require(script.Parent.ConstruirPista)
 local ControladorIA = require(script.Parent.ControladorIA)
 local ControlGalope = require(script.Parent.ControlGalope)
@@ -32,9 +33,12 @@ type Piloto = Pilotos.Piloto
 
 local Partida = {}
 
--- Se llena en iniciar(). Lo guardamos aparte con su tipo para no tener que
+-- Se llenan en iniciar(). Los guardamos aparte con su tipo para no tener que
 -- comprobar "nil" en cada función.
+local mundo: ConstruirPista.Mundo
+-- La pista de la próxima carrera (o de la actual). Rotan en orden.
 local datos: ConstruirPista.DatosPista
+local numeroPista = 1
 
 -- Jugadores de la carrera actual y su lugar en la parrilla.
 -- Vacía mientras se está en el lobby.
@@ -69,7 +73,7 @@ end
 -- jugadores podían aparecer uno dentro del otro.
 local function lugarEnLobby(piloto: Piloto): CFrame
 	local distanciaLibre = ConfiguracionPista.Lobby.Separacion / 2
-	for _, lugar in datos.lobby do
+	for _, lugar in mundo.lobby do
 		local libre = true
 		for _, otro in Pilotos.lista() do
 			local mulita = ServicioMulitas.obtener(otro)
@@ -83,7 +87,7 @@ local function lugarEnLobby(piloto: Piloto): CFrame
 		end
 	end
 	-- Todos ocupados (más jugadores que lugares): uno al azar.
-	return datos.lobby[math.random(1, #datos.lobby)]
+	return mundo.lobby[math.random(1, #mundo.lobby)]
 end
 
 -- Le dice a ServicioMulitas dónde reaparece cada jugador según la fase:
@@ -157,6 +161,10 @@ local function prepararLargada(): { Piloto }
 			table.insert(lista, ia)
 		end
 	end
+
+	-- Luz y niebla del tema de esta pista, y la pista que sigue la IA.
+	AmbientePista.aplicar(datos.tema)
+	ControladorIA.definirPista(datos)
 
 	participantes = {}
 	EstadoPartida:SetAttribute("CantidadCorredores", #lista)
@@ -303,6 +311,14 @@ end
 
 -- ── Arranque ────────────────────────────────────────────────────────────────
 
+-- Elige la pista de la próxima carrera y lo publica (la pantalla del lobby
+-- muestra cuál toca).
+local function elegirPista(numero: number)
+	numeroPista = ((numero - 1) % #mundo.pistas) + 1
+	datos = mundo.pistas[numeroPista]
+	EstadoPartida:SetAttribute("Pista", datos.nombre)
+end
+
 -- Una vuelta completa del ciclo: lobby, largada, carrera y fin.
 local function jugarUnaPartida()
 	ponerFase(Nombres.Fases.Lobby, 0)
@@ -312,6 +328,9 @@ local function jugarUnaPartida()
 		hacerCuentaRegresiva()
 		correr()
 		terminarCarrera()
+		-- La próxima carrera, en la pista siguiente. (Si no hubo carrera, se
+		-- queda la misma.)
+		elegirPista(numeroPista + 1)
 	end
 end
 
@@ -326,8 +345,9 @@ end
 
 -- Arranca el ciclo. Se llama una sola vez, desde Principal, ANTES de crear las
 -- mulitas (para que ya sepan dónde aparecer).
-function Partida.iniciar(datosPista: ConstruirPista.DatosPista)
-	datos = datosPista
+function Partida.iniciar(mundoConstruido: ConstruirPista.Mundo)
+	mundo = mundoConstruido
+	elegirPista(1)
 	ServicioMulitas.definirPuntoDeReaparicion(puntoDeReaparicion)
 	Pilotos.alQuitar(alQuitarPiloto)
 

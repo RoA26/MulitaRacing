@@ -1,11 +1,11 @@
 --!strict
 -- ConstruirPista
--- Arma la pista de prueba con bloques, a partir de los datos de ConfiguracionPista:
--- camino, muros, línea de salida, checkpoints y lobby.
--- ¿Por qué por código y no a mano en Studio? Porque así la pista vive en Git
+-- Arma el lobby y las 3 pistas con bloques, a partir de ConfiguracionPista:
+-- camino, muros, decoración del tema, línea de salida y checkpoints.
+-- ¿Por qué por código y no a mano en Studio? Porque así las pistas viven en Git
 -- como texto, y cambiar su forma es cambiar unos números.
--- Además devuelve los lugares importantes (checkpoints, parrilla, lobby) para
--- que la carrera los use.
+-- Devuelve los lugares importantes de cada pista (checkpoints, parrilla, cajas…)
+-- y del lobby, para que la carrera los use.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
@@ -15,16 +15,19 @@ local Pista = require(ReplicatedStorage.Compartido.ConfiguracionPista)
 
 local ConstruirPista = {}
 
+-- El tema de una pista, tal como está en ConfiguracionPista.Pistas.
+export type Tema = typeof(Pista.Pistas[1])
+
 -- "export type" deja que otros scripts usen este tipo (ConstruirPista.DatosPista).
 export type DatosPista = {
+	-- Nombre para mostrar ("Pradera").
+	nombre: string,
+	tema: Tema,
 	-- Cada checkpoint: posición sobre el camino, mirando en el sentido de carrera.
 	-- El primero es la línea de meta.
 	checkpoints: { CFrame },
-	-- Lugares de la parrilla de salida y del lobby, ya listos para aparecer.
+	-- Lugares de la parrilla de salida, ya listos para aparecer.
 	parrilla: { CFrame },
-	lobby: { CFrame },
-	-- Por debajo de esta altura, una mulita se cayó.
-	alturaCaida: number,
 	-- La línea central del camino, punto por punto, en orden de carrera (el
 	-- último se une con el primero). La IA la sigue.
 	centro: { Vector3 },
@@ -32,16 +35,15 @@ export type DatosPista = {
 	cajas: { Vector3 },
 }
 
--- ── Ayudas de geometría ─────────────────────────────────────────────────────
+-- Todo lo construido: las pistas, los lugares del lobby y la altura de caída
+-- (la misma para todo, porque todo está a la misma altura).
+export type Mundo = {
+	pistas: { DatosPista },
+	lobby: { CFrame },
+	alturaCaida: number,
+}
 
--- Posición en el mundo del punto número i. Acepta números fuera de rango y los
--- "da la vuelta": el punto 0 es el último y el punto n+1 es el primero. Así el
--- circuito queda cerrado sin casos especiales.
-local function punto(i: number): Vector3
-	local cantidad = #Pista.Puntos
-	local indice = ((i - 1) % cantidad) + 1
-	return Pista.Origen + Pista.Puntos[indice]
-end
+-- ── Ayudas de geometría ─────────────────────────────────────────────────────
 
 -- La misma dirección pero sin subir ni bajar, y con largo 1.
 local function aplanar(direccion: Vector3): Vector3
@@ -53,14 +55,26 @@ local function derechaDe(direccion: Vector3): Vector3
 	return Vector3.new(-direccion.Z, 0, direccion.X)
 end
 
--- Posición sobre el camino en un lugar (segmento + fracción), mirando hacia
--- adelante en el plano.
-local function cframeEnPista(segmento: number, fraccion: number): CFrame
-	local a = punto(segmento)
-	local b = punto(segmento + 1)
-	local posicion = a:Lerp(b, fraccion)
-	return CFrame.lookAt(posicion, posicion + aplanar(b - a))
+-- Material por nombre ("Sand" → Enum.Material.Sand). En la configuración van
+-- como texto para poder probarla fuera de Roblox. Si el nombre no existe, liso.
+local function material(nombre: string): Enum.Material
+	local ok, valor = pcall(function()
+		return (Enum.Material :: any)[nombre]
+	end)
+	if ok and typeof(valor) == "EnumItem" then
+		return valor :: Enum.Material
+	end
+	warn("ConfiguracionPista: material desconocido " .. nombre)
+	return Enum.Material.SmoothPlastic
 end
+
+-- Los materiales de Roblox tienen distinto roce (el hielo resbala). Para que las
+-- tres pistas se manejen igual, todo el camino usa el mismo roce.
+local fisicaCamino = PhysicalProperties.new(
+	Pista.FisicaCamino.Densidad,
+	Pista.FisicaCamino.Friccion,
+	Pista.FisicaCamino.Elasticidad
+)
 
 -- Crea un bloque anclado. Casi todas las piezas de la pista son así.
 local function crearBloque(nombre: string, tamano: Vector3, ubicacion: CFrame, color: Color3, padre: Instance): Part
@@ -70,6 +84,7 @@ local function crearBloque(nombre: string, tamano: Vector3, ubicacion: CFrame, c
 	bloque.CFrame = ubicacion
 	bloque.Color = color
 	bloque.Material = Enum.Material.SmoothPlastic
+	bloque.CustomPhysicalProperties = fisicaCamino
 	-- Anclado: la pista no se cae ni se mueve si la chocan.
 	bloque.Anchored = true
 	bloque.Parent = padre
@@ -85,25 +100,60 @@ local function medidasMuro(): (number, number)
 	return altoTotal, subida
 end
 
--- Pieza que se ve pero no se choca ni se detecta (línea, checkpoints).
+-- Pieza que se ve pero no se choca ni se detecta (línea, checkpoints, adornos).
 local function hacerFantasma(bloque: BasePart)
 	bloque.CanCollide = false
 	bloque.CanTouch = false
 	bloque.CanQuery = false
 end
 
--- ── Partes de la pista ──────────────────────────────────────────────────────
+-- ── Una pista ───────────────────────────────────────────────────────────────
 
-local function construirCamino(carpeta: Folder)
-	for i = 1, #Pista.Puntos do
-		local a = punto(i)
-		local b = punto(i + 1)
+local function construirUnaPista(tema: Tema, padre: Instance): DatosPista
+	local carpeta = Instance.new("Folder")
+	carpeta.Name = tema.Nombre
+	carpeta.Parent = padre
+	local puntos = tema.Puntos
+	local cantidad = #puntos
+
+	-- Posición en el mundo del punto número i. Acepta números fuera de rango y
+	-- los "da la vuelta": el punto 0 es el último y el punto n+1 es el primero.
+	-- Así el circuito queda cerrado sin casos especiales.
+	local function punto(i: number): Vector3
+		return tema.Origen + puntos[((i - 1) % cantidad) + 1]
+	end
+
+	-- Posición sobre el camino en un lugar (segmento + fracción), mirando hacia
+	-- adelante en el plano.
+	local function cframeEnPista(segmento: number, fraccion: number): CFrame
+		local a, b = punto(segmento), punto(segmento + 1)
+		local posicion = a:Lerp(b, fraccion)
+		return CFrame.lookAt(posicion, posicion + aplanar(b - a))
+	end
+
+	-- Punto del borde (izquierdo o derecho) a la altura del punto i.
+	-- En una curva, el borde se corre en diagonal ("inglete") para que los muros
+	-- de los dos tramos se junten justo en la esquina, sin hueco y sin cruzarse.
+	local function puntoDelBorde(i: number, lado: number, distancia: number): Vector3
+		local normalEntrada = derechaDe(aplanar(punto(i) - punto(i - 1)))
+		local normalSalida = derechaDe(aplanar(punto(i + 1) - punto(i)))
+		local diagonal = (normalEntrada + normalSalida).Unit
+		-- Cuanto más cerrada la curva, más hay que alargar la diagonal.
+		local alargue = 1 / diagonal:Dot(normalSalida)
+		return punto(i) + diagonal * (lado * distancia * alargue)
+	end
+
+	-- Camino.
+	local materialCamino = material(tema.MaterialCamino)
+	for i = 1, cantidad do
+		local a, b = punto(i), punto(i + 1)
 		local largo = (b - a).Magnitude + Pista.Solape
 		-- lookAt inclina el tramo si a y b están a distinta altura: así salen
 		-- solas la rampa y la bajada. Lo bajamos medio grosor para que la cara
 		-- de arriba pase justo por los puntos.
 		local ubicacion = CFrame.lookAt((a + b) / 2, b) * CFrame.new(0, -Pista.Grosor / 2, 0)
-		crearBloque("Tramo" .. i, Vector3.new(Pista.Ancho, Pista.Grosor, largo), ubicacion, Pista.ColorCamino, carpeta)
+		local tramo = crearBloque("Tramo" .. i, Vector3.new(Pista.Ancho, Pista.Grosor, largo), ubicacion, tema.ColorCamino, carpeta)
+		tramo.Material = materialCamino
 
 		-- En una curva plana, un disco tapa el hueco que dejan los dos tramos.
 		-- En los cambios de pendiente no lo ponemos: sobresaldría como un escalón.
@@ -113,46 +163,67 @@ local function construirCamino(carpeta: Folder)
 			-- Un cilindro de Roblox está "acostado" sobre el eje X: lo giramos 90°
 			-- para que quede como un disco plano.
 			local ubicacionDisco = CFrame.new(a - Vector3.new(0, Pista.Grosor / 2, 0)) * CFrame.Angles(0, 0, math.pi / 2)
-			local disco = crearBloque("Curva" .. i, Vector3.new(Pista.Grosor, diametro, diametro), ubicacionDisco, Pista.ColorCamino, carpeta)
+			local disco = crearBloque("Curva" .. i, Vector3.new(Pista.Grosor, diametro, diametro), ubicacionDisco, tema.ColorCamino, carpeta)
 			disco.Shape = Enum.PartType.Cylinder
+			disco.Material = materialCamino
 		end
 	end
-end
 
--- Punto del borde (izquierdo o derecho) a la altura del punto i.
--- En una curva, el borde se corre en diagonal ("inglete") para que los muros de
--- los dos tramos se junten justo en la esquina, sin hueco y sin cruzarse.
-local function puntoDelBorde(i: number, lado: number, distancia: number): Vector3
-	local entrada = aplanar(punto(i) - punto(i - 1))
-	local salida = aplanar(punto(i + 1) - punto(i))
-	local normalEntrada = derechaDe(entrada)
-	local normalSalida = derechaDe(salida)
-	local diagonal = (normalEntrada + normalSalida).Unit
-	-- Cuanto más cerrada la curva, más hay que alargar la diagonal.
-	local alargue = 1 / diagonal:Dot(normalSalida)
-	return punto(i) + diagonal * (lado * distancia * alargue)
-end
-
-local function construirMuros(carpeta: Folder)
+	-- Muros y decoración encima de los muros.
+	local Deco = tema.Decoracion
+	local materialMuro = material(tema.MaterialMuro)
+	local materialDeco = material(Deco.Material)
+	-- Random con semilla fija: la decoración sale igual en cada servidor.
+	local azar = Random.new(tema.Semilla)
 	local distancia = Pista.Ancho / 2 + Pista.GrosorMuro / 2
-	for i = 1, #Pista.Puntos do
+	local altoTotal, subida = medidasMuro()
+	for i = 1, cantidad do
 		for _, lado in { -1, 1 } do
 			local a = puntoDelBorde(i, lado, distancia)
 			local b = puntoDelBorde(i + 1, lado, distancia)
-			local altoTotal, subida = medidasMuro()
+			local largo = (b - a).Magnitude
 			local ubicacion = CFrame.lookAt((a + b) / 2, b) * CFrame.new(0, subida, 0)
-			local tamano = Vector3.new(Pista.GrosorMuro, altoTotal, (b - a).Magnitude)
-			crearBloque("Muro" .. i, tamano, ubicacion, Pista.ColorMuro, carpeta)
+			local muro = crearBloque("Muro" .. i, Vector3.new(Pista.GrosorMuro, altoTotal, largo), ubicacion, tema.ColorMuro, carpeta)
+			muro.Material = materialMuro
+
+			-- Una pieza cada Separacion studs, sobre el muro (sin chocar).
+			local piezas = math.floor(largo / Deco.Separacion)
+			for k = 1, piezas do
+				local tamano = azar:NextNumber(Deco.TamanoMinimo, Deco.TamanoMaximo)
+				local base = a:Lerp(b, (k - 0.5) / piezas) + Vector3.new(0, Pista.AlturaMuro, 0)
+				local color = Deco.Colores[azar:NextInteger(1, #Deco.Colores)]
+				local adorno: BasePart
+				if Deco.Tipo == "Arbusto" then
+					local bola = crearBloque("Arbusto", Vector3.new(tamano, tamano, tamano), CFrame.new(base + Vector3.new(0, tamano / 3, 0)), color, carpeta)
+					bola.Shape = Enum.PartType.Ball
+					adorno = bola
+				elseif Deco.Tipo == "Cristal" then
+					-- Cuña alta y angosta, un poco torcida: parece un cristal de hielo.
+					local giro = CFrame.Angles(0, azar:NextNumber(0, 2 * math.pi), math.rad(azar:NextNumber(-15, 15)))
+					local cuna = Instance.new("WedgePart")
+					adorno = cuna
+					adorno.Size = Vector3.new(tamano / 3, tamano, tamano / 2)
+					adorno.CFrame = CFrame.new(base + Vector3.new(0, tamano / 2, 0)) * giro
+					adorno.Color = color
+					adorno.Anchored = true
+					adorno.Name = "Cristal"
+					adorno.Parent = carpeta
+				else
+					-- "Roca": un bloque torcido al azar.
+					local giro = CFrame.Angles(azar:NextNumber(0, math.pi), azar:NextNumber(0, math.pi), 0)
+					adorno = crearBloque("Roca", Vector3.new(tamano, tamano * 0.8, tamano), CFrame.new(base + Vector3.new(0, tamano / 3, 0)) * giro, color, carpeta)
+				end
+				adorno.Material = materialDeco
+				hacerFantasma(adorno)
+			end
 		end
 	end
-end
 
-local function construirCheckpoints(carpeta: Folder): { CFrame }
-	local lista: { CFrame } = {}
-	for indice, lugar in Pista.Checkpoints do
+	-- Checkpoints.
+	local checkpoints: { CFrame } = {}
+	for indice, lugar in tema.Checkpoints do
 		local ubicacion = cframeEnPista(lugar.Segmento, lugar.Fraccion)
-		table.insert(lista, ubicacion)
-
+		table.insert(checkpoints, ubicacion)
 		if Pista.MostrarCheckpoints then
 			local tamano = Vector3.new(Pista.Ancho + 2 * Pista.MargenCheckpoint, Pista.AlturaCheckpoint, 1)
 			local pared = crearBloque(
@@ -172,32 +243,56 @@ local function construirCheckpoints(carpeta: Folder): { CFrame }
 		"LineaSalida",
 		Vector3.new(Pista.Ancho, Pista.AltoLinea, Pista.GrosorLinea),
 		-- Subida media altura: así queda apoyada justo sobre el camino.
-		lista[1] * CFrame.new(0, Pista.AltoLinea / 2, 0),
+		checkpoints[1] * CFrame.new(0, Pista.AltoLinea / 2, 0),
 		Pista.ColorLinea,
 		carpeta
 	)
 	hacerFantasma(linea)
 
-	return lista
-end
-
--- Lugares de la parrilla: dos columnas detrás de la línea de salida.
-local function calcularParrilla(linea: CFrame): { CFrame }
+	-- Parrilla: dos columnas detrás de la línea de salida.
 	local Parrilla = Pista.Parrilla
-	local lugares: { CFrame } = {}
+	local parrilla: { CFrame } = {}
 	for i = 1, Parrilla.Lugares do
-		local fila = math.ceil(i / 2) - 1 -- 0, 0, 1, 1, 2, 2…
+		local filaParrilla = math.ceil(i / 2) - 1 -- 0, 0, 1, 1, 2, 2…
 		local lado = if i % 2 == 1 then -1 else 1 -- izquierda, derecha, izquierda…
 		-- En el espacio de la línea, +Z es "detrás".
 		local desplazamiento = Vector3.new(
 			lado * Parrilla.SeparacionLateral,
 			Parrilla.AlturaAparicion,
-			Parrilla.DistanciaPrimeraFila + fila * Parrilla.SeparacionFilas
+			Parrilla.DistanciaPrimeraFila + filaParrilla * Parrilla.SeparacionFilas
 		)
-		table.insert(lugares, linea * CFrame.new(desplazamiento))
+		table.insert(parrilla, checkpoints[1] * CFrame.new(desplazamiento))
 	end
-	return lugares
+
+	-- Línea central (para la IA).
+	local centro: { Vector3 } = {}
+	for i = 1, cantidad do
+		table.insert(centro, punto(i))
+	end
+
+	-- Cajas de poderes: en cada fila, varias cajas a lo ancho del camino.
+	local Cajas = ConfiguracionPoderes.Cajas
+	local cajas: { Vector3 } = {}
+	for _, filaCajas in tema.CajasPoder do
+		local desde, hasta = punto(filaCajas.Tramo), punto(filaCajas.Tramo + 1)
+		local derecha = derechaDe(aplanar(hasta - desde))
+		local base = desde:Lerp(hasta, filaCajas.Fraccion)
+		for _, lateral in Cajas.Laterales do
+			table.insert(cajas, base + derecha * lateral + Vector3.new(0, Cajas.Altura, 0))
+		end
+	end
+
+	return {
+		nombre = tema.Nombre,
+		tema = tema,
+		checkpoints = checkpoints,
+		parrilla = parrilla,
+		centro = centro,
+		cajas = cajas,
+	}
 end
+
+-- ── Lobby ───────────────────────────────────────────────────────────────────
 
 local function construirLobby(carpeta: Folder): { CFrame }
 	local Lobby = Pista.Lobby
@@ -220,7 +315,7 @@ local function construirLobby(carpeta: Folder): { CFrame }
 		{ Vector3.new(Lobby.Ancho / 2, subida, 0), Vector3.new(Pista.GrosorMuro, altoTotal, Lobby.Largo) },
 	}
 	for _, muro in muros do
-		crearBloque("MuroLobby", muro[2], CFrame.new(centro + muro[1]), Pista.ColorMuro, carpeta)
+		crearBloque("MuroLobby", muro[2], CFrame.new(centro + muro[1]), Pista.ColorMuroLobby, carpeta)
 	end
 
 	-- Lugares en filas, centrados en la plataforma, mirando hacia -Z.
@@ -228,54 +323,33 @@ local function construirLobby(carpeta: Folder): { CFrame }
 	local filas = math.ceil(Lobby.Lugares / Lobby.Columnas)
 	for i = 1, Lobby.Lugares do
 		local columna = (i - 1) % Lobby.Columnas
-		local fila = math.floor((i - 1) / Lobby.Columnas)
+		local filaLobby = math.floor((i - 1) / Lobby.Columnas)
 		local x = (columna - (Lobby.Columnas - 1) / 2) * Lobby.Separacion
-		local z = (fila - (filas - 1) / 2) * Lobby.Separacion
+		local z = (filaLobby - (filas - 1) / 2) * Lobby.Separacion
 		table.insert(lugares, CFrame.new(centro + Vector3.new(x, Lobby.AlturaAparicion, z)))
 	end
 	return lugares
 end
 
--- Construye todo y devuelve los datos de la pista. Se llama una sola vez.
-function ConstruirPista.construir(): DatosPista
+-- Construye todo y devuelve los datos. Se llama una sola vez.
+function ConstruirPista.construir(): Mundo
 	local carpeta = Instance.new("Folder")
-	carpeta.Name = "Pista"
+	carpeta.Name = "Pistas"
 
-	construirCamino(carpeta)
-	construirMuros(carpeta)
-	local checkpoints = construirCheckpoints(carpeta)
 	local lobby = construirLobby(carpeta)
+	local pistas: { DatosPista } = {}
+	for _, tema in Pista.Pistas do
+		table.insert(pistas, construirUnaPista(tema, carpeta))
+	end
 
 	-- La ponemos en el mundo al final, de una sola vez: así los jugadores no ven
-	-- la pista armándose pieza por pieza.
+	-- las pistas armándose pieza por pieza.
 	carpeta.Parent = Workspace
 
-	local centro: { Vector3 } = {}
-	for i = 1, #Pista.Puntos do
-		table.insert(centro, punto(i))
-	end
-
-	-- Cajas de poderes: en cada fila, varias cajas a lo ancho del camino.
-	-- "derecha" es la dirección perpendicular al tramo, sobre el suelo.
-	local Cajas = ConfiguracionPoderes.Cajas
-	local cajas: { Vector3 } = {}
-	for _, fila in Cajas.Filas do
-		local desde, hasta = punto(fila.Tramo), punto(fila.Tramo + 1)
-		local adelante = aplanar(hasta - desde)
-		local derecha = Vector3.new(-adelante.Z, 0, adelante.X)
-		local base = desde:Lerp(hasta, fila.Fraccion)
-		for _, lateral in Cajas.Laterales do
-			table.insert(cajas, base + derecha * lateral + Vector3.new(0, Cajas.Altura, 0))
-		end
-	end
-
 	return {
-		checkpoints = checkpoints,
-		parrilla = calcularParrilla(checkpoints[1]),
+		pistas = pistas,
 		lobby = lobby,
 		alturaCaida = Pista.Origen.Y - Pista.AlturaCaida,
-		centro = centro,
-		cajas = cajas,
 	}
 end
 

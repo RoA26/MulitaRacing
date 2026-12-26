@@ -1,7 +1,7 @@
 --!strict
 -- ConfiguracionPista
--- Todos los números de la pista de prueba: su forma, sus medidas, dónde están los
--- checkpoints, la parrilla de salida y el lobby.
+-- Las 3 pistas (cada una con su forma y su tema) y lo que comparten: medidas del
+-- camino, checkpoints, la parrilla de salida y el lobby.
 -- La pista se construye por código (ver ConstruirPista) a partir de estos datos:
 -- así, para cambiar una curva, basta con mover un punto aquí.
 --
@@ -21,6 +21,66 @@ local function lugar(segmento: number, fraccion: number): LugarEnPista
 	return table.freeze({ Segmento = segmento, Fraccion = fraccion })
 end
 
+-- Una fila de cajas de poderes: en el segmento dado, a esa fracción.
+type FilaCajas = {
+	Tramo: number,
+	Fraccion: number,
+}
+
+local function fila(tramo: number, fraccion: number): FilaCajas
+	return table.freeze({ Tramo = tramo, Fraccion = fraccion })
+end
+
+-- La decoración de cada tema: piezas simples sobre los muros (la pista está en
+-- el aire, así que no hay suelo donde ponerlas).
+type Decoracion = {
+	-- "Arbusto" (bola), "Roca" (bloque torcido) o "Cristal" (cuña alta).
+	Tipo: string,
+	-- Cada cuántos studs de muro va una pieza.
+	Separacion: number,
+	-- Tamaño mínimo y máximo (al azar entre los dos, siempre igual: ver Semilla).
+	TamanoMinimo: number,
+	TamanoMaximo: number,
+	Colores: { Color3 },
+	-- Material por nombre (como en Enum.Material): "Grass", "Slate", "Ice"…
+	Material: string,
+}
+
+-- Luz y niebla del tema (se aplican al empezar cada carrera en esa pista).
+type Ambiente = {
+	-- Hora del día (0 a 24): cambia la posición del sol.
+	Hora: number,
+	ColorAmbiente: Color3,
+	ColorNiebla: Color3,
+	-- Distancia (studs) donde la niebla tapa todo. Muy grande = sin niebla.
+	FinNiebla: number,
+}
+
+-- Todo lo que cambia de una pista a otra.
+type Tema = {
+	Nombre: string,
+	-- Dónde está la pista. Todas a la misma altura (AlturaCaida sirve para todas)
+	-- y lejos entre sí para que no se crucen.
+	Origen: Vector3,
+	-- El centro del camino, en orden de carrera (ver arriba cómo leerlos).
+	-- El segmento 1 debe ser una recta larga: ahí van la largada y la parrilla.
+	Puntos: { Vector3 },
+	-- El primero es la línea de salida y meta. Uno en cada curva y en la colina,
+	-- para que cortar camino haga que la vuelta no cuente.
+	Checkpoints: { LugarEnPista },
+	CajasPoder: { FilaCajas },
+	ColorCamino: Color3,
+	MaterialCamino: string,
+	ColorMuro: Color3,
+	MaterialMuro: string,
+	Decoracion: Decoracion,
+	Ambiente: Ambiente,
+	-- Número fijo para el azar de la decoración: así la pista se ve igual en
+	-- cada servidor.
+	Semilla: number,
+}
+
+-- ── Pista 1: Pradera ─────────────────────────────────────────────────────────
 -- Vista desde arriba (la flecha es el sentido de carrera):
 --
 --        3 ─── 4 ─── 5
@@ -33,30 +93,234 @@ end
 --      ╲                11
 --       15             ╱
 --        14 ── 13 ── 12
-local Puntos = table.freeze({
-	Vector3.new(0, 0, 100), -- 1: recta principal
-	Vector3.new(0, 0, -100), -- 2
-	Vector3.new(40, 0, -160), -- 3: curva norte
-	Vector3.new(120, 0, -180), -- 4
-	Vector3.new(200, 0, -160), -- 5
-	Vector3.new(240, 0, -100), -- 6
-	Vector3.new(240, 0, -60), -- 7: pie de la rampa
-	Vector3.new(240, 15, 20), -- 8: arriba de la rampa (15 studs de alto)
-	Vector3.new(240, 15, 60), -- 9: fin de la meseta, empieza la bajada
-	Vector3.new(240, 0, 160), -- 10: pie de la bajada
-	Vector3.new(240, 0, 200), -- 11
-	Vector3.new(200, 0, 260), -- 12: curva sur
-	Vector3.new(120, 0, 280), -- 13
-	Vector3.new(40, 0, 260), -- 14
-	Vector3.new(0, 0, 200), -- 15
-})
+local Pradera: Tema = {
+	Nombre = "Pradera",
+	Origen = Vector3.new(0, 100, 0),
+	Puntos = table.freeze({
+		Vector3.new(0, 0, 100), -- 1: recta principal
+		Vector3.new(0, 0, -100), -- 2
+		Vector3.new(40, 0, -160), -- 3: curva norte
+		Vector3.new(120, 0, -180), -- 4
+		Vector3.new(200, 0, -160), -- 5
+		Vector3.new(240, 0, -100), -- 6
+		Vector3.new(240, 0, -60), -- 7: pie de la rampa
+		Vector3.new(240, 15, 20), -- 8: arriba de la rampa (15 studs de alto)
+		Vector3.new(240, 15, 60), -- 9: fin de la meseta, empieza la bajada
+		Vector3.new(240, 0, 160), -- 10: pie de la bajada
+		Vector3.new(240, 0, 200), -- 11
+		Vector3.new(200, 0, 260), -- 12: curva sur
+		Vector3.new(120, 0, 280), -- 13
+		Vector3.new(40, 0, 260), -- 14
+		Vector3.new(0, 0, 200), -- 15
+	}),
+	Checkpoints = table.freeze({
+		lugar(1, 0.3), -- línea de salida/meta
+		lugar(2, 0.5), -- entrada curva norte
+		lugar(4, 0.5), -- salida curva norte
+		lugar(6, 0.5), -- antes de la rampa
+		lugar(8, 0.5), -- meseta
+		lugar(10, 0.5), -- después de la bajada
+		lugar(12, 0.5), -- curva sur
+		lugar(14, 0.5), -- salida curva sur
+	}),
+	CajasPoder = table.freeze({
+		fila(1, 0.6), -- recta principal
+		fila(4, 0.5), -- curva norte
+		fila(8, 0.5), -- meseta de la rampa
+		fila(13, 0.5), -- curva sur
+	}),
+	ColorCamino = Color3.fromRGB(150, 115, 75), -- camino de tierra
+	MaterialCamino = "Ground",
+	ColorMuro = Color3.fromRGB(150, 100, 60), -- cerco de madera
+	MaterialMuro = "WoodPlanks",
+	Decoracion = table.freeze({
+		Tipo = "Arbusto",
+		Separacion = 14,
+		TamanoMinimo = 2.5,
+		TamanoMaximo = 4.5,
+		Colores = table.freeze({
+			Color3.fromRGB(70, 140, 60),
+			Color3.fromRGB(90, 160, 70),
+			Color3.fromRGB(230, 200, 60), -- arbusto con flores amarillas
+		}),
+		Material = "Grass",
+	}),
+	Ambiente = table.freeze({
+		Hora = 13,
+		ColorAmbiente = Color3.fromRGB(130, 130, 130),
+		ColorNiebla = Color3.fromRGB(190, 220, 255),
+		FinNiebla = 100000,
+	}),
+	Semilla = 1,
+}
+
+-- ── Pista 2: Cañón ───────────────────────────────────────────────────────────
+-- Rampa más corta y una S cerrada al final, con luz de atardecer.
+--
+--        3 ── 4 ── 5
+--      ╱            ╲
+--     2              6
+--     ↑              7   ← subida
+--     │ (largada)    8   ← meseta
+--     1              9   ← bajada
+--     15 ╲          10
+--     14   11 ─────╯
+--       ╲ 13 ─ 12
+local Canon: Tema = {
+	Nombre = "Cañón",
+	Origen = Vector3.new(600, 100, 0),
+	Puntos = table.freeze({
+		Vector3.new(0, 0, 120), -- 1: recta principal
+		Vector3.new(0, 0, -80), -- 2
+		Vector3.new(30, 0, -150), -- 3: curva norte
+		Vector3.new(100, 0, -180), -- 4
+		Vector3.new(170, 0, -150), -- 5
+		Vector3.new(200, 0, -80), -- 6
+		Vector3.new(200, 10, -20), -- 7: arriba de la rampa (10 de alto)
+		Vector3.new(200, 10, 40), -- 8: fin de la meseta
+		Vector3.new(200, 0, 120), -- 9: pie de la bajada
+		Vector3.new(170, 0, 180), -- 10
+		Vector3.new(100, 0, 200), -- 11: entrada de la S
+		Vector3.new(60, 0, 260), -- 12
+		Vector3.new(0, 0, 260), -- 13
+		Vector3.new(-30, 0, 200), -- 14
+		Vector3.new(0, 0, 160), -- 15
+	}),
+	Checkpoints = table.freeze({
+		lugar(1, 0.3), -- línea de salida/meta
+		lugar(2, 0.5), -- entrada curva norte
+		lugar(4, 0.5), -- salida curva norte
+		lugar(6, 0.5), -- antes de la rampa
+		lugar(7, 0.5), -- meseta
+		lugar(9, 0.5), -- después de la bajada
+		lugar(11, 0.5), -- la S
+		lugar(13, 0.5), -- salida de la S
+	}),
+	CajasPoder = table.freeze({
+		fila(1, 0.6), -- recta principal
+		fila(4, 0.5), -- curva norte
+		fila(7, 0.5), -- meseta
+		fila(11, 0.5), -- entrada de la S
+	}),
+	ColorCamino = Color3.fromRGB(215, 170, 110), -- arena
+	MaterialCamino = "Sand",
+	ColorMuro = Color3.fromRGB(170, 85, 50), -- roca roja
+	MaterialMuro = "Slate",
+	Decoracion = table.freeze({
+		Tipo = "Roca",
+		Separacion = 18,
+		TamanoMinimo = 2,
+		TamanoMaximo = 5,
+		Colores = table.freeze({
+			Color3.fromRGB(180, 95, 55),
+			Color3.fromRGB(205, 120, 70),
+			Color3.fromRGB(140, 70, 45),
+		}),
+		Material = "Slate",
+	}),
+	Ambiente = table.freeze({
+		Hora = 17.6, -- atardecer
+		ColorAmbiente = Color3.fromRGB(150, 110, 90),
+		ColorNiebla = Color3.fromRGB(235, 165, 115),
+		FinNiebla = 1500,
+	}),
+	Semilla = 2,
+}
+
+-- ── Pista 3: Glaciar ─────────────────────────────────────────────────────────
+-- La subida va en diagonal hasta una meseta con curva, arriba de todo.
+--
+--        3 ── 4
+--      ╱        ╲
+--     2          5   ← subida en diagonal
+--     ↑          6   ← meseta
+--     │           ╲
+--     │ (largada)   7
+--     1             8   ← empieza la bajada
+--      ╲          ╱
+--       13      9
+--         ╲  10
+--        12 11
+local Glaciar: Tema = {
+	Nombre = "Glaciar",
+	Origen = Vector3.new(-600, 100, 0),
+	Puntos = table.freeze({
+		Vector3.new(0, 0, 100), -- 1: recta principal
+		Vector3.new(0, 0, -100), -- 2
+		Vector3.new(50, 0, -160), -- 3: curva norte
+		Vector3.new(130, 0, -160), -- 4: pie de la subida
+		Vector3.new(160, 12, -100), -- 5: arriba (12 de alto)
+		Vector3.new(160, 12, -20), -- 6: meseta
+		Vector3.new(220, 12, 20), -- 7: curva en la meseta
+		Vector3.new(220, 12, 80), -- 8: empieza la bajada
+		Vector3.new(160, 0, 140), -- 9: pie de la bajada
+		Vector3.new(100, 0, 140), -- 10
+		Vector3.new(60, 0, 200), -- 11
+		Vector3.new(10, 0, 230), -- 12: curva cerrada
+		Vector3.new(-20, 0, 170), -- 13
+	}),
+	Checkpoints = table.freeze({
+		lugar(1, 0.3), -- línea de salida/meta
+		lugar(2, 0.5), -- entrada curva norte
+		lugar(3, 0.5), -- curva norte
+		lugar(4, 0.5), -- subida
+		lugar(6, 0.5), -- meseta
+		lugar(8, 0.5), -- bajada
+		lugar(10, 0.5), -- después de la bajada
+		lugar(12, 0.5), -- curva cerrada
+	}),
+	CajasPoder = table.freeze({
+		fila(1, 0.6), -- recta principal
+		fila(3, 0.5), -- curva norte
+		fila(6, 0.5), -- meseta
+		fila(10, 0.5), -- después de la bajada
+	}),
+	ColorCamino = Color3.fromRGB(190, 215, 235), -- hielo
+	MaterialCamino = "Glacier",
+	ColorMuro = Color3.fromRGB(240, 245, 250), -- nieve
+	MaterialMuro = "Snow",
+	Decoracion = table.freeze({
+		Tipo = "Cristal",
+		Separacion = 16,
+		TamanoMinimo = 2,
+		TamanoMaximo = 6,
+		Colores = table.freeze({
+			Color3.fromRGB(150, 210, 255),
+			Color3.fromRGB(190, 235, 255),
+			Color3.fromRGB(120, 180, 240),
+		}),
+		Material = "Ice",
+	}),
+	Ambiente = table.freeze({
+		Hora = 9,
+		ColorAmbiente = Color3.fromRGB(140, 160, 190),
+		ColorNiebla = Color3.fromRGB(205, 225, 245),
+		FinNiebla = 1200,
+	}),
+	Semilla = 3,
+}
 
 local ConfiguracionPista = {
-	-- Toda la pista se levanta a esta altura. Así, caerse del borde es caer de
-	-- verdad (y reaparecer), en vez de aterrizar en el suelo y cortar camino.
+	-- Las pistas, en el orden en que se corren (después de la última, vuelve a
+	-- la primera).
+	Pistas = table.freeze({
+		table.freeze(Pradera),
+		table.freeze(Canon),
+		table.freeze(Glaciar),
+	}),
+
+	-- Todo se levanta a esta altura (el lobby y las pistas). Así, caerse del borde
+	-- es caer de verdad (y reaparecer), en vez de aterrizar en el suelo y cortar
+	-- camino.
 	Origen = Vector3.new(0, 100, 0),
 
-	Puntos = Puntos,
+	-- Roce del camino, igual en las tres pistas (el material de Roblox, como el
+	-- hielo, cambiaría el manejo). Son los valores del plástico liso.
+	FisicaCamino = table.freeze({
+		Densidad = 0.7,
+		Friccion = 0.3,
+		Elasticidad = 0.5,
+	}),
 
 	-- Medidas del camino, en studs.
 	-- Ancho para 8 mulitas: dos filas de 4 caben con margen para adelantar.
@@ -73,19 +337,6 @@ local ConfiguracionPista = {
 	AlturaMuro = 4,
 	GrosorMuro = 2,
 
-	-- Checkpoints en orden de carrera. El PRIMERO es la línea de salida y meta.
-	-- Hay uno en cada curva y en la colina: así, cortar camino salteándose
-	-- una parte de la pista hace que la vuelta no cuente.
-	Checkpoints = table.freeze({
-		lugar(1, 0.3), -- línea de salida/meta
-		lugar(2, 0.5), -- entrada curva norte
-		lugar(4, 0.5), -- salida curva norte
-		lugar(6, 0.5), -- antes de la rampa
-		lugar(8, 0.5), -- meseta
-		lugar(10, 0.5), -- después de la bajada
-		lugar(12, 0.5), -- curva sur
-		lugar(14, 0.5), -- salida curva sur
-	}),
 	-- Los checkpoints son "paredes invisibles" que hay que cruzar.
 	-- Más altas que una mulita en el aire y un poco más anchas que el camino.
 	AlturaCheckpoint = 20,
@@ -122,11 +373,12 @@ local ConfiguracionPista = {
 	}),
 
 	-- Si una mulita baja esta cantidad de studs por debajo del Origen, se cayó.
+	-- (Todas las pistas están a la altura del Origen.)
 	AlturaCaida = 25,
 
 	-- Lobby: una plataforma al costado de la pista donde se espera la carrera.
 	Lobby = table.freeze({
-		-- Centro de la plataforma, relativo al Origen.
+		-- Centro de la plataforma, relativo al Origen (lejos de las tres pistas).
 		Centro = Vector3.new(-160, 0, 50),
 		-- Ancho y largo de la plataforma.
 		Ancho = 100,
@@ -139,9 +391,11 @@ local ConfiguracionPista = {
 		AlturaAparicion = 3,
 	}),
 
-	-- Colores.
-	ColorCamino = Color3.fromRGB(90, 90, 95),
-	ColorMuro = Color3.fromRGB(200, 60, 50),
+	-- Segundos que tarda en cambiar la luz al pasar de una pista a otra.
+	TiempoCambioAmbiente = 2,
+
+	-- Colores comunes (los del camino y los muros son de cada tema).
+	ColorMuroLobby = Color3.fromRGB(200, 60, 50),
 	ColorLinea = Color3.fromRGB(255, 255, 255),
 	ColorCheckpoint = Color3.fromRGB(80, 160, 255),
 	ColorLobby = Color3.fromRGB(110, 150, 80),

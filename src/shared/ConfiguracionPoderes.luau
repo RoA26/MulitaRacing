@@ -7,15 +7,8 @@
 
 -- ── Cajas ────────────────────────────────────────────────────────────────────
 local Cajas = {
-	-- Dónde hay filas de cajas: en el tramo que va del punto "Tramo" de la pista
-	-- (ConfiguracionPista.Puntos) al siguiente, a esa fracción del camino
-	-- (0 = al principio, 1 = al final).
-	Filas = table.freeze({
-		table.freeze({ Tramo = 1, Fraccion = 0.6 }), -- recta principal
-		table.freeze({ Tramo = 4, Fraccion = 0.5 }), -- curva norte
-		table.freeze({ Tramo = 8, Fraccion = 0.5 }), -- meseta de la rampa
-		table.freeze({ Tramo = 13, Fraccion = 0.5 }), -- curva sur
-	}),
+	-- Dónde hay filas de cajas lo dice cada pista (CajasPoder en
+	-- ConfiguracionPista).
 	-- Corrimiento de cada caja de una fila hacia el costado (studs desde el
 	-- centro del camino). El camino mide 40 de ancho.
 	Laterales = table.freeze({ -12, 0, 12 }),
