@@ -48,3 +48,7 @@ y cambiarla si no convence.
     pero sin probar con lag en Studio es arriesgado.
 12. **M1: `FactorExtremo = 2`** (castigo inmediato al doble de la velocidad permitida).
     Es el número redondo más simple que ningún choque normal debería alcanzar.
+13. **M2: detectar el vacío con un rayo hacia abajo desde el centro de la mulita**,
+    ignorando la carpeta de mulitas. Es lo más simple; una mulita colgando del borde
+    con el centro afuera también cuenta como "sobre el vacío" y reaparece a los 2 s,
+    lo que de todos modos le conviene (sin suelo bajo el centro no puede manejar).

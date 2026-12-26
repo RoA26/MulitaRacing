@@ -214,6 +214,15 @@ local Aparicion = {
 	-- Segundos de espera entre dos pedidos de reaparecer con la tecla R.
 	-- Sin esto, alguien podría usar R para teletransportarse una y otra vez.
 	EsperaReaparicionManual = 5,
+
+	-- Segundos que una mulita puede estar sobre el vacío (sin pista debajo) antes
+	-- de reaparecer. Una caída real llega a la altura de caída en ~0,5 s; más
+	-- tiempo es alguien que anuló la gravedad para cortar camino por el aire.
+	TiempoMaximoSobreVacio = 2,
+
+	-- Largo máximo del rayo que busca pista debajo de la mulita. Más arriba que
+	-- esto sobre la altura de caída no hay nada legítimo: cuenta como vacío.
+	LargoMaximoRayoVacio = 1000,
 }
 
 -- ── Interfaz del galope ─────────────────────────────────────────────────────

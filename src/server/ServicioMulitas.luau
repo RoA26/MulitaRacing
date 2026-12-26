@@ -38,6 +38,15 @@ local alturaCaida = -math.huge
 -- Hora en que cada jugador podrá volver a pedir reaparecer con R.
 local proximaReaparicionManual: { [Player]: number? } = {}
 
+-- Segundos seguidos que cada mulita lleva sobre el vacío (sin pista debajo).
+local tiempoSobreVacio: { [Player]: number? } = {}
+
+-- El rayo que busca pista debajo de cada mulita ignora a todas las mulitas: si
+-- no, una mulita encima de otra creería que tiene suelo. Se completa en iniciar(),
+-- cuando existe la carpeta de mulitas.
+local parametrosVacio = RaycastParams.new()
+parametrosVacio.FilterType = Enum.RaycastFilterType.Exclude
+
 -- Función que dice dónde debe reaparecer cada jugador. La define la partida
 -- (en el lobby, en la parrilla, en el último checkpoint…), así este módulo no
 -- necesita saber nada de carreras. La de aquí es solo un respaldo por si nadie
@@ -124,13 +133,46 @@ end
 
 -- ── Caídas y reaparición manual ─────────────────────────────────────────────
 
--- En cada cuadro: quien cayó por debajo de la pista, reaparece.
--- Lo revisamos nosotros en vez de esperar a que Roblox borre la mulita (eso
--- pasa recién muy abajo, a -500, y tardaría varios segundos de caída).
-local function revisarCaidas()
+-- ¿Hay vacío debajo de la mulita? Lanzamos un rayo hacia abajo hasta la altura
+-- de caída: si no encuentra pista (ni lobby), está sobre el vacío.
+local function sobreElVacio(mulita: BasePart): boolean
+	local largo = math.min(mulita.Position.Y - alturaCaida, Aparicion.LargoMaximoRayoVacio)
+	if largo <= 0 then
+		return true
+	end
+	return Workspace:Raycast(mulita.Position, Vector3.new(0, -largo, 0), parametrosVacio) == nil
+end
+
+-- En cada cuadro:
+--   - quien cayó por debajo de la pista, reaparece. Lo revisamos nosotros en vez
+--     de esperar a que Roblox borre la mulita (eso pasa recién muy abajo, a -500,
+--     y tardaría varios segundos de caída).
+--   - quien lleva demasiado tiempo sobre el vacío, también. Una caída de verdad
+--     llega a la altura de caída en medio segundo; quedarse más es que alguien
+--     anuló la gravedad (trampa) para cruzar por el aire y cortar camino.
+local function revisarCaidas(dt: number)
 	for jugador, mulita in mulitaDe do
-		if mulita ~= nil and not mulita.Anchored and mulita.Position.Y < alturaCaida then
+		if mulita == nil or mulita.Anchored then
+			tiempoSobreVacio[jugador] = nil
+			continue
+		end
+		if mulita.Position.Y < alturaCaida then
+			tiempoSobreVacio[jugador] = nil
 			ServicioMulitas.reaparecer(jugador)
+			continue
+		end
+		-- Sin altura de caída definida (-infinito) no hay hasta dónde lanzar el rayo.
+		if alturaCaida == -math.huge or not sobreElVacio(mulita) then
+			tiempoSobreVacio[jugador] = nil
+			continue
+		end
+		local tiempo = (tiempoSobreVacio[jugador] or 0) + dt
+		if tiempo > Aparicion.TiempoMaximoSobreVacio then
+			warn(string.format("%s: %.1f s sobre el vacío sin caer. Reaparece.", jugador.Name, tiempo))
+			tiempoSobreVacio[jugador] = nil
+			ServicioMulitas.reaparecer(jugador)
+		else
+			tiempoSobreVacio[jugador] = tiempo
 		end
 	end
 end
@@ -229,6 +271,7 @@ local function alSalirJugador(jugador: Player)
 	mulitaDe[jugador] = nil
 	congelados[jugador] = nil
 	proximaReaparicionManual[jugador] = nil
+	tiempoSobreVacio[jugador] = nil
 	if mulita ~= nil then
 		mulita:Destroy()
 	end
@@ -245,6 +288,7 @@ function ServicioMulitas.iniciar()
 	nuevaCarpeta.Name = Mulitas.NombreCarpeta
 	nuevaCarpeta.Parent = Workspace
 	carpeta = nuevaCarpeta
+	parametrosVacio.FilterDescendantsInstances = { nuevaCarpeta }
 
 	Players.PlayerAdded:Connect(crearMulita)
 	Players.PlayerRemoving:Connect(alSalirJugador)
