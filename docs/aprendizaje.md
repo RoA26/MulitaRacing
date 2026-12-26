@@ -762,3 +762,10 @@ puntos fijos entre en un celular.
 
 **`ScreenInsets`**: por defecto, una ScreenGui deja libre la barra de arriba de
 Roblox y la muesca del celular (zona segura).
+
+**`UserInputService:GetLastInputType()`**: dice qué se usó por última vez
+(teclado, mouse, toque, mando…). Sirve para mostrar "aprieta E", "aprieta X" o
+"toca PODER" según con qué se esté jugando.
+
+**`TextWrapped`**: si el texto no entra en una línea, sigue en la siguiente en vez
+de salirse de la caja.

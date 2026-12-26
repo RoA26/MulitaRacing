@@ -208,3 +208,7 @@ y cambiarla si no convence.
     letras pasaron a 20 como mínimo.
 61. **En el celular, ↺ y PODER se ven solo mientras corres**: no entraban junto
     con el selector de mulita del lobby en una pantalla de celular apaisada.
+62. **El tutorial se muestra en la primera carrera de cada visita**, sin guardarlo
+    en el DataStore. Es lo más simple: son 5 consejos cortos que no molestan, y no
+    hace falta un remoto nuevo ni cambiar el formato de los datos guardados. Si
+    después molesta a quien vuelve seguido, se puede guardar un "ya lo vio".

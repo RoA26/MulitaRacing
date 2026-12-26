@@ -168,6 +168,25 @@ local ConfiguracionInterfaz = {
 		DuracionMensaje = 3,
 	}),
 
+	-- Tutorial de la primera carrera: consejos cortos arriba al centro, debajo
+	-- del aviso de la carrera, uno a la vez.
+	Tutorial = table.freeze({
+		Arriba = 64,
+		Ancho = 620,
+		Alto = 64,
+		TamanoTexto = 24,
+		ColorTexto = Color3.fromRGB(255, 255, 255),
+		ColorFondo = Color3.fromRGB(20, 20, 20),
+		TransparenciaFondo = 0.35,
+		-- Segundos que se ve cada consejo.
+		Duracion = 7,
+		-- Segundos después del "¡YA!" en que aparece el consejo del galope (antes
+		-- se deja manejar tranquilo).
+		EsperaGalope = 4,
+		-- Segundos después del "¡YA!" en que aparece el de reaparecer.
+		EsperaReaparecer = 45,
+	}),
+
 	-- Pantalla final con el podio y la tabla de tiempos.
 	PantallaFinal = table.freeze({
 		-- Fondo oscuro que cubre toda la pantalla, para que se lea bien.
