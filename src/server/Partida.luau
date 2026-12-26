@@ -13,9 +13,11 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
 
 local ConfiguracionCarrera = require(ReplicatedStorage.Compartido.ConfiguracionCarrera)
+local ConfiguracionPista = require(ReplicatedStorage.Compartido.ConfiguracionPista)
 local ConstruirPista = require(script.Parent.ConstruirPista)
 local ControlGalope = require(script.Parent.ControlGalope)
 local SeguimientoCarrera = require(script.Parent.SeguimientoCarrera)
+local ReglasParticipantes = require(script.Parent.ReglasParticipantes)
 local ServicioMulitas = require(script.Parent.ServicioMulitas)
 local TiposCarrera = require(ReplicatedStorage.Compartido.TiposCarrera)
 
@@ -32,6 +34,10 @@ local datos: ConstruirPista.DatosPista
 -- Vacía mientras se está en el lobby.
 local participantes: { [Player]: number? } = {}
 
+-- Carreras que corrió cada jugador. Con más de 8 jugadores, corren primero los
+-- que corrieron menos. Ver ReglasParticipantes.
+local carrerasCorridas: { [Player]: number } = {}
+
 local function ahora(): number
 	return Workspace:GetServerTimeNow()
 end
@@ -45,9 +51,26 @@ end
 
 -- ── Dónde aparece cada uno ──────────────────────────────────────────────────
 
+-- Un lugar del lobby donde no haya otra mulita. Antes se usaba el número del
+-- jugador en la lista, pero cuando alguien se va los números se corren y dos
+-- jugadores podían aparecer uno dentro del otro.
 local function lugarEnLobby(jugador: Player): CFrame
-	local indice = table.find(Players:GetPlayers(), jugador) or 1
-	return datos.lobby[((indice - 1) % #datos.lobby) + 1]
+	local distanciaLibre = ConfiguracionPista.Lobby.Separacion / 2
+	for _, lugar in datos.lobby do
+		local libre = true
+		for _, otro in Players:GetPlayers() do
+			local mulita = ServicioMulitas.obtener(otro)
+			if otro ~= jugador and mulita ~= nil and (mulita.Position - lugar.Position).Magnitude < distanciaLibre then
+				libre = false
+				break
+			end
+		end
+		if libre then
+			return lugar
+		end
+	end
+	-- Todos ocupados (más jugadores que lugares): uno al azar.
+	return datos.lobby[math.random(1, #datos.lobby)]
 end
 
 -- Le dice a ServicioMulitas dónde reaparece cada jugador según la fase:
@@ -102,12 +125,10 @@ end
 -- estamina. Devuelve la lista en orden de parrilla.
 local function prepararLargada(): { Player }
 	local cupo = math.min(ConfiguracionCarrera.MaximoJugadores, #datos.parrilla)
-	local lista: { Player } = {}
-	for _, jugador in Players:GetPlayers() do
-		if #lista < cupo then
-			table.insert(lista, jugador)
-		end
-	end
+	-- Con más jugadores que lugares, corren primero los que corrieron menos.
+	local candidatos = Players:GetPlayers()
+	local lista = ReglasParticipantes.elegir(candidatos, carrerasCorridas, cupo)
+	carrerasCorridas = ReglasParticipantes.actualizarCorridas(candidatos, lista, carrerasCorridas)
 
 	participantes = {}
 	EstadoPartida:SetAttribute("CantidadCorredores", #lista)
@@ -259,6 +280,7 @@ end
 
 local function alSalirJugador(jugador: Player)
 	participantes[jugador] = nil
+	carrerasCorridas[jugador] = nil
 	SeguimientoCarrera.quitar(jugador)
 end
 

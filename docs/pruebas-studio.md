@@ -89,3 +89,11 @@ Esta es la lista de lo que hay que probar en Studio, con qué mirar en cada caso
 - Con trampa, en la ventana del cliente:
   `for i = 1, 2000 do game.ReplicatedStorage.Remotos.IniciarGalope:FireServer() end`
   Esperado: el servidor no se traba y el Output no se llena de mensajes.
+
+### B6 — Más de 8 jugadores
+- En Studio se pueden simular hasta 8 jugadores. Para probar la rotación, bajar
+  temporalmente `ConfiguracionCarrera.MaximoJugadores` a 2 y entrar con 3 jugadores.
+  Esperado: en cada carrera se queda afuera uno distinto; nadie se queda afuera dos
+  veces seguidas. Volver a poner 8 al terminar.
+- 3 jugadores: que uno salga y vuelva a entrar varias veces. En el lobby nunca deben
+  aparecer dos mulitas una dentro de la otra.

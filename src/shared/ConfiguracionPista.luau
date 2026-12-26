@@ -130,8 +130,9 @@ local ConfiguracionPista = {
 		-- Ancho y largo de la plataforma.
 		Ancho = 100,
 		Largo = 100,
-		-- Lugares de aparición en filas.
-		Lugares = 8,
+		-- Lugares de aparición en filas. Más que los 8 de la carrera: con más
+		-- jugadores en el servidor, los que esperan también necesitan lugar.
+		Lugares = 16,
 		Columnas = 4,
 		Separacion = 12,
 		AlturaAparicion = 3,

@@ -66,3 +66,8 @@ y cambiarla si no convence.
     Así ya no hace falta pasar números con `grep`. Regla: los módulos de lógica pura
     (`Reglas*.luau`) no hacen `require` de Roblox; reciben la configuración como
     parámetro.
+16. **B6: corre primero quien corrió menos carreras** (desempate: orden de llegada).
+    Los nuevos empiezan con el mínimo de los demás. Un primer intento ("primero quien
+    esperó más") dejaba siempre afuera a los mismos: la prueba lo detectó.
+17. **B6: lobby con 16 lugares** y cada jugador aparece en el primer lugar libre (sin
+    otra mulita cerca). Si están todos ocupados, uno al azar.
