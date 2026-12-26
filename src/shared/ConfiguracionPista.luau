@@ -519,6 +519,32 @@ local ConfiguracionPista = {
 		Columnas = 4,
 		Separacion = 12,
 		AlturaAparicion = 3,
+		-- Aspecto de corral: todo esto es adorno (los muros chocan igual que antes).
+		-- Ruedo de tierra en el centro, debajo de los lugares de aparición.
+		DiametroRuedo = 64,
+		ColorRuedo = Color3.fromRGB(190, 150, 100),
+		-- Cerco: postes cada tanto sobre el muro y un travesaño arriba.
+		SeparacionPostes = 10,
+		AltoPostes = 2,
+		ColorPostes = Color3.fromRGB(110, 75, 45),
+		-- Cartel con el título, del lado al que miran las mulitas al aparecer.
+		Titulo = "Mulita Racing",
+		Subtitulo = "Elige tu mulita y espera la largada",
+		AnchoCartel = 44,
+		AltoCartel = 10,
+		AltoPatasCartel = 6,
+		ColorCartel = Color3.fromRGB(245, 225, 170),
+		ColorTextoCartel = Color3.fromRGB(110, 45, 30),
+		-- Fardos de pasto en las esquinas (estos sí chocan: son parte del corral).
+		ColorFardo = Color3.fromRGB(225, 195, 95),
+		-- Banderas en las esquinas, con los colores de las mantas de las mulitas.
+		AltoMastil = 16,
+		ColoresBanderas = table.freeze({
+			Color3.fromRGB(215, 45, 45),
+			Color3.fromRGB(35, 110, 230),
+			Color3.fromRGB(40, 165, 75),
+			Color3.fromRGB(250, 190, 30),
+		}),
 	}),
 
 	-- Segundos que tarda en cambiar la luz al pasar de una pista a otra. Lento a
@@ -542,7 +568,7 @@ local ConfiguracionPista = {
 	}),
 
 	-- Colores comunes (los del camino y los muros son de cada tema).
-	ColorMuroLobby = Color3.fromRGB(200, 60, 50),
+	ColorMuroLobby = Color3.fromRGB(150, 100, 60), -- cerco de madera
 	ColorLinea = Color3.fromRGB(255, 255, 255),
 	ColorCheckpoint = Color3.fromRGB(80, 160, 255),
 	ColorLobby = Color3.fromRGB(110, 150, 80),

@@ -427,6 +427,118 @@ end
 
 -- ── Lobby ───────────────────────────────────────────────────────────────────
 
+-- Un cartel con dos renglones de texto en las dos caras (se lee de los dos
+-- lados).
+local function textoEnCartel(cartel: BasePart, titulo: string, subtitulo: string, color: Color3)
+	for _, cara in { Enum.NormalId.Front, Enum.NormalId.Back } do
+		local pantalla = Instance.new("SurfaceGui")
+		pantalla.Face = cara
+		pantalla.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
+		pantalla.PixelsPerStud = 20
+		pantalla.LightInfluence = 0
+		pantalla.Parent = cartel
+		-- Cada renglón: texto, letra, dónde empieza y cuánto alto ocupa (en
+		-- fracción del cartel).
+		local renglones = {
+			{ texto = titulo, letra = Enum.Font.GothamBlack, desde = 0.08, alto = 0.6 },
+			{ texto = subtitulo, letra = Enum.Font.GothamBold, desde = 0.68, alto = 0.24 },
+		}
+		for _, r in renglones do
+			local texto = Instance.new("TextLabel")
+			texto.BackgroundTransparency = 1
+			texto.Position = UDim2.fromScale(0.04, r.desde)
+			texto.Size = UDim2.fromScale(0.92, r.alto)
+			texto.Font = r.letra
+			texto.TextScaled = true
+			texto.TextColor3 = color
+			texto.Text = r.texto
+			texto.Parent = pantalla
+		end
+	end
+end
+
+-- Adornos del lobby para que parezca un corral: ruedo de tierra, postes sobre el
+-- muro, cartel con el título, fardos de pasto y banderas. "centro" es el centro
+-- del piso, al nivel de arriba.
+local function decorarLobby(centro: Vector3, carpeta: Folder)
+	local Lobby = Pista.Lobby
+	local adornos = Instance.new("Folder")
+	adornos.Name = "AdornosLobby"
+
+	-- Ruedo: un disco de tierra apenas encima del piso. No choca, así no hay
+	-- escalón.
+	local ruedo = crearBloque("Ruedo", Vector3.new(0.1, Lobby.DiametroRuedo, Lobby.DiametroRuedo),
+		CFrame.new(centro + Vector3.new(0, 0.05, 0)) * CFrame.Angles(0, 0, math.pi / 2), Lobby.ColorRuedo, adornos)
+	ruedo.Shape = Enum.PartType.Cylinder
+	ruedo.Material = Enum.Material.Sand
+	hacerFantasma(ruedo)
+
+	-- Postes y travesaño sobre los cuatro muros.
+	local arriba = Pista.AlturaMuro
+	-- Cada muro: su centro (desde el centro del lobby), hacia dónde va y su largo.
+	local lados = {
+		{ medio = Vector3.new(0, 0, -Lobby.Largo / 2), direccion = Vector3.xAxis, largo = Lobby.Ancho },
+		{ medio = Vector3.new(0, 0, Lobby.Largo / 2), direccion = Vector3.xAxis, largo = Lobby.Ancho },
+		{ medio = Vector3.new(-Lobby.Ancho / 2, 0, 0), direccion = Vector3.zAxis, largo = Lobby.Largo },
+		{ medio = Vector3.new(Lobby.Ancho / 2, 0, 0), direccion = Vector3.zAxis, largo = Lobby.Largo },
+	}
+	for _, lado in lados do
+		local medio, direccion, largo = lado.medio, lado.direccion, lado.largo
+		local postes = math.floor(largo / Lobby.SeparacionPostes)
+		for k = 0, postes do
+			local donde = centro + medio + direccion * (-largo / 2 + k * largo / postes) + Vector3.new(0, arriba + Lobby.AltoPostes / 2, 0)
+			local poste = crearBloque("Poste", Vector3.new(0.8, Lobby.AltoPostes, 0.8), CFrame.new(donde), Lobby.ColorPostes, adornos)
+			poste.Material = Enum.Material.Wood
+			hacerFantasma(poste)
+		end
+		local altoTravesano = arriba + Lobby.AltoPostes - 0.3
+		local travesano = crearBloque("Travesano", Vector3.new(0.5, 0.5, largo),
+			CFrame.lookAt(centro + medio + Vector3.new(0, altoTravesano, 0), centro + medio + direccion + Vector3.new(0, altoTravesano, 0)),
+			Lobby.ColorPostes, adornos)
+		travesano.Material = Enum.Material.Wood
+		hacerFantasma(travesano)
+	end
+
+	-- Cartel con el título, afuera del muro del frente (las mulitas aparecen
+	-- mirando hacia -Z).
+	local zCartel = centro.Z - Lobby.Largo / 2 - 4
+	for _, lado in { -1, 1 } do
+		local x = lado * (Lobby.AnchoCartel / 2 - 2)
+		local alto = Lobby.AltoPatasCartel + Lobby.AltoCartel
+		local pata = crearBloque("PataCartel", Vector3.new(1.2, alto, 1.2),
+			CFrame.new(centro.X + x, centro.Y + alto / 2, zCartel), Lobby.ColorPostes, adornos)
+		pata.Material = Enum.Material.Wood
+		hacerFantasma(pata)
+	end
+	local cartel = crearBloque("Cartel", Vector3.new(Lobby.AnchoCartel, Lobby.AltoCartel, 0.8),
+		CFrame.new(centro.X, centro.Y + Lobby.AltoPatasCartel + Lobby.AltoCartel / 2, zCartel), Lobby.ColorCartel, adornos)
+	cartel.Material = Enum.Material.WoodPlanks
+	hacerFantasma(cartel)
+	textoEnCartel(cartel, Lobby.Titulo, Lobby.Subtitulo, Lobby.ColorTextoCartel)
+
+	-- En cada esquina: fardos de pasto adentro y una bandera afuera.
+	local esquinas = { Vector3.new(-1, 0, -1), Vector3.new(1, 0, -1), Vector3.new(-1, 0, 1), Vector3.new(1, 0, 1) }
+	for indice, e in esquinas do
+		local adentro = centro + Vector3.new(e.X * (Lobby.Ancho / 2 - 6), 0, e.Z * (Lobby.Largo / 2 - 5))
+		for k, corrida in { Vector3.new(0, 1.75, 0), Vector3.new(-e.X * 6.5, 1.75, 0), Vector3.new(-e.X * 3.2, 5.25, 0) } do
+			local fardo = crearBloque("Fardo", Vector3.new(6, 3.5, 4), CFrame.new(adentro + corrida) * CFrame.Angles(0, math.rad((k - 2) * 4), 0),
+				Lobby.ColorFardo, adornos)
+			fardo.Material = Enum.Material.Grass
+		end
+		local afuera = centro + Vector3.new(e.X * (Lobby.Ancho / 2 + 3), 0, e.Z * (Lobby.Largo / 2 + 3))
+		local mastil = crearBloque("Mastil", Vector3.new(0.6, Lobby.AltoMastil, 0.6), CFrame.new(afuera + Vector3.new(0, Lobby.AltoMastil / 2, 0)),
+			Color3.fromRGB(230, 230, 235), adornos)
+		hacerFantasma(mastil)
+		local color = Lobby.ColoresBanderas[((indice - 1) % #Lobby.ColoresBanderas) + 1]
+		local bandera = crearBloque("Bandera", Vector3.new(0.2, 3.5, 6),
+			CFrame.new(afuera + Vector3.new(0, Lobby.AltoMastil - 2, 3.3)), color, adornos)
+		bandera.Material = Enum.Material.Fabric
+		hacerFantasma(bandera)
+	end
+
+	adornos.Parent = carpeta
+end
+
 local function construirLobby(carpeta: Folder): { CFrame }
 	local Lobby = Pista.Lobby
 	local centro = Pista.Origen + Lobby.Centro
@@ -448,8 +560,11 @@ local function construirLobby(carpeta: Folder): { CFrame }
 		{ Vector3.new(Lobby.Ancho / 2, subida, 0), Vector3.new(Pista.GrosorMuro, altoTotal, Lobby.Largo) },
 	}
 	for _, muro in muros do
-		crearBloque("MuroLobby", muro[2], CFrame.new(centro + muro[1]), Pista.ColorMuroLobby, carpeta)
+		local bloque = crearBloque("MuroLobby", muro[2], CFrame.new(centro + muro[1]), Pista.ColorMuroLobby, carpeta)
+		bloque.Material = Enum.Material.WoodPlanks
 	end
+
+	decorarLobby(centro, carpeta)
 
 	-- Lugares en filas, centrados en la plataforma, mirando hacia -Z.
 	local lugares: { CFrame } = {}

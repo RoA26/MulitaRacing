@@ -523,3 +523,9 @@ el manejo, B5 ni el duelo de tiempo.
    pilares afuera de los muros, un cartel a cuadros con el nombre de la pista
    (se lee de los dos lados) y la línea del piso a cuadros. No choca y queda más
    alto que la barrera invisible. Captura después en la Pradera.
+5. **Lobby con aspecto de corral** (ConstruirPista, ConfiguracionPista.Lobby):
+   muros de tablas de madera con postes y travesaño, ruedo de tierra en el
+   centro (sin escalón: no choca), cartel "Mulita Racing" con un subtítulo en el
+   lado al que miran las mulitas, fardos de pasto en las esquinas y banderas con
+   los colores de las mantas. Los muros tienen la misma medida que antes. Capturas
+   antes y después desde arriba y desde la altura de una mulita.
