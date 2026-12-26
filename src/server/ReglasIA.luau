@@ -16,6 +16,8 @@ export type Dificultad = {
 	GalopesPorSegundo: number,
 	ErrorGalope: number,
 	ProbabilidadFallo: number,
+	EsperaPoderMinima: number,
+	EsperaPoderMaxima: number,
 }
 
 -- Lleva un ángulo (radianes) al rango de -π a π. Así "girar 350° a la
@@ -75,6 +77,12 @@ end
 -- Desvío lateral (studs, con signo) para el próximo tramo.
 function ReglasIA.desvioLateral(dificultad: Dificultad, aleatorio: () -> number): number
 	return (aleatorio() * 2 - 1) * dificultad.DesvioLateral
+end
+
+-- Segundos que espera antes de usar un poder recién recogido.
+function ReglasIA.esperaPoder(dificultad: Dificultad, aleatorio: () -> number): number
+	local minima, maxima = dificultad.EsperaPoderMinima, dificultad.EsperaPoderMaxima
+	return minima + aleatorio() * math.max(maxima - minima, 0)
 end
 
 return ReglasIA

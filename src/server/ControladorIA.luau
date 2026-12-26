@@ -18,6 +18,7 @@ local Mulitas = require(ReplicatedStorage.Compartido.Mulitas)
 local Reloj = require(ReplicatedStorage.Compartido.Reloj)
 local ConstruirPista = require(script.Parent.ConstruirPista)
 local ControlGalope = require(script.Parent.ControlGalope)
+local ControlPoderes = require(script.Parent.ControlPoderes)
 local Pilotos = require(script.Parent.Pilotos)
 local ReglasEstamina = require(script.Parent.ReglasEstamina)
 local ReglasIA = require(script.Parent.ReglasIA)
@@ -44,6 +45,8 @@ type EstadoIA = {
 	recalcular: boolean,
 	-- Hora a la que confirmará el galope en curso (nil = no hay galope abierto).
 	confirmarEn: number?,
+	-- Hora a la que usará el poder que tiene (nil = no tiene, o aún no decidió).
+	usarPoderEn: number?,
 }
 
 local datos: ConstruirPista.DatosPista
@@ -175,6 +178,19 @@ local function manejar(piloto: Piloto, estado: EstadoIA, dt: number)
 		end
 	end
 
+	-- Poderes: al recoger uno, decide cuándo usarlo; cuando llega la hora, lo usa.
+	if ControlPoderes.poderDe(piloto) == nil then
+		estado.usarPoderEn = nil
+	else
+		local usarEn = estado.usarPoderEn
+		if usarEn == nil then
+			estado.usarPoderEn = ahora + ReglasIA.esperaPoder(estado.dificultad, aleatorio)
+		elseif ahora >= usarEn then
+			estado.usarPoderEn = nil
+			ControlPoderes.usar(piloto)
+		end
+	end
+
 	ManejoArcade.paso(estado.manejo, mulita, orientador, entradas, dt, estado.parametrosRayo)
 end
 
@@ -206,6 +222,7 @@ function ControladorIA.crear(cantidad: number): { Piloto }
 			desvio = 0,
 			recalcular = true,
 			confirmarEn = nil,
+			usarPoderEn = nil,
 		}
 		table.insert(nuevos, piloto)
 	end

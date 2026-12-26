@@ -69,4 +69,14 @@ for _, dificultad in ConfiguracionIA.Dificultades do
 	end
 end
 
+-- Espera antes de usar un poder: dentro del rango, y la difícil lo usa antes.
+for nombre, dificultad in ConfiguracionIA.Dificultades do
+	for _ = 1, 500 do
+		local espera = ReglasIA.esperaPoder(dificultad, aleatorio)
+		prueba.comprobar(espera >= dificultad.EsperaPoderMinima and espera <= dificultad.EsperaPoderMaxima, nombre .. ": espera de poder fuera de rango")
+	end
+end
+local D = ConfiguracionIA.Dificultades
+prueba.comprobar(D.Dificil.EsperaPoderMaxima <= D.Facil.EsperaPoderMaxima, "la difícil usa los poderes antes")
+
 prueba.terminar()

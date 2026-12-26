@@ -28,6 +28,9 @@ type Dificultad = {
 	-- Probabilidad de equivocarse feo en un galope (apretar enseguida o
 	-- olvidarse de confirmar): así hasta la difícil falla de vez en cuando.
 	ProbabilidadFallo: number,
+	-- Segundos que espera (al azar entre estos dos) antes de usar un poder.
+	EsperaPoderMinima: number,
+	EsperaPoderMaxima: number,
 }
 
 local Facil: Dificultad = {
@@ -38,6 +41,8 @@ local Facil: Dificultad = {
 	GalopesPorSegundo = 0.15,
 	ErrorGalope = 0.18,
 	ProbabilidadFallo = 0.3,
+	EsperaPoderMinima = 3,
+	EsperaPoderMaxima = 10,
 }
 
 local Normal: Dificultad = {
@@ -48,6 +53,8 @@ local Normal: Dificultad = {
 	GalopesPorSegundo = 0.3,
 	ErrorGalope = 0.09,
 	ProbabilidadFallo = 0.15,
+	EsperaPoderMinima = 2,
+	EsperaPoderMaxima = 6,
 }
 
 local Dificil: Dificultad = {
@@ -58,6 +65,8 @@ local Dificil: Dificultad = {
 	GalopesPorSegundo = 0.5,
 	ErrorGalope = 0.04,
 	ProbabilidadFallo = 0.05,
+	EsperaPoderMinima = 1,
+	EsperaPoderMaxima = 3,
 }
 
 local ConfiguracionIA = {
