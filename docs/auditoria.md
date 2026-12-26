@@ -17,13 +17,13 @@ Nada de esto se probó en Studio: lo que hay que probar está en `docs/pruebas-s
 
 | #  | Gravedad | Archivo | Problema | Estado |
 |----|----------|---------|----------|--------|
-| A1 | Alta  | Partida.luau:154 | Quien se va durante la cuenta regresiva sigue "corriendo" como fantasma | Arreglado |
-| A2 | Alta  | SeguimientoCarrera.luau:164 | Con lag se pierden cruces de checkpoint y hay que volver atrás | Arreglado |
-| A3 | Alta  | ValidarVelocidad.luau:56 | La validación no ve teletransportes ni trampas "a pulsos" | Arreglado |
-| M1 | Media | ValidarVelocidad.luau:56-61 | Golpes de velocidad cortos y enormes para lanzar a otros | Arreglado |
-| M2 | Media | ServicioMulitas.luau:142 | Se puede flotar sobre el vacío para cortar camino | Arreglado |
-| M3 | Media | ServicioMulitas.luau:69,113 | Un `task.delay` viejo suelta la mulita antes de tiempo | Arreglado |
-| M4 | Media | Partida.luau:253 | Un error dentro del ciclo detiene las carreras para siempre | Arreglado |
+| A1 | Alta  | Partida.luau:154 | Quien se va durante la cuenta regresiva sigue "corriendo" como fantasma | Arreglado (`04f7930`) |
+| A2 | Alta  | SeguimientoCarrera.luau:164 | Con lag se pierden cruces de checkpoint y hay que volver atrás | Arreglado (`ab7fc12`) |
+| A3 | Alta  | ValidarVelocidad.luau:56 | La validación no ve teletransportes ni trampas "a pulsos" | Arreglado (`4511481`) |
+| M1 | Media | ValidarVelocidad.luau:56-61 | Golpes de velocidad cortos y enormes para lanzar a otros | Arreglado (`c082d64`) |
+| M2 | Media | ServicioMulitas.luau:142 | Se puede flotar sobre el vacío para cortar camino | Arreglado (`be706e9`) |
+| M3 | Media | ServicioMulitas.luau:69,113 | Un `task.delay` viejo suelta la mulita antes de tiempo | Arreglado (`f7fc96c`) |
+| M4 | Media | Partida.luau:253 | Un error dentro del ciclo detiene las carreras para siempre | Arreglado (`84bb760`) |
 | B1–B16 | Baja | varios | ver abajo | Pendiente |
 
 ## Comprobaciones pedidas

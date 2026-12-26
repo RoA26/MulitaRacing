@@ -535,3 +535,56 @@ los servicios, por ejemplo `Players.CharacterAutoLoads = false`, desde el arranq
 del juego.
 
 **jugador.Character = nil**: le dice a Roblox que el jugador ya no tiene personaje.
+
+## Auditoría — herramientas
+
+**luau-lsp analyze**: revisa los tipos de todos los archivos sin abrir Studio, igual
+que el editor cuando subraya en rojo. Necesita los tipos de Roblox (un archivo
+`.d.luau`) y el `sourcemap.json` de Rojo para saber dónde vive cada script.
+
+**luau (el programa)**: corre código Luau en la PC, fuera de Roblox. No conoce
+`game`, `Vector3` ni nada de Roblox, así que sirve para probar funciones "puras"
+(que solo hacen cuentas).
+
+**Función pura**: recibe datos y devuelve un resultado, sin tocar nada más (ni
+jugadores, ni piezas, ni servicios). Es fácil de probar: misma entrada, misma salida.
+
+**require con texto** (`require("../src/server/ReglasGalope")`): fuera de Roblox los
+módulos se buscan por su ruta de archivo, relativa al script que los pide.
+
+**`...` en un script**: los argumentos que recibió el programa. `{ ... }` los junta en
+una tabla.
+
+**.gitattributes**: reglas de Git por tipo de archivo. `*.sh text eol=lf` hace que
+los scripts de bash siempre tengan finales de línea de Linux, porque con los de
+Windows bash falla.
+
+## Auditoría — anti-trampas y robustez
+
+**Dueño de la física (network owner)**: el jugador dueño de una pieza le manda al
+servidor su posición y su velocidad. Por eso puede mentir en las dos: el servidor
+tiene que comprobar la velocidad que dice la pieza y también la distancia que de
+verdad recorrió.
+
+**Ventana de medición**: en vez de mirar un solo cuadro, guardar las posiciones de
+los últimos segundos y medir con la más vieja y la más nueva. El lag y los choques
+mueven poco el promedio; un tramposo que va rápido "a pulsos" no lo puede esconder.
+
+**Volver atrás (rollback)**: castigar devolviendo al jugador a donde estaba antes de
+la trampa. Quita justo lo que ganó.
+
+**Comparar Vector3 con ==**: dos Vector3 son iguales si sus tres números son
+iguales. Sirve para saber si llegó una posición nueva o sigue la misma.
+
+**Número de turno**: un contador que sube cada vez que se pide algo. Una tarea
+programada para más tarde (`task.delay`) guarda su número y, al despertar, solo
+actúa si sigue siendo el último. Así una tarea vieja no pisa a una nueva.
+
+**pcall y xpcall (llamadas protegidas)**: corren una función y, si da error, en vez
+de detener todo devuelven `false`. `xpcall` además llama a otra función con el
+error, por ejemplo para agregarle `debug.traceback()`: la lista de funciones por las
+que pasó, que dice dónde falló.
+
+**Mapa en vez de lista**: `{ [Player]: number }` guarda "para cada jugador, su
+número". Si uno se va, se borra su entrada y los demás conservan el suyo; en una
+lista, al sacar uno, los de atrás se corren de lugar.
