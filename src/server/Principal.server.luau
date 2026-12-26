@@ -13,6 +13,7 @@ local ServicioMulitas = require(Servidor.ServicioMulitas)
 local Autorizaciones = require(Servidor.Autorizaciones)
 local ControladorIA = require(Servidor.ControladorIA)
 local ControlGalope = require(Servidor.ControlGalope)
+local ControlPoderes = require(Servidor.ControlPoderes)
 local ValidarVelocidad = require(Servidor.ValidarVelocidad)
 local Partida = require(Servidor.Partida)
 local Pilotos = require(Servidor.Pilotos)
@@ -30,6 +31,7 @@ ControlGalope.iniciar()
 Autorizaciones.iniciar()
 ValidarVelocidad.iniciar()
 ControladorIA.iniciar(datosPista)
+ControlPoderes.iniciar(datosPista)
 
 -- 4. Al final, los pilotos: recién ahora se avisa de los jugadores que ya
 -- estaban, cuando todos los sistemas de arriba ya están escuchando.

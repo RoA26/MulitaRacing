@@ -10,6 +10,7 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
 
+local ConfiguracionPoderes = require(ReplicatedStorage.Compartido.ConfiguracionPoderes)
 local Pista = require(ReplicatedStorage.Compartido.ConfiguracionPista)
 
 local ConstruirPista = {}
@@ -27,6 +28,8 @@ export type DatosPista = {
 	-- La línea central del camino, punto por punto, en orden de carrera (el
 	-- último se une con el primero). La IA la sigue.
 	centro: { Vector3 },
+	-- Dónde va cada caja de poderes (centro de la caja).
+	cajas: { Vector3 },
 }
 
 -- ── Ayudas de geometría ─────────────────────────────────────────────────────
@@ -252,12 +255,27 @@ function ConstruirPista.construir(): DatosPista
 		table.insert(centro, punto(i))
 	end
 
+	-- Cajas de poderes: en cada fila, varias cajas a lo ancho del camino.
+	-- "derecha" es la dirección perpendicular al tramo, sobre el suelo.
+	local Cajas = ConfiguracionPoderes.Cajas
+	local cajas: { Vector3 } = {}
+	for _, fila in Cajas.Filas do
+		local desde, hasta = punto(fila.Tramo), punto(fila.Tramo + 1)
+		local adelante = aplanar(hasta - desde)
+		local derecha = Vector3.new(-adelante.Z, 0, adelante.X)
+		local base = desde:Lerp(hasta, fila.Fraccion)
+		for _, lateral in Cajas.Laterales do
+			table.insert(cajas, base + derecha * lateral + Vector3.new(0, Cajas.Altura, 0))
+		end
+	end
+
 	return {
 		checkpoints = checkpoints,
 		parrilla = calcularParrilla(checkpoints[1]),
 		lobby = lobby,
 		alturaCaida = Pista.Origen.Y - Pista.AlturaCaida,
 		centro = centro,
+		cajas = cajas,
 	}
 end
 

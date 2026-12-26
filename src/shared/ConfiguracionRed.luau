@@ -15,6 +15,8 @@ local ConfiguracionRed = {
 		ConfirmarGalope = table.freeze({ Rafaga = 6, PorSegundo = 4 }),
 		-- R tiene 5 s de espera en el servidor: 1 por segundo sobra.
 		PedirReaparecer = table.freeze({ Rafaga = 3, PorSegundo = 1 }),
+		-- Un poder por caja: 2 por segundo sobra.
+		UsarPoder = table.freeze({ Rafaga = 3, PorSegundo = 2 }),
 	}),
 }
 

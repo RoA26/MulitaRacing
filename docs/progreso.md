@@ -95,7 +95,8 @@ Plan:
    `CastigoActivado` en la configuración (encendido por defecto).
 2. **ConfiguracionPoderes y ReglasPoderes** (pura, con prueba): qué poder toca según
    la posición (quien va atrás recibe mejores) y a quién golpea cada uno.
-3. **Cajas en la pista** (`ControlPoderes`): se recogen pasando por encima, dan un
+3. (Se hicieron juntos 3 y 4, porque las cajas sin efectos no se podían probar.)
+   **Cajas en la pista** (`ControlPoderes`): se recogen pasando por encima, dan un
    poder si no tienes uno y reaparecen a los pocos segundos.
 4. **Los 5 efectos** en el servidor, la tecla para usar el poder (E / botón X) y la
    pantalla del poder en el cliente. El volante invertido se aplica en ManejoArcade

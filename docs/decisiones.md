@@ -115,3 +115,10 @@ y cambiarla si no convence.
     pulgas del primero también van al segundo.
 32. **Los saltos de los poderes quedan por debajo de la altura de los checkpoints**
     (lo comprueba la prueba), para que nadie salte uno sin que cuente.
+33. **La caja se rompe siempre**, aunque ya tengas un poder (en ese caso no te da
+    otro). Así nadie "guarda" cajas pasando por encima.
+34. **Los efectos que se ven** (onda, herradura, globo, partículas) los crea el
+    servidor: son pocos y cortos, y así todos ven lo mismo. El giro de las cajas lo
+    hace cada cliente.
+35. **El volante invertido de las pulgas se aplica en ManejoArcade** (lee el
+    atributo `ControlesInvertidosHasta` de la mulita): vale igual para jugadores e IA.

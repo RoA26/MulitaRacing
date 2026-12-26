@@ -46,6 +46,9 @@
         },
         "PedirReaparecer": {
           "$className": "RemoteEvent"
+        },
+        "UsarPoder": {
+          "$className": "RemoteEvent"
         }
       }
     }

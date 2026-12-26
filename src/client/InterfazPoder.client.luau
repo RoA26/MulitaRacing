@@ -1,0 +1,118 @@
+--!strict
+-- InterfazPoder
+-- La parte de los poderes que vive en la pantalla del jugador:
+--   - el recuadro con el poder que tienes (abajo a la derecha),
+--   - la tecla E (o el botón X del mando) para usarlo,
+--   - avisos cuando te tocan las pulgas o tienes la alfalfa activa,
+--   - el giro de las cajas (solo adorno: girarlas en el servidor gastaría red).
+-- Aquí no se decide nada: el servidor sabe qué poder tienes y si puedes usarlo.
+
+local ContextActionService = game:GetService("ContextActionService")
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
+local Workspace = game:GetService("Workspace")
+
+local ConfiguracionInterfaz = require(ReplicatedStorage.Compartido.ConfiguracionInterfaz)
+local ConfiguracionPoderes = require(ReplicatedStorage.Compartido.ConfiguracionPoderes)
+local ElementosInterfaz = require(script.Parent.ElementosInterfaz)
+local MiMulita = require(script.Parent.MiMulita)
+local Reloj = require(ReplicatedStorage.Compartido.Reloj)
+
+local Estilo = ConfiguracionInterfaz.Poder
+local UsarPoder = ReplicatedStorage:WaitForChild("Remotos"):WaitForChild("UsarPoder") :: RemoteEvent
+
+local mulita: BasePart? = nil
+MiMulita.alAparecer(function(nueva: BasePart)
+	mulita = nueva
+end)
+
+-- ── Pantalla ─────────────────────────────────────────────────────────────────
+local pantalla = Instance.new("ScreenGui")
+pantalla.Name = "InterfazPoder"
+pantalla.ResetOnSpawn = false
+pantalla.DisplayOrder = ConfiguracionInterfaz.Capas.Poder
+pantalla.Parent = Players.LocalPlayer:WaitForChild("PlayerGui")
+
+local recuadro = Instance.new("Frame")
+recuadro.Name = "Recuadro"
+-- AnchorPoint (1, 1) = la esquina de abajo a la derecha del recuadro es la que
+-- se coloca en Position; así queda pegado a esa esquina de la pantalla.
+recuadro.AnchorPoint = Vector2.new(1, 1)
+recuadro.Position = UDim2.new(1, -Estilo.Margen, 1, -Estilo.Margen)
+recuadro.Size = UDim2.fromOffset(Estilo.Ancho, Estilo.Alto)
+recuadro.BackgroundColor3 = Estilo.ColorFondo
+recuadro.BackgroundTransparency = Estilo.TransparenciaFondo
+recuadro.Visible = false
+recuadro.Parent = pantalla
+local esquinas = Instance.new("UICorner")
+esquinas.Parent = recuadro
+
+local textoNombre = ElementosInterfaz.crearTexto("Nombre", "", Estilo.TamanoTextoNombre, recuadro)
+textoNombre.Size = UDim2.new(1, 0, 0.6, 0)
+local textoTecla = ElementosInterfaz.crearTexto("Tecla", "E para usar", Estilo.TamanoTextoTecla, recuadro)
+textoTecla.Position = UDim2.fromScale(0, 0.6)
+textoTecla.Size = UDim2.new(1, 0, 0.4, 0)
+
+local aviso = ElementosInterfaz.crearTexto("Aviso", "", Estilo.TamanoTextoAviso, pantalla)
+aviso.AnchorPoint = Vector2.new(0.5, 0.5)
+aviso.Position = UDim2.fromScale(0.5, Estilo.AlturaAviso)
+aviso.Size = UDim2.fromOffset(Estilo.AnchoAviso, Estilo.AltoAviso)
+
+-- Nombre visible de un poder ("Rebuzno" → "Rebuzno sónico").
+local function nombreVisible(poder: string): string
+	local datos = (ConfiguracionPoderes :: any)[poder]
+	if typeof(datos) == "table" and typeof(datos.Nombre) == "string" then
+		return datos.Nombre
+	end
+	return poder
+end
+
+-- ¿Sigue activo un efecto que dura "hasta" ese momento (atributo de la mulita)?
+local function activo(m: BasePart, atributo: string): boolean
+	local hasta = m:GetAttribute(atributo)
+	return typeof(hasta) == "number" and Reloj.ahora() < hasta
+end
+
+-- ── Cada cuadro ──────────────────────────────────────────────────────────────
+local function actualizar(dt: number)
+	local m = mulita
+	local poder = if m ~= nil then m:GetAttribute("Poder") else nil
+	if typeof(poder) == "string" then
+		recuadro.Visible = true
+		textoNombre.Text = nombreVisible(poder)
+	else
+		recuadro.Visible = false
+	end
+
+	if m ~= nil and activo(m, "ControlesInvertidosHasta") then
+		aviso.Text = "¡Pulgas! Volante invertido"
+		aviso.TextColor3 = Estilo.ColorAvisoPulgas
+	elseif m ~= nil and activo(m, "AlfalfaHasta") then
+		aviso.Text = "¡Alfalfa cósmica!"
+		aviso.TextColor3 = Estilo.ColorAvisoAlfalfa
+	else
+		aviso.Text = ""
+	end
+
+	-- Las cajas giran sobre su eje vertical.
+	local carpeta = Workspace:FindFirstChild("CajasPoder")
+	if carpeta ~= nil then
+		local giro = CFrame.Angles(0, ConfiguracionPoderes.Cajas.GiroPorSegundo * 2 * math.pi * dt, 0)
+		for _, caja in carpeta:GetChildren() do
+			if caja:IsA("BasePart") then
+				caja.CFrame *= giro
+			end
+		end
+	end
+end
+RunService.RenderStepped:Connect(actualizar)
+
+-- ── Tecla ────────────────────────────────────────────────────────────────────
+local function alUsar(_nombre: string, estado: Enum.UserInputState, _entrada: InputObject): Enum.ContextActionResult
+	if estado == Enum.UserInputState.Begin then
+		UsarPoder:FireServer()
+	end
+	return Enum.ContextActionResult.Sink
+end
+ContextActionService:BindAction("UsarPoder", alUsar, false, Enum.KeyCode.E, Enum.KeyCode.ButtonX)

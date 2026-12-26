@@ -29,6 +29,8 @@ local Cajas = {
 	TiempoReaparicion = 4,
 	-- Vueltas por segundo que gira la caja (solo adorno, en el cliente).
 	GiroPorSegundo = 0.5,
+	-- Transparencia de una caja disponible (algo transparente, como de cristal).
+	Transparencia = 0.2,
 	Color = Color3.fromRGB(255, 200, 60),
 }
 
@@ -56,6 +58,8 @@ local Rebuzno = {
 	Arriba = 20,
 	-- Segundos que la mulita empujada no responde al manejo.
 	SinControl = 0.6,
+	-- La onda que se ve: segundos que tarda en crecer hasta el radio.
+	DuracionOnda = 0.4,
 	Color = Color3.fromRGB(120, 200, 255),
 }
 
@@ -73,6 +77,8 @@ local Herradura = {
 	-- Qué parte de su velocidad horizontal le quita (0,7 = el 70 %).
 	Frenado = 0.7,
 	SinControl = 1,
+	-- Tamaño de la herradura que se ve volar (studs).
+	Tamano = 2,
 	Color = Color3.fromRGB(190, 190, 200),
 }
 
@@ -84,6 +90,8 @@ local Pulgas = {
 	Duracion = 3,
 	-- Segundos que tarda la nube en llegar (para que se vea venir).
 	Demora = 1,
+	-- Pulgas (partículas) por segundo en la nube.
+	Particulas = 40,
 	Color = Color3.fromRGB(110, 80, 50),
 }
 
@@ -96,6 +104,8 @@ local Globo = {
 	Arriba = 60,
 	Adelante = 35,
 	SinControl = 0.9,
+	-- El globo que se ve sobre la mulita (diámetro, en studs).
+	TamanoGlobo = 5,
 	Color = Color3.fromRGB(255, 120, 180),
 }
 
@@ -104,6 +114,7 @@ local Globo = {
 local Alfalfa = {
 	Nombre = "Alfalfa cósmica",
 	Duracion = 8,
+	Particulas = 20,
 	Color = Color3.fromRGB(150, 255, 120),
 }
 

@@ -195,6 +195,14 @@ end
 
 -- Llena la estamina y borra galopes a medias. La partida lo usa antes de cada
 -- largada para que todos salgan en igualdad de condiciones.
+-- Llena la estamina (poder Alfalfa cósmica).
+function ControlGalope.llenarEstamina(piloto: Piloto)
+	local estado = estados[piloto]
+	if estado ~= nil then
+		estado.estamina = Estamina.Maxima
+	end
+end
+
 function ControlGalope.reiniciarEstamina(piloto: Piloto)
 	local estado = estados[piloto]
 	if estado == nil then

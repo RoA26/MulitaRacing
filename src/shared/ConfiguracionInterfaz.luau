@@ -13,6 +13,7 @@ local ConfiguracionInterfaz = {
 		Velocimetro = 1,
 		Galope = 2,
 		Carrera = 3,
+		Poder = 3,
 		PantallaFinal = 4,
 	}),
 
@@ -65,6 +66,24 @@ local ConfiguracionInterfaz = {
 		MargenAviso = 20,
 		ColorPanel = Color3.fromRGB(20, 20, 20),
 		ColorCuenta = Color3.fromRGB(255, 220, 80),
+	}),
+
+	-- Recuadro del poder, abajo a la derecha, y avisos de efectos.
+	Poder = table.freeze({
+		Ancho = 220,
+		Alto = 70,
+		Margen = 20,
+		TamanoTextoNombre = 24,
+		TamanoTextoTecla = 16,
+		TransparenciaFondo = 0.4,
+		ColorFondo = Color3.fromRGB(20, 20, 20),
+		-- Aviso grande en el centro ("¡Pulgas! Volante invertido").
+		TamanoTextoAviso = 34,
+		AnchoAviso = 600,
+		AltoAviso = 44,
+		AlturaAviso = 0.25,
+		ColorAvisoPulgas = Color3.fromRGB(255, 170, 90),
+		ColorAvisoAlfalfa = Color3.fromRGB(150, 255, 120),
 	}),
 
 	-- Pantalla final con el podio y la tabla de tiempos.

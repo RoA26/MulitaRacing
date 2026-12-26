@@ -100,6 +100,11 @@ function ManejoArcade.paso(
 	end
 
 	local acelerar, frenar, giro = entradas.acelerar, entradas.frenar, entradas.giro
+	-- Nube de pulgas: el volante invertido (lo decide el servidor).
+	local invertidosHasta = mulita:GetAttribute("ControlesInvertidosHasta")
+	if typeof(invertidosHasta) == "number" and Reloj.ahora() < invertidosHasta then
+		giro = -giro
+	end
 
 	-- ¿Hay turbo? Lo decide el servidor (ControlGalope) y lo leemos de la mulita.
 	local enTurbo, velocidadExtra = Mulitas.turboActivo(mulita)

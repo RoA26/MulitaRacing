@@ -642,3 +642,15 @@ distintos. Así aparecieron casos que a mano no se veían.
 
 **Velocidades que se suman**: dos velocidades en distintas direcciones no se suman
 como números. 45 hacia adelante más 25 de costado dan √(45² + 25²) ≈ 51, no 70.
+
+**TweenService**: anima una propiedad de a poco (tamaño, posición, transparencia)
+durante un tiempo. `Completed` avisa cuando termina la animación.
+
+**WeldConstraint**: pega dos piezas para que se muevan juntas. Con `Massless`, la
+pieza pegada no cambia el peso (el globo no frena a la mulita).
+
+**ParticleEmitter**: lanza muchas partículas chiquitas (la nube de pulgas, los
+brillos de la alfalfa).
+
+**AnchorPoint**: qué punto de un elemento de pantalla se coloca en `Position`.
+(1, 1) es la esquina de abajo a la derecha.
