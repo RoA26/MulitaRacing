@@ -2,7 +2,7 @@
 -- ControlesTactiles
 -- Los botones en pantalla para jugar en celular o tablet:
 --
---   [↺]                                              [PODER]
+--   [VOLVER]                                         [PODER]
 --   [ ◀ ][ ▶ ]                              [FRENAR][GALOPE]
 --
 -- A la izquierda se gira con el pulgar izquierdo; a la derecha, el galope (el
@@ -14,7 +14,7 @@
 -- InterfazPoder el poder. Así el galope por toque pasa por el MISMO código que
 -- la barra espaciadora (y el servidor decide todo, igual que siempre).
 --
--- ↺ (reaparecer) y PODER se ven solo mientras corres: fuera de la carrera no
+-- VOLVER (reaparecer) y PODER se ven solo mientras corres: fuera de la carrera no
 -- sirven, y en una pantalla de celular el lobby necesita ese lugar para el
 -- selector de mulita.
 --
@@ -61,7 +61,9 @@ local botones: { [string]: Boton } = {}
 local DISPOSICION: { [string]: { izquierda: boolean, columna: number, fila: number, grande: boolean, texto: string } } = {
 	Izquierda = { izquierda = true, columna = 0, fila = 0, grande = true, texto = "◀" },
 	Derecha = { izquierda = true, columna = 1, fila = 0, grande = true, texto = "▶" },
-	Reaparecer = { izquierda = true, columna = 0, fila = 1, grande = false, texto = "↺" },
+	-- Reaparecer dice VOLVER y no "↺": visto en Studio, la letra GothamBold no
+	-- tiene ese símbolo y el botón mostraba un cuadradito vacío.
+	Reaparecer = { izquierda = true, columna = 0, fila = 1, grande = false, texto = "VOLVER" },
 	Galope = { izquierda = false, columna = 0, fila = 0, grande = true, texto = "GALOPE" },
 	Frenar = { izquierda = false, columna = 1, fila = 0, grande = false, texto = "FRENAR" },
 	Poder = { izquierda = false, columna = 0, fila = 1, grande = false, texto = "PODER" },

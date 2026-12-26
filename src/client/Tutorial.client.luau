@@ -95,7 +95,7 @@ local TEXTOS: { [string]: { [Dispositivo]: string } } = {
 	Reaparecer = {
 		teclado = "¿Atascado? R te devuelve al último checkpoint",
 		mando = "¿Atascado? Y te devuelve al último checkpoint",
-		tactil = "¿Atascado? ↺ te devuelve al último checkpoint",
+		tactil = "¿Atascado? VOLVER te devuelve al último checkpoint",
 	},
 }
 

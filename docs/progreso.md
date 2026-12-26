@@ -411,4 +411,8 @@ mecánicas nuevas, sin tocar B5 ni el duelo de tiempo.
    rayos). Comprobado en Studio: el mismo salto contra el muro a 30°, 60° y 90°
    queda en la pista con la barrera y sale sin ella. Nueva prueba: ningún salto
    de poder pasa la barrera.
+7. **El botón de reaparecer del celular se veía vacío** (`ControlesTactiles`,
+   `Tutorial`). Visto en Studio con el emulador (iPhone 14): la letra GothamBold
+   no tiene el símbolo ↺ y el botón mostraba un cuadradito. Ahora dice VOLVER, y
+   el consejo del tutorial también. Comprobado en Studio: se lee "VOLVER".
 
