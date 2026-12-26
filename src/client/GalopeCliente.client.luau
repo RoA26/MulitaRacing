@@ -18,6 +18,7 @@ local RunService = game:GetService("RunService")
 
 local ConfiguracionInterfaz = require(ReplicatedStorage.Compartido.ConfiguracionInterfaz)
 local ConfiguracionMulita = require(ReplicatedStorage.Compartido.ConfiguracionMulita)
+local ControlesTactiles = require(script.Parent.ControlesTactiles)
 local MiMulita = require(script.Parent.MiMulita)
 local Nombres = require(ReplicatedStorage.Compartido.Nombres)
 local Reloj = require(ReplicatedStorage.Compartido.Reloj)
@@ -180,8 +181,13 @@ local function alGalopar(_nombreAccion: string, estado: Enum.UserInputState, _en
 end
 
 -- BindAction asocia la acción "Galopar" a la barra espaciadora y al botón A del
--- control. El "false" es para no crear un botón en pantalla de celular por ahora.
+-- control. El "false" es para que Roblox no cree su propio botón en el celular:
+-- el nuestro (ControlesTactiles) es más grande y está donde cae el pulgar.
 ContextActionService:BindAction("Galopar", alGalopar, false, Enum.KeyCode.Space, Enum.KeyCode.ButtonA)
+-- Tocar el botón GALOPE hace lo mismo que apretar la barra espaciadora.
+ControlesTactiles.alTocar("Galope", function()
+	alGalopar("Galopar", Enum.UserInputState.Begin, nil :: any)
+end)
 
 -- ── Resultado que manda el servidor ─────────────────────────────────────────
 ResultadoGalope.OnClientEvent:Connect(function(resultado: string)

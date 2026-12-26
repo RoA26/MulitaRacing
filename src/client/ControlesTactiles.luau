@@ -1,0 +1,188 @@
+--!strict
+-- ControlesTactiles
+-- Los botones en pantalla para jugar en celular o tablet:
+--
+--   [↺]                                              [PODER]
+--   [ ◀ ][ ▶ ]                              [FRENAR][GALOPE]
+--
+-- A la izquierda se gira con el pulgar izquierdo; a la derecha, el galope (el
+-- botón más grande, porque hay que acertarle al anillo) con el pulgar derecho.
+-- La mulita acelera sola mientras no frenes (ver ConfiguracionControles).
+--
+-- Este módulo solo arma los botones y dice cuáles están apretados. Cada script
+-- conecta lo suyo: ManejoMulita lee girar y frenar, GalopeCliente el galope,
+-- InterfazPoder el poder. Así el galope por toque pasa por el MISMO código que
+-- la barra espaciadora (y el servidor decide todo, igual que siempre).
+--
+-- Solo aparece si el aparato tiene pantalla táctil y no tiene teclado: en una
+-- computadora con pantalla táctil se sigue jugando con el teclado.
+
+local GuiService = game:GetService("GuiService")
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
+local UserInputService = game:GetService("UserInputService")
+
+local ConfiguracionControles = require(ReplicatedStorage.Compartido.ConfiguracionControles)
+local ConfiguracionInterfaz = require(ReplicatedStorage.Compartido.ConfiguracionInterfaz)
+local EscalaInterfaz = require(script.Parent.EscalaInterfaz)
+
+local Estilo = ConfiguracionControles.Tactil
+
+local ControlesTactiles = {}
+
+export type NombreBoton = "Izquierda" | "Derecha" | "Frenar" | "Galope" | "Poder" | "Reaparecer"
+
+local activos = UserInputService.TouchEnabled and not UserInputService.KeyboardEnabled
+
+-- ¿Se juega con la pantalla táctil?
+function ControlesTactiles.activos(): boolean
+	return activos
+end
+
+type Boton = {
+	objeto: TextButton,
+	-- Los dedos que lo están tocando. Se guarda el InputObject de cada dedo:
+	-- Roblox lo actualiza mientras el dedo sigue en la pantalla, y su estado pasa
+	-- a End cuando lo levanta (aunque lo haya arrastrado fuera del botón).
+	dedos: { [InputObject]: boolean },
+	colorNormal: Color3,
+	alTocar: { () -> () },
+}
+
+local botones: { [string]: Boton } = {}
+
+-- Dónde va cada botón: (lado, columna desde el borde, fila desde abajo,
+-- grande o chico). Las cuentas de posición se hacen abajo, en "colocar".
+local DISPOSICION: { [string]: { izquierda: boolean, columna: number, fila: number, grande: boolean, texto: string } } = {
+	Izquierda = { izquierda = true, columna = 0, fila = 0, grande = true, texto = "◀" },
+	Derecha = { izquierda = true, columna = 1, fila = 0, grande = true, texto = "▶" },
+	Reaparecer = { izquierda = true, columna = 0, fila = 1, grande = false, texto = "↺" },
+	Galope = { izquierda = false, columna = 0, fila = 0, grande = true, texto = "GALOPE" },
+	Frenar = { izquierda = false, columna = 1, fila = 0, grande = false, texto = "FRENAR" },
+	Poder = { izquierda = false, columna = 0, fila = 1, grande = false, texto = "PODER" },
+}
+
+-- Distancia desde el borde hasta el botón número "n" (0 = el más cercano): los
+-- botones más cercanos al borde son siempre grandes en la fila 0, y chicos en
+-- la fila 1, así que la cuenta es margen + n × (grande + separación).
+local function desdeElBorde(n: number): number
+	return Estilo.Margen + n * (Estilo.TamanoGrande + Estilo.Separacion)
+end
+
+-- Lo alto que ocupan los botones (para que otros elementos se pongan encima).
+function ControlesTactiles.altoOcupado(): number
+	return Estilo.Margen + Estilo.TamanoGrande + Estilo.Separacion + Estilo.TamanoChico + Estilo.Separacion
+end
+
+local pantalla: ScreenGui? = nil
+
+local function crearBoton(nombre: string)
+	local lugar = DISPOSICION[nombre]
+	local tamano = if lugar.grande then Estilo.TamanoGrande else Estilo.TamanoChico
+	local b = Instance.new("TextButton")
+	b.Name = nombre
+	b.Size = UDim2.fromOffset(tamano, tamano)
+	-- Esquina de abajo pegada a la esquina de la pantalla de su lado.
+	b.AnchorPoint = Vector2.new(if lugar.izquierda then 0 else 1, 1)
+	local x = desdeElBorde(lugar.columna)
+	local y = desdeElBorde(lugar.fila)
+	b.Position = if lugar.izquierda then UDim2.new(0, x, 1, -y) else UDim2.new(1, -x, 1, -y)
+	local color = if nombre == "Galope" then Estilo.ColorGalope else Estilo.ColorBoton
+	b.BackgroundColor3 = color
+	b.BackgroundTransparency = Estilo.TransparenciaBoton
+	-- Sin el cambio de color automático de Roblox: lo hacemos nosotros mientras
+	-- el dedo siga apoyado (el automático se apaga si el dedo se corre).
+	b.AutoButtonColor = false
+	b.Font = Enum.Font.GothamBold
+	-- utf8.len cuenta letras (string.len cuenta bytes, y "◀" ocupa 3).
+	b.TextSize = if (utf8.len(lugar.texto) or 0) > 2 then Estilo.TamanoTextoChico else Estilo.TamanoTexto
+	b.TextColor3 = ConfiguracionInterfaz.ColorTextoComun
+	b.Text = lugar.texto
+	local redondo = Instance.new("UICorner")
+	redondo.CornerRadius = UDim.new(0.5, 0)
+	redondo.Parent = b
+	b.Parent = pantalla
+
+	local boton: Boton = { objeto = b, dedos = {}, colorNormal = color, alTocar = {} }
+	botones[nombre] = boton
+
+	b.InputBegan:Connect(function(entrada: InputObject)
+		local tipo = entrada.UserInputType
+		-- MouseButton1 también: en el emulador de celular de Studio se toca con
+		-- el mouse.
+		if tipo == Enum.UserInputType.Touch or tipo == Enum.UserInputType.MouseButton1 then
+			boton.dedos[entrada] = true
+			b.BackgroundColor3 = Estilo.ColorApretado
+			for _, funcion in boton.alTocar do
+				funcion()
+			end
+		end
+	end)
+end
+
+-- ¿Algún dedo sigue apoyado en este botón? Olvida los dedos que ya se levantaron.
+local function apretado(boton: Boton): boolean
+	for dedo in boton.dedos do
+		local estado = dedo.UserInputState
+		if estado == Enum.UserInputState.End or estado == Enum.UserInputState.Cancel then
+			boton.dedos[dedo] = nil
+		end
+	end
+	return next(boton.dedos) ~= nil
+end
+
+-- ¿Está apretado el botón "nombre"? (false si no hay controles táctiles).
+function ControlesTactiles.apretado(nombre: NombreBoton): boolean
+	local boton = botones[nombre]
+	return boton ~= nil and apretado(boton)
+end
+
+-- Llama a "funcion" cada vez que se toca el botón (en el momento de apoyar el
+-- dedo). Sin controles táctiles no hace nada.
+function ControlesTactiles.alTocar(nombre: NombreBoton, funcion: () -> ())
+	local boton = botones[nombre]
+	if boton ~= nil then
+		table.insert(boton.alTocar, funcion)
+	end
+end
+
+-- Giro como el del teclado: +1 izquierda, -1 derecha, 0 ninguno o los dos.
+function ControlesTactiles.giro(): number
+	local giro = 0
+	if ControlesTactiles.apretado("Izquierda") then
+		giro += 1
+	end
+	if ControlesTactiles.apretado("Derecha") then
+		giro -= 1
+	end
+	return giro
+end
+
+if activos then
+	-- Los controles táctiles propios de Roblox (palanca y salto) son para mover
+	-- un personaje, y aquí no hay: los apagamos para que no tapen los nuestros.
+	GuiService.TouchControlsEnabled = false
+
+	local nueva = Instance.new("ScreenGui")
+	nueva.Name = "ControlesTactiles"
+	nueva.ResetOnSpawn = false
+	nueva.DisplayOrder = ConfiguracionInterfaz.Capas.Controles
+	EscalaInterfaz.aplicar(nueva)
+	pantalla = nueva
+	for _, nombre in { "Izquierda", "Derecha", "Reaparecer", "Galope", "Frenar", "Poder" } do
+		crearBoton(nombre)
+	end
+	nueva.Parent = Players.LocalPlayer:WaitForChild("PlayerGui")
+
+	-- Cuando se levanta el dedo, el botón vuelve a su color.
+	RunService.RenderStepped:Connect(function()
+		for _, boton in botones do
+			if not apretado(boton) then
+				boton.objeto.BackgroundColor3 = boton.colorNormal
+			end
+		end
+	end)
+end
+
+return ControlesTactiles

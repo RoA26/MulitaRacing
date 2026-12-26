@@ -8,6 +8,7 @@
 --   Teclado: W/S o flechas para acelerar y frenar, A/D o flechas para girar.
 --   Mando: gatillo derecho acelera, gatillo izquierdo frena, palanca izquierda
 --   (o la cruz) gira. La palanca gira más o menos según cuánto la inclines.
+--   Celular: botones en pantalla (ControlesTactiles); acelera sola.
 
 local ContextActionService = game:GetService("ContextActionService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -15,6 +16,7 @@ local RunService = game:GetService("RunService")
 local UserInputService = game:GetService("UserInputService")
 
 local ConfiguracionControles = require(ReplicatedStorage.Compartido.ConfiguracionControles)
+local ControlesTactiles = require(script.Parent.ControlesTactiles)
 local ManejoArcade = require(ReplicatedStorage.Compartido.ManejoArcade)
 local MiMulita = require(script.Parent.MiMulita)
 
@@ -111,6 +113,14 @@ local function alSimular(dt: number)
 	acelerar = acelerar or acelerarMando
 	frenar = frenar or frenarMando
 
+	-- Y los botones táctiles. En el celular acelera sola mientras no frenes.
+	if ControlesTactiles.activos() then
+		giro += ControlesTactiles.giro()
+		local frenarTactil = ControlesTactiles.apretado("Frenar")
+		frenar = frenar or frenarTactil
+		acelerar = acelerar or (ConfiguracionControles.Tactil.AceleraSola and not frenarTactil)
+	end
+
 	local entradas: ManejoArcade.Entradas = {
 		acelerar = acelerar,
 		frenar = frenar,
@@ -131,3 +141,6 @@ local function alPedirReaparecer(_nombreAccion: string, estadoTecla: Enum.UserIn
 	return Enum.ContextActionResult.Sink
 end
 ContextActionService:BindAction("Reaparecer", alPedirReaparecer, false, Enum.KeyCode.R, Enum.KeyCode.ButtonY)
+ControlesTactiles.alTocar("Reaparecer", function()
+	PedirReaparecer:FireServer()
+end)

@@ -194,3 +194,11 @@ y cambiarla si no convence.
     Si otro servidor la tomó y la soltó, sus datos son más nuevos que los nuestros.
 57. **Las monedas ganadas durante la carga ya no se pierden** (reemplaza la 52):
     quedan en espera y se suman al terminar de cargar.
+58. **En el celular la mulita acelera sola** mientras no frenes (configurable con
+    `ConfiguracionControles.Tactil.AceleraSola`). Con dos pulgares no se puede
+    girar, mantener el acelerador y tocar el galope a la vez. No da ventaja: con el
+    teclado también se puede dejar W apretada siempre.
+59. **Botones táctiles propios** en vez de los de `ContextActionService`: los de
+    Roblox son chicos y van todos juntos al lado del botón de salto. Los propios
+    llaman a las mismas funciones que el teclado. Se apagan los controles táctiles
+    de Roblox (palanca y salto), que son para mover un personaje y aquí no hay.

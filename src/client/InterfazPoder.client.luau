@@ -16,6 +16,7 @@ local Workspace = game:GetService("Workspace")
 local ConfiguracionInterfaz = require(ReplicatedStorage.Compartido.ConfiguracionInterfaz)
 local ConfiguracionMulita = require(ReplicatedStorage.Compartido.ConfiguracionMulita)
 local ConfiguracionPoderes = require(ReplicatedStorage.Compartido.ConfiguracionPoderes)
+local ControlesTactiles = require(script.Parent.ControlesTactiles)
 local ElementosInterfaz = require(script.Parent.ElementosInterfaz)
 local MiMulita = require(script.Parent.MiMulita)
 local Reloj = require(ReplicatedStorage.Compartido.Reloj)
@@ -41,6 +42,10 @@ recuadro.Name = "Recuadro"
 -- se coloca en Position; así queda pegado a esa esquina de la pantalla.
 recuadro.AnchorPoint = Vector2.new(1, 1)
 recuadro.Position = UDim2.new(1, -Estilo.Margen, 1, -Estilo.Margen)
+-- En el celular, esa esquina es de los botones: el recuadro va encima de ellos.
+if ControlesTactiles.activos() then
+	recuadro.Position = UDim2.new(1, -Estilo.Margen, 1, -ControlesTactiles.altoOcupado())
+end
 recuadro.Size = UDim2.fromOffset(Estilo.Ancho, Estilo.Alto)
 recuadro.BackgroundColor3 = Estilo.ColorFondo
 recuadro.BackgroundTransparency = Estilo.TransparenciaFondo
@@ -51,7 +56,12 @@ esquinas.Parent = recuadro
 
 local textoNombre = ElementosInterfaz.crearTexto("Nombre", "", Estilo.TamanoTextoNombre, recuadro)
 textoNombre.Size = UDim2.new(1, 0, 0.6, 0)
-local textoTecla = ElementosInterfaz.crearTexto("Tecla", "E para usar", Estilo.TamanoTextoTecla, recuadro)
+local textoTecla = ElementosInterfaz.crearTexto(
+	"Tecla",
+	if ControlesTactiles.activos() then "Toca PODER" else "E para usar",
+	Estilo.TamanoTextoTecla,
+	recuadro
+)
 textoTecla.Position = UDim2.fromScale(0, 0.6)
 textoTecla.Size = UDim2.new(1, 0, 0.4, 0)
 
@@ -124,3 +134,6 @@ local function alUsar(_nombre: string, estado: Enum.UserInputState, _entrada: In
 	return Enum.ContextActionResult.Sink
 end
 ContextActionService:BindAction("UsarPoder", alUsar, false, Enum.KeyCode.E, Enum.KeyCode.ButtonX)
+ControlesTactiles.alTocar("Poder", function()
+	UsarPoder:FireServer()
+end)

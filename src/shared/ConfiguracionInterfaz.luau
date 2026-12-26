@@ -15,6 +15,18 @@ local ConfiguracionInterfaz = {
 		Carrera = 3,
 		Poder = 3,
 		PantallaFinal = 4,
+		-- Botones táctiles: debajo de los avisos, encima del velocímetro.
+		Controles = 2,
+	}),
+
+	-- Escala para pantallas bajas (celular): ver EscalaInterfaz. La interfaz está
+	-- diseñada para una pantalla de AltoReferencia puntos de alto o más; en una
+	-- más baja se achica en proporción, sin bajar de Minima (más chica no se
+	-- leería) ni pasar de Maxima (no se agranda).
+	Escala = table.freeze({
+		AltoReferencia = 600,
+		Minima = 0.6,
+		Maxima = 1,
 	}),
 
 	-- Velocímetro circular, abajo al centro, con la barra de estamina adentro.

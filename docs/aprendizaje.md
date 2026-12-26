@@ -744,3 +744,13 @@ y `Position.Y` van de -1 a 1; en los gatillos (`ButtonR2`, `ButtonL2`),
 **Zona muerta**: una palanca suelta casi nunca marca exactamente 0. Por debajo de
 un pequeño umbral se toma como 0, y lo que queda por encima se reparte otra vez
 de 0 a 1 para que el giro empiece suave.
+
+**Varios dedos a la vez**: cada dedo es un `InputObject` distinto. Guardando el del
+`InputBegan` de un botón, se puede mirar después su `UserInputState`: pasa a `End`
+cuando se levanta el dedo, aunque se haya corrido fuera del botón.
+
+**`GuiService.TouchControlsEnabled = false`**: apaga la palanca y el botón de salto
+que Roblox pone en el celular.
+
+**`utf8.len` y `string.len`**: `string.len` cuenta bytes, y una letra como "◀" o "ñ"
+ocupa más de uno. `utf8.len` cuenta letras.
