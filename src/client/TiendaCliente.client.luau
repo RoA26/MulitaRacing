@@ -64,56 +64,84 @@ botonTienda.AnchorPoint = Vector2.new(1, 0)
 botonTienda.Position = UDim2.new(1, -20, 0, Estilo.ArribaMonedas + Estilo.AltoMonedas + 6)
 
 -- ── Panel ────────────────────────────────────────────────────────────────────
-local filasTotales = #ConfiguracionTienda.Orden + 1 -- + "sin skin"
 local panel = Instance.new("Frame")
 panel.Name = "Panel"
 panel.AnchorPoint = Vector2.new(0.5, 0.5)
-panel.Position = UDim2.fromScale(0.5, 0.5)
-panel.Size = UDim2.fromOffset(Estilo.AnchoPanel, Estilo.TamanoTitulo + 20 + filasTotales * Estilo.AltoFila + Estilo.AltoFila)
+-- Un poco arriba del centro, para no pisar el velocímetro de abajo.
+panel.Position = UDim2.fromScale(0.5, Estilo.AlturaPanel)
+-- El alto lo calcula Roblox según lo que hay adentro (AutomaticSize): antes se
+-- calculaba a mano, faltaba contar el botón "Cerrar" y quedaba afuera del panel.
+panel.Size = UDim2.fromOffset(Estilo.AnchoPanel, 0)
+panel.AutomaticSize = Enum.AutomaticSize.Y
 panel.BackgroundColor3 = Estilo.ColorPanel
 panel.BackgroundTransparency = Estilo.TransparenciaPanel
 panel.Visible = false
 panel.Parent = pantalla
 redondear(panel)
+local bordePanel = Instance.new("UIStroke")
+bordePanel.Color = Estilo.ColorBordePanel
+bordePanel.Thickness = 2
+bordePanel.Parent = panel
+local relleno = Instance.new("UIPadding")
+relleno.PaddingTop = UDim.new(0, Estilo.Relleno)
+relleno.PaddingBottom = UDim.new(0, Estilo.Relleno)
+relleno.Parent = panel
 
 local lista = Instance.new("UIListLayout")
 lista.SortOrder = Enum.SortOrder.LayoutOrder
 lista.HorizontalAlignment = Enum.HorizontalAlignment.Center
+lista.Padding = UDim.new(0, 4)
 lista.Parent = panel
 
 local titulo = ElementosInterfaz.crearTexto("Titulo", "Tienda de skins", Estilo.TamanoTitulo, panel)
-titulo.Size = UDim2.new(1, 0, 0, Estilo.TamanoTitulo + 20)
+titulo.Size = UDim2.new(1, 0, 0, Estilo.TamanoTitulo + 14)
 titulo.LayoutOrder = 0
 
 -- Una fila: muestra de color, nombre y botón. Devuelve el botón para
--- actualizar su texto.
-local function fila(orden: number, nombre: string, color: Color3?): TextButton
+-- actualizar su texto. Las filas tienen un fondo apenas más claro, para que se
+-- vea qué botón va con qué nombre.
+local function fila(orden: number, nombre: string, colores: ConfiguracionTienda.Colores?): TextButton
 	local marco = Instance.new("Frame")
 	marco.Name = "Fila" .. orden
 	marco.LayoutOrder = orden
-	marco.BackgroundTransparency = 1
-	marco.Size = UDim2.new(1, -20, 0, Estilo.AltoFila)
+	marco.BackgroundColor3 = Estilo.ColorFila
+	marco.BackgroundTransparency = Estilo.TransparenciaFila
+	marco.Size = UDim2.new(1, -2 * Estilo.Relleno, 0, Estilo.AltoFila)
 	marco.Parent = panel
-	if color ~= nil then
+	redondear(marco)
+	local izquierda = 10
+	if colores ~= nil then
 		local muestra = Instance.new("Frame")
 		muestra.AnchorPoint = Vector2.new(0, 0.5)
-		muestra.Position = UDim2.new(0, 4, 0.5, 0)
+		muestra.Position = UDim2.new(0, 8, 0.5, 0)
 		muestra.Size = UDim2.fromOffset(Estilo.TamanoMuestra, Estilo.TamanoMuestra)
-		muestra.BackgroundColor3 = color
+		muestra.BackgroundColor3 = colores.Cuerpo
 		muestra.Parent = marco
 		redondear(muestra)
+		-- Borde del color de la crin: así se ve la combinación de la skin.
+		local borde = Instance.new("UIStroke")
+		borde.Color = colores.Crin
+		borde.Thickness = 3
+		borde.Parent = muestra
+		izquierda = Estilo.TamanoMuestra + 18
 	end
 	local etiqueta = ElementosInterfaz.crearTexto("Nombre", nombre, Estilo.TamanoTexto, marco)
-	etiqueta.Position = UDim2.fromOffset(Estilo.TamanoMuestra + 14, 0)
-	etiqueta.Size = UDim2.new(1, -(Estilo.TamanoMuestra + 14 + Estilo.AnchoBotonFila), 1, 0)
+	etiqueta.Position = UDim2.fromOffset(izquierda, 0)
+	etiqueta.Size = UDim2.new(1, -(izquierda + Estilo.AnchoBotonFila + 10), 1, 0)
 	etiqueta.TextXAlignment = Enum.TextXAlignment.Left
-	local b = boton("Accion", "", UDim2.new(0, Estilo.AnchoBotonFila, 1, -8), Estilo.ColorBoton, marco)
+	-- Si no entra, se achica (hasta un mínimo que se lee) en vez de cortarse.
+	etiqueta.TextScaled = true
+	local limite = Instance.new("UITextSizeConstraint")
+	limite.MaxTextSize = Estilo.TamanoTexto
+	limite.MinTextSize = 14
+	limite.Parent = etiqueta
+	local b = boton("Accion", "", UDim2.new(0, Estilo.AnchoBotonFila, 1, -10), Estilo.ColorBoton, marco)
 	b.AnchorPoint = Vector2.new(1, 0.5)
-	b.Position = UDim2.new(1, 0, 0.5, 0)
+	b.Position = UDim2.new(1, -5, 0.5, 0)
 	return b
 end
 
-local botonSinSkin = fila(1, "Sin skin (colores de tu mulita)", nil)
+local botonSinSkin = fila(1, "Sin skin", nil)
 botonSinSkin.Activated:Connect(function()
 	EquiparSkin:FireServer("")
 end)
@@ -121,7 +149,7 @@ end)
 local botones: { [string]: TextButton } = {}
 for indice, id in ConfiguracionTienda.Orden do
 	local skin = ConfiguracionTienda.Skins[id]
-	local b = fila(indice + 1, skin.Nombre, skin.Colores.Cuerpo)
+	local b = fila(indice + 1, skin.Nombre, skin.Colores)
 	botones[id] = b
 	b.Activated:Connect(function()
 		-- Lo que hace el botón depende de si ya la tienes (lo publica el servidor).
@@ -135,11 +163,12 @@ for indice, id in ConfiguracionTienda.Orden do
 	end)
 end
 
+local filasTotales = #ConfiguracionTienda.Orden + 1 -- + "sin skin"
 local mensaje = ElementosInterfaz.crearTexto("Mensaje", "", Estilo.TamanoTexto, panel)
-mensaje.Size = UDim2.new(1, 0, 0, Estilo.AltoFila)
+mensaje.Size = UDim2.new(1, 0, 0, Estilo.AltoFila - 10)
 mensaje.LayoutOrder = filasTotales + 1
 
-local cerrar = boton("Cerrar", "Cerrar", UDim2.fromOffset(Estilo.AnchoBotonFila, Estilo.AltoMonedas), Estilo.ColorBoton, panel)
+local cerrar = boton("Cerrar", "Cerrar", UDim2.fromOffset(Estilo.AnchoBotonFila, Estilo.AltoMonedas + 6), Estilo.ColorBoton, panel)
 cerrar.LayoutOrder = filasTotales + 2
 cerrar.Activated:Connect(function()
 	panel.Visible = false

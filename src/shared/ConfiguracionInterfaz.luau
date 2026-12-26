@@ -161,8 +161,15 @@ local ConfiguracionInterfaz = {
 		TamanoTexto = 20,
 		TamanoMuestra = 30,
 		AnchoBotonFila = 140,
-		ColorPanel = Color3.fromRGB(20, 20, 20),
-		TransparenciaPanel = 0.2,
+		ColorPanel = Color3.fromRGB(25, 28, 40),
+		TransparenciaPanel = 0.1,
+		ColorBordePanel = Color3.fromRGB(255, 215, 90),
+		-- Altura del centro del panel (0 = arriba, 1 = abajo).
+		AlturaPanel = 0.45,
+		-- Espacio entre el borde del panel y lo de adentro.
+		Relleno = 12,
+		ColorFila = Color3.fromRGB(255, 255, 255),
+		TransparenciaFila = 0.93,
 		ColorBoton = Color3.fromRGB(60, 60, 60),
 		ColorBotonComprar = Color3.fromRGB(60, 140, 70),
 		ColorBotonPuesta = Color3.fromRGB(150, 120, 40),

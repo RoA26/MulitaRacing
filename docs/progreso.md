@@ -533,3 +533,10 @@ el manejo, B5 ni el duelo de tiempo.
    de color tapaba la primera letra del nombre ("/lulita parda", visto en la
    captura de antes). Ahora el nombre va en su propio texto, a la derecha, y el
    cuadradito muestra el color del cuerpo con una franja del color de la manta.
+7. **Tienda** (TiendaCliente): el botón "Cerrar" quedaba afuera del panel (el
+   alto se calculaba a mano y no lo contaba) y "Sin skin (colores de tu mulita)"
+   se cortaba debajo de su botón. Ahora el panel mide solo su alto
+   (AutomaticSize), el texto dice "Sin skin" y los nombres se achican si no
+   entran. Además: borde dorado, filas con fondo, muestra con el color de la crin
+   de borde y el panel un poco más arriba para no tapar tanto el velocímetro.
+   Capturas antes y después.
