@@ -12,15 +12,16 @@ local Premios = ConfiguracionTienda.Premios
 -- ── Premios ──
 local anterior = math.huge
 for posicion = 1, 8 do
-	local monedas = ReglasTienda.monedasPorCarrera(posicion, true, Premios)
+	local monedas = ReglasTienda.monedasPorCarrera(posicion, true, 24, Premios)
 	prueba.comprobar(monedas > 0, "premio positivo")
 	prueba.comprobar(monedas <= anterior, "el premio baja con el puesto")
 	prueba.comprobar(monedas >= Premios.NoTermino, "terminar siempre da más que no terminar")
 	anterior = monedas
 end
-prueba.igual(ReglasTienda.monedasPorCarrera(20, true, Premios), Premios.PorPosicion[#Premios.PorPosicion], "puesto 20")
-prueba.igual(ReglasTienda.monedasPorCarrera(0, true, Premios), Premios.PorPosicion[1], "puesto 0 (error) no rompe")
-prueba.igual(ReglasTienda.monedasPorCarrera(1, false, Premios), Premios.NoTermino, "no terminó")
+prueba.igual(ReglasTienda.monedasPorCarrera(20, true, 24, Premios), Premios.PorPosicion[#Premios.PorPosicion], "puesto 20")
+prueba.igual(ReglasTienda.monedasPorCarrera(0, true, 24, Premios), Premios.PorPosicion[1], "puesto 0 (error) no rompe")
+prueba.igual(ReglasTienda.monedasPorCarrera(1, false, 5, Premios), Premios.NoTermino, "no terminó")
+prueba.igual(ReglasTienda.monedasPorCarrera(8, false, 0, Premios), 0, "quieto en la parrilla: nada")
 
 -- Las skins se pueden conseguir jugando: la más cara, en no más de 15 carreras
 -- llegando a mitad de tabla.
@@ -28,7 +29,7 @@ local masCara = 0
 for _, skin in ConfiguracionTienda.Skins do
 	masCara = math.max(masCara, skin.Precio)
 end
-local porCarrera = ReglasTienda.monedasPorCarrera(4, true, Premios)
+local porCarrera = ReglasTienda.monedasPorCarrera(4, true, 24, Premios)
 prueba.comprobar(masCara / porCarrera <= 15, string.format("la skin más cara pide %.0f carreras", masCara / porCarrera))
 
 -- ── Solo cosméticos ──

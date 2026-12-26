@@ -51,6 +51,9 @@ local participantes: { [Piloto]: number? } = {}
 -- que corrieron menos. Ver ReglasParticipantes.
 local carrerasCorridas: { [Player]: number } = {}
 
+-- Los resultados de la última carrera (para quien entra durante la fase Fin).
+local ultimosResultados: { TiposCarrera.Resultado }? = nil
+
 local ahora = Reloj.ahora
 
 -- Publica la fase para los clientes. "finFase" es la hora (del reloj compartido)
@@ -266,7 +269,6 @@ end
 
 -- ── 4. Fin ──────────────────────────────────────────────────────────────────
 
--- Arma la tabla de resultados, en orden de llegada.
 -- Arma la tabla de resultados y, de paso, paga los premios en monedas (una sola
 -- vez por carrera: se llama solo desde terminarCarrera).
 local function armarResultadosYPagar(): { TiposCarrera.Resultado }
@@ -276,7 +278,7 @@ local function armarResultadosYPagar(): { TiposCarrera.Resultado }
 		local jugador = corredor.piloto.jugador
 		local monedas: number? = nil
 		if jugador ~= nil then
-			monedas = ReglasTienda.monedasPorCarrera(posicion, corredor.terminado, ConfiguracionTienda.Premios)
+			monedas = ReglasTienda.monedasPorCarrera(posicion, corredor.terminado, corredor.cruces, ConfiguracionTienda.Premios)
 			ServicioDatos.sumarMonedas(jugador, monedas or 0)
 		end
 		table.insert(resultados, {
@@ -314,7 +316,8 @@ end
 local function terminarCarrera()
 	ponerFase(Nombres.Fases.Fin, ahora() + ConfiguracionCarrera.TiempoPantallaFinal)
 	-- A TODOS los clientes, también a quienes miraban desde el lobby.
-	ResultadosCarrera:FireAllClients(armarResultadosYPagar())
+	ultimosResultados = armarResultadosYPagar()
+	ResultadosCarrera:FireAllClients(ultimosResultados)
 	-- Congelamos a todos mientras se ven los resultados.
 	for piloto in participantes do
 		ServicioMulitas.congelar(piloto, true)
@@ -348,6 +351,14 @@ local function jugarUnaPartida()
 	end
 end
 
+-- Quien entra mientras se ven los resultados también los ve (B9 de la
+-- auditoría: antes se mandaban una sola vez, al terminar).
+local function alEntrarJugador(jugador: Player)
+	if EstadoPartida:GetAttribute("Fase") == Nombres.Fases.Fin and ultimosResultados ~= nil then
+		ResultadosCarrera:FireClient(jugador, ultimosResultados)
+	end
+end
+
 local function alQuitarPiloto(piloto: Piloto)
 	participantes[piloto] = nil
 	SeguimientoCarrera.quitar(piloto)
@@ -364,6 +375,7 @@ function Partida.iniciar(mundoConstruido: ConstruirPista.Mundo)
 	elegirPista(1)
 	ServicioMulitas.definirPuntoDeReaparicion(puntoDeReaparicion)
 	Pilotos.alQuitar(alQuitarPiloto)
+	Players.PlayerAdded:Connect(alEntrarJugador)
 
 	-- task.spawn corre el ciclo "en paralelo": si no, este while true nunca
 	-- terminaría y Principal se quedaría trabado aquí.

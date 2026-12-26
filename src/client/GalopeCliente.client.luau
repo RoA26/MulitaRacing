@@ -163,7 +163,9 @@ local function alGalopar(_nombreAccion: string, estado: Enum.UserInputState, _en
 		local esperaHasta = m:GetAttribute("EsperaHasta")
 		local alcanza = typeof(estamina) == "number" and estamina >= Estamina.CostoGalope
 		local yaEspero = typeof(esperaHasta) ~= "number" or Reloj.ahora() >= esperaHasta
-		if alcanza and yaEspero then
+		-- Anclada = congelada (cuenta regresiva) o reapareciendo: el servidor lo
+		-- rechazaría y el anillo parpadearía (B10 de la auditoría).
+		if alcanza and yaEspero and not m.Anchored then
 			inicioAnillo = os.clock()
 			IniciarGalope:FireServer()
 		end

@@ -31,10 +31,13 @@ export type Config = {
 	EsperaMaxima: number,
 }
 
--- Monedas que gana un jugador al terminar una carrera.
-function ReglasTienda.monedasPorCarrera(posicion: number, termino: boolean, cfg: ConfigPremios): number
+-- Monedas que gana un jugador al terminar una carrera. "cruces" son los
+-- checkpoints que cruzó: quien no cruzó ninguno no corrió (se quedó quieto en
+-- la parrilla) y no gana nada; si no, alguien podría juntar monedas sin jugar,
+-- porque la IA hace que siempre haya carrera.
+function ReglasTienda.monedasPorCarrera(posicion: number, termino: boolean, cruces: number, cfg: ConfigPremios): number
 	if not termino then
-		return cfg.NoTermino
+		return if cruces > 0 then cfg.NoTermino else 0
 	end
 	local tabla = cfg.PorPosicion
 	return tabla[math.clamp(posicion, 1, #tabla)]

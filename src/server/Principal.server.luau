@@ -38,6 +38,14 @@ ValidarVelocidad.iniciar()
 ControladorIA.iniciar()
 ControlPoderes.iniciar(mundo)
 
+-- Los remotos que van solo del servidor al cliente: lo que manden los clientes
+-- por ahí se descarta.
+local LimiteMensajes = require(Servidor.LimiteMensajes)
+local Remotos = game:GetService("ReplicatedStorage"):WaitForChild("Remotos")
+for _, nombre in { "ResultadoGalope", "ResultadosCarrera", "ResultadoTienda" } do
+	LimiteMensajes.ignorar(Remotos:WaitForChild(nombre) :: RemoteEvent)
+end
+
 -- 4. Al final, los pilotos: recién ahora se avisa de los jugadores que ya
 -- estaban, cuando todos los sistemas de arriba ya están escuchando.
 Pilotos.iniciar()

@@ -22,6 +22,14 @@ rojo sourcemap default.project.json --output sourcemap.json
 echo "== luau-lsp analyze =="
 luau-lsp analyze --definitions="$TIPOS" --sourcemap=sourcemap.json src
 
+echo "== requires en círculo =="
+# Necesita Python; si no está, se avisa y se sigue.
+if command -v python >/dev/null 2>&1; then
+	python scripts/ciclos.py
+else
+	echo "(sin Python: no se revisaron los requires en círculo)"
+fi
+
 echo "== pruebas con luau =="
 # El programa luau no conoce Vector3 ni Color3. Para que las pruebas usen los
 # números REALES de la configuración, pegamos unos reemplazos arriba de cada

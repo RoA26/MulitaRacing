@@ -41,4 +41,11 @@ function LimiteMensajes.conectar(remoto: RemoteEvent, manejador: (Player, ...any
 	end)
 end
 
+-- Para los remotos que van solo del servidor al cliente: si un cliente los
+-- dispara hacia el servidor y nadie escucha, Roblox guarda los mensajes en cola.
+-- Con un manejador vacío se descartan (B16 de la auditoría).
+function LimiteMensajes.ignorar(remoto: RemoteEvent)
+	remoto.OnServerEvent:Connect(function() end)
+end
+
 return LimiteMensajes
