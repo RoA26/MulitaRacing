@@ -25,6 +25,7 @@ local ConfiguracionMulita = require(ReplicatedStorage.Compartido.ConfiguracionMu
 local Nombres = require(ReplicatedStorage.Compartido.Nombres)
 local Reloj = require(ReplicatedStorage.Compartido.Reloj)
 local LimiteMensajes = require(script.Parent.LimiteMensajes)
+local ReglasEstamina = require(script.Parent.ReglasEstamina)
 local ReglasGalope = require(script.Parent.ReglasGalope)
 local ServicioMulitas = require(script.Parent.ServicioMulitas)
 
@@ -80,7 +81,7 @@ local function alIniciarGalope(jugador: Player)
 	local anilloCerrado = estado.inicioAnillo == nil
 	local sinTurbo = t >= estado.turboTerminaEn
 	local yaEspero = t >= estado.esperaHasta
-	local alcanzaEstamina = estado.estamina >= Estamina.CostoGalope
+	local alcanzaEstamina = ReglasEstamina.alcanza(estado.estamina, Estamina)
 
 	if not (tieneMulita and anilloCerrado and sinTurbo and yaEspero and alcanzaEstamina) then
 		-- Avisamos al cliente para que borre el anillo que ya empezó a dibujar.
@@ -89,7 +90,7 @@ local function alIniciarGalope(jugador: Player)
 	end
 
 	-- Se cobra al empezar (ver ConfiguracionMulita: así no se puede cancelar gratis).
-	estado.estamina -= Estamina.CostoGalope
+	estado.estamina = ReglasEstamina.cobrar(estado.estamina, Estamina)
 	estado.inicioAnillo = t
 end
 
@@ -147,11 +148,9 @@ local function alPasarCuadro(dt: number)
 			ResultadoGalope:FireClient(jugador, Nombres.Galope.Perdido)
 		end
 
-		-- No se recarga mientras galopa: si no, el turbo saldría casi gratis.
+		-- No se recarga mientras galopa (ver ReglasEstamina.recargar).
 		local galopando = estado.inicioAnillo ~= nil or t < estado.turboTerminaEn
-		if not galopando then
-			estado.estamina = math.min(estado.estamina + Estamina.RecargaPorSegundo * dt, Estamina.Maxima)
-		end
+		estado.estamina = ReglasEstamina.recargar(estado.estamina, dt, galopando, Estamina)
 
 		-- Publicamos el estado en la mulita para que el cliente lo vea.
 		-- La estamina va redondeada hacia abajo: alcanza para la barra y cambia
