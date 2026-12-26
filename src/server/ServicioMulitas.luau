@@ -1,7 +1,7 @@
 --!strict
 -- ServicioMulitas
 -- Crea la mulita de cada jugador y es el ÚNICO que la mueve desde el servidor:
--- teletransportar, congelar, quitar y devolver el control.
+-- teletransportar, congelar y devolver el control.
 -- ¿Por qué uno solo? Porque varias partes del juego (la partida, la validación
 -- de velocidad, las reapariciones) quieren tocar la mulita. Si cada una lo hiciera
 -- a su manera, una podría devolver el control mientras otra la tiene congelada.
@@ -61,18 +61,6 @@ function ServicioMulitas.devolverControl(jugador: Player)
 	mulita.Anchored = false
 	-- SetNetworkOwner solo funciona en piezas no ancladas que están en el mundo.
 	mulita:SetNetworkOwner(jugador)
-end
-
--- Le quita al jugador el control por unos segundos: el servidor pasa a mover la
--- mulita. Lo usa la validación de velocidad para frenar a quien va demasiado
--- rápido sin que su computadora lo deshaga al instante.
-function ServicioMulitas.quitarControl(jugador: Player, segundos: number)
-	local mulita = mulitaDe[jugador]
-	if mulita == nil or mulita.Anchored then
-		return
-	end
-	mulita:SetNetworkOwner(nil) -- nil = el servidor
-	task.delay(segundos, ServicioMulitas.devolverControl, jugador)
 end
 
 -- Congela (ancla) o descongela la mulita. Anclada no se mueve ni se cae, y el

@@ -38,3 +38,11 @@ y cambiarla si no convence.
    (máxima + turbo perfecto) × 1,5 × segundos + 5 studs**, con un tope de 1 segundo.
    Reemplaza al número fijo `MaximoAvancePorCuadro` (25 studs). Los tres números nuevos
    están en `ConfiguracionCarrera` y son un punto de partida para ajustar probando.
+9. **A3: el castigo por velocidad ahora es volver atrás** (a la posición de hace
+   `VentanaMedicion` = 2 s), también para la velocidad reportada. Antes se frenaba la
+   mulita y el servidor tomaba el control 1 s; eso no deshacía la distancia ganada.
+   Al quedar sin uso, se borraron `ServicioMulitas.quitarControl` y `TiempoCastigo`.
+10. **A3: `GraciaTrasTurbo` subió de 1,5 a 2 s**, igual a la ventana de medición: el
+    promedio de los últimos 2 s todavía incluye el turbo y no debe castigarse.
+11. **A3: los márgenes no se tocaron** (× 1,2 + 8). Bajarlos es tentador (ver B5),
+    pero sin probar con lag en Studio es arriesgado.

@@ -142,8 +142,8 @@ local Galope = {
 
 -- ── Validación de velocidad (servidor) ──────────────────────────────────────
 -- El jugador mueve su propia mulita, así que un tramposo podría ir más rápido.
--- El servidor compara su velocidad con la permitida y, si se pasa demasiado
--- tiempo, la frena él mismo.
+-- El servidor compara su velocidad (la reportada y la que mide él mismo) con la
+-- permitida y, si se pasa, la devuelve a donde estaba antes.
 local ValidacionVelocidad = {
 	-- La velocidad permitida se multiplica por esto, para dejar margen a choques,
 	-- bajadas y a que la velocidad que ve el servidor llega con lag y "a saltos".
@@ -155,14 +155,18 @@ local ValidacionVelocidad = {
 
 	-- Segundos después de terminar un turbo en que se sigue permitiendo su
 	-- velocidad extra: la mulita no frena de golpe, baja de a poco.
-	GraciaTrasTurbo = 1.5,
+	-- Igual a VentanaMedicion: la medición promedia los últimos segundos, que
+	-- todavía incluyen el turbo.
+	GraciaTrasTurbo = 2,
 
-	-- Segundos seguidos por encima del límite antes de castigar.
-	-- Un choque puede lanzar la mulita un instante; eso no es trampa.
+	-- Segundos seguidos con la velocidad reportada por encima del límite antes
+	-- de castigar. Un choque puede lanzar la mulita un instante; eso no es trampa.
 	TiempoTolerancia = 0.5,
 
-	-- Segundos que el servidor se queda con el control de la mulita castigada.
-	TiempoCastigo = 1,
+	-- Segundos de recorrido sobre los que el servidor mide la velocidad real.
+	-- Más largo = menos castigos por error cuando hay lag, pero el tramposo
+	-- tarda un poco más en ser descubierto (y vuelve más atrás).
+	VentanaMedicion = 2,
 }
 
 -- ── Apariencia ──────────────────────────────────────────────────────────────

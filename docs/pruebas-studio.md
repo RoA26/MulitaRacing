@@ -34,3 +34,19 @@ Esta es la lista de lo que hay que probar en Studio, con qué mirar en cada caso
 - Esperado: cada vuelta cuenta al cruzar la meta ("Vuelta 2/3", "3/3") y la carrera
   termina. Nunca hace falta volver atrás a cruzar un checkpoint.
 - Sin lag: caerse de la pista y reaparecer no suma checkpoints de más.
+
+### A3 — Validación de velocidad (ventana de 2 s y vuelta atrás)
+- **Sin trampa no debe saltar nunca.** 1 jugador, correr 3 vueltas con todos los
+  galopes posibles (perfectos y débiles), bajando la colina con turbo, chocando muros.
+  Repetir con *Incoming Replication Lag* en 0,3. Esperado: ningún aviso naranja
+  "Vuelve … s atrás" en el Output del servidor.
+- **Empujones**: 2 jugadores; uno con turbo perfecto empuja al otro por detrás
+  durante un rato. Mirar si al empujado le salta la validación (sería un castigo
+  injusto: anotar y avisar).
+- **Con trampa**: en la ventana del *cliente*, barra de comandos (View → Command Bar):
+  `local m = workspace.Mulitas:FindFirstChild("Mulita_" .. game.Players.LocalPlayer.UserId); for i = 1, 30 do m.CFrame += m.CFrame.LookVector * 5; task.wait() end`
+  (la mueve 150 studs en medio segundo sin cambiar su velocidad).
+  Esperado: aviso "recorrió a … studs/s" y la mulita vuelve atrás unos 2 s.
+- **Velocidad reportada**: en la ventana del cliente:
+  `local m = workspace.Mulitas:FindFirstChild("Mulita_" .. game.Players.LocalPlayer.UserId); for i = 1, 60 do m.AssemblyLinearVelocity = m.CFrame.LookVector * 120; task.wait() end`
+  Esperado: aviso "velocidad de … studs/s" y vuelta atrás.
