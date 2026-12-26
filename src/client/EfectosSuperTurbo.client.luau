@@ -20,6 +20,7 @@ local ElementosInterfaz = require(script.Parent.ElementosInterfaz)
 local MiMulita = require(script.Parent.MiMulita)
 local PreferenciasEfectos = require(script.Parent.PreferenciasEfectos)
 local Reloj = require(ReplicatedStorage.Compartido.Reloj)
+local EscalaInterfaz = require(script.Parent.EscalaInterfaz)
 
 local Estilo = ConfiguracionInterfaz.SuperTurbo
 
@@ -37,6 +38,8 @@ filtro.Parent = Lighting
 
 -- ── Pantalla ─────────────────────────────────────────────────────────────────
 local pantalla = Instance.new("ScreenGui")
+-- En pantallas bajas (celular) se achica entera: ver EscalaInterfaz.
+EscalaInterfaz.aplicar(pantalla)
 pantalla.Name = "EfectosSuperTurbo"
 pantalla.ResetOnSpawn = false
 pantalla.DisplayOrder = ConfiguracionInterfaz.Capas.Poder

@@ -17,6 +17,7 @@ local ElementosInterfaz = require(script.Parent.ElementosInterfaz)
 local Formato = require(ReplicatedStorage.Compartido.Formato)
 local Nombres = require(ReplicatedStorage.Compartido.Nombres)
 local Reloj = require(ReplicatedStorage.Compartido.Reloj)
+local EscalaInterfaz = require(script.Parent.EscalaInterfaz)
 
 local Estilo = ConfiguracionInterfaz.Carrera
 local jugador = Players.LocalPlayer
@@ -25,6 +26,8 @@ local EstadoPartida = ReplicatedStorage:WaitForChild("EstadoPartida")
 -- ── Construir la pantalla ───────────────────────────────────────────────────
 
 local pantalla = Instance.new("ScreenGui")
+-- En pantallas bajas (celular) se achica entera: ver EscalaInterfaz.
+EscalaInterfaz.aplicar(pantalla)
 pantalla.Name = "InterfazCarrera"
 pantalla.ResetOnSpawn = false
 pantalla.DisplayOrder = ConfiguracionInterfaz.Capas.Carrera

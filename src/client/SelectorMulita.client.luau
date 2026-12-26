@@ -15,6 +15,7 @@ local ConfiguracionMulitas = require(ReplicatedStorage.Compartido.ConfiguracionM
 local ElementosInterfaz = require(script.Parent.ElementosInterfaz)
 local MiMulita = require(script.Parent.MiMulita)
 local Nombres = require(ReplicatedStorage.Compartido.Nombres)
+local EscalaInterfaz = require(script.Parent.EscalaInterfaz)
 
 local Estilo = ConfiguracionInterfaz.Selector
 local EstadoPartida = ReplicatedStorage:WaitForChild("EstadoPartida")
@@ -26,6 +27,8 @@ MiMulita.alAparecer(function(nueva: BasePart)
 end)
 
 local pantalla = Instance.new("ScreenGui")
+-- En pantallas bajas (celular) se achica entera: ver EscalaInterfaz.
+EscalaInterfaz.aplicar(pantalla)
 pantalla.Name = "SelectorMulita"
 pantalla.ResetOnSpawn = false
 pantalla.DisplayOrder = ConfiguracionInterfaz.Capas.Carrera

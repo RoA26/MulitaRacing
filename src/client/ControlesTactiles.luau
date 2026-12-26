@@ -14,6 +14,10 @@
 -- InterfazPoder el poder. Así el galope por toque pasa por el MISMO código que
 -- la barra espaciadora (y el servidor decide todo, igual que siempre).
 --
+-- ↺ (reaparecer) y PODER se ven solo mientras corres: fuera de la carrera no
+-- sirven, y en una pantalla de celular el lobby necesita ese lugar para el
+-- selector de mulita.
+--
 -- Solo aparece si el aparato tiene pantalla táctil y no tiene teclado: en una
 -- computadora con pantalla táctil se sigue jugando con el teclado.
 
@@ -121,6 +125,9 @@ local function crearBoton(nombre: string)
 	end)
 end
 
+-- Los botones que solo se ven en carrera.
+local SOLO_EN_CARRERA: { [string]: boolean } = { Reaparecer = true, Poder = true }
+
 -- ¿Algún dedo sigue apoyado en este botón? Olvida los dedos que ya se levantaron.
 local function apretado(boton: Boton): boolean
 	for dedo in boton.dedos do
@@ -176,8 +183,17 @@ if activos then
 	nueva.Parent = Players.LocalPlayer:WaitForChild("PlayerGui")
 
 	-- Cuando se levanta el dedo, el botón vuelve a su color.
+	local jugador = Players.LocalPlayer
 	RunService.RenderStepped:Connect(function()
-		for _, boton in botones do
+		local corriendo = jugador:GetAttribute("Corriendo") == true
+		for nombre, boton in botones do
+			if SOLO_EN_CARRERA[nombre] then
+				boton.objeto.Visible = corriendo
+				if not corriendo then
+					-- Un botón escondido no puede quedar "apretado".
+					table.clear(boton.dedos)
+				end
+			end
 			if not apretado(boton) then
 				boton.objeto.BackgroundColor3 = boton.colorNormal
 			end

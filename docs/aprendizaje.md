@@ -754,3 +754,11 @@ que Roblox pone en el celular.
 
 **`utf8.len` y `string.len`**: `string.len` cuenta bytes, y una letra como "◀" o "ñ"
 ocupa más de uno. `utf8.len` cuenta letras.
+
+**`UIScale` en una ScreenGui**: achica (o agranda) todo lo que hay adentro, letras
+incluidas. Puesto directamente en la ScreenGui, lo que está pegado a un borde
+sigue pegado a ese borde. Es la forma más simple de que una interfaz hecha en
+puntos fijos entre en un celular.
+
+**`ScreenInsets`**: por defecto, una ScreenGui deja libre la barra de arriba de
+Roblox y la muesca del celular (zona segura).

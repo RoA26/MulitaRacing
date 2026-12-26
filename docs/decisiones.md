@@ -202,3 +202,9 @@ y cambiarla si no convence.
     Roblox son chicos y van todos juntos al lado del botón de salto. Los propios
     llaman a las mismas funciones que el teclado. Se apagan los controles táctiles
     de Roblox (palanca y salto), que son para mover un personaje y aquí no hay.
+60. **Interfaz para celular con un `UIScale`** (EscalaInterfaz), y no rehaciendo
+    cada pantalla en proporciones: es un cambio chico y no rompe lo que ya estaba.
+    La escala es el alto de la pantalla dividido por 650, entre 0,6 y 1. Todas las
+    letras pasaron a 20 como mínimo.
+61. **En el celular, ↺ y PODER se ven solo mientras corres**: no entraban junto
+    con el selector de mulita del lobby en una pantalla de celular apaisada.

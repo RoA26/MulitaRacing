@@ -28,7 +28,7 @@ local ConfiguracionControles = {
 		Margen = 24,
 		Separacion = 16,
 		TamanoTexto = 30,
-		TamanoTextoChico = 18,
+		TamanoTextoChico = 20,
 		ColorBoton = Color3.fromRGB(20, 20, 20),
 		TransparenciaBoton = 0.45,
 		-- Mientras se mantiene apretado, el botón se aclara para que se note.

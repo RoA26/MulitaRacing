@@ -22,6 +22,7 @@ local ControlesTactiles = require(script.Parent.ControlesTactiles)
 local MiMulita = require(script.Parent.MiMulita)
 local Nombres = require(ReplicatedStorage.Compartido.Nombres)
 local Reloj = require(ReplicatedStorage.Compartido.Reloj)
+local EscalaInterfaz = require(script.Parent.EscalaInterfaz)
 
 local Estamina = ConfiguracionMulita.Estamina
 local Galope = ConfiguracionMulita.Galope
@@ -53,6 +54,8 @@ end
 
 -- ScreenGui: la "hoja" donde se dibuja todo lo que va pegado a la pantalla.
 local pantalla = Instance.new("ScreenGui")
+-- En pantallas bajas (celular) se achica entera: ver EscalaInterfaz.
+EscalaInterfaz.aplicar(pantalla)
 pantalla.Name = "InterfazGalope"
 -- Sin esto, la pantalla se borraría cada vez que reaparece el personaje.
 pantalla.ResetOnSpawn = false

@@ -12,12 +12,15 @@ local ElementosInterfaz = require(script.Parent.ElementosInterfaz)
 local Formato = require(ReplicatedStorage.Compartido.Formato)
 local Nombres = require(ReplicatedStorage.Compartido.Nombres)
 local TiposCarrera = require(ReplicatedStorage.Compartido.TiposCarrera)
+local EscalaInterfaz = require(script.Parent.EscalaInterfaz)
 
 local Estilo = ConfiguracionInterfaz.PantallaFinal
 local EstadoPartida = ReplicatedStorage:WaitForChild("EstadoPartida")
 local ResultadosCarrera = ReplicatedStorage:WaitForChild("Remotos"):WaitForChild("ResultadosCarrera") :: RemoteEvent
 
 local pantalla = Instance.new("ScreenGui")
+-- En pantallas bajas (celular) se achica entera: ver EscalaInterfaz.
+EscalaInterfaz.aplicar(pantalla)
 pantalla.Name = "PantallaFinal"
 pantalla.ResetOnSpawn = false
 pantalla.DisplayOrder = ConfiguracionInterfaz.Capas.PantallaFinal

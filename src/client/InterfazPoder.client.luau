@@ -20,6 +20,7 @@ local ControlesTactiles = require(script.Parent.ControlesTactiles)
 local ElementosInterfaz = require(script.Parent.ElementosInterfaz)
 local MiMulita = require(script.Parent.MiMulita)
 local Reloj = require(ReplicatedStorage.Compartido.Reloj)
+local EscalaInterfaz = require(script.Parent.EscalaInterfaz)
 
 local Estilo = ConfiguracionInterfaz.Poder
 local UsarPoder = ReplicatedStorage:WaitForChild("Remotos"):WaitForChild("UsarPoder") :: RemoteEvent
@@ -31,6 +32,8 @@ end)
 
 -- ── Pantalla ─────────────────────────────────────────────────────────────────
 local pantalla = Instance.new("ScreenGui")
+-- En pantallas bajas (celular) se achica entera: ver EscalaInterfaz.
+EscalaInterfaz.aplicar(pantalla)
 pantalla.Name = "InterfazPoder"
 pantalla.ResetOnSpawn = false
 pantalla.DisplayOrder = ConfiguracionInterfaz.Capas.Poder

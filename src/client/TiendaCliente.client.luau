@@ -14,6 +14,7 @@ local ConfiguracionInterfaz = require(ReplicatedStorage.Compartido.Configuracion
 local ConfiguracionTienda = require(ReplicatedStorage.Compartido.ConfiguracionTienda)
 local ElementosInterfaz = require(script.Parent.ElementosInterfaz)
 local Nombres = require(ReplicatedStorage.Compartido.Nombres)
+local EscalaInterfaz = require(script.Parent.EscalaInterfaz)
 
 local Estilo = ConfiguracionInterfaz.Tienda
 local jugador = Players.LocalPlayer
@@ -24,6 +25,8 @@ local EquiparSkin = Remotos:WaitForChild("EquiparSkin") :: RemoteEvent
 local ResultadoTienda = Remotos:WaitForChild("ResultadoTienda") :: RemoteEvent
 
 local pantalla = Instance.new("ScreenGui")
+-- En pantallas bajas (celular) se achica entera: ver EscalaInterfaz.
+EscalaInterfaz.aplicar(pantalla)
 pantalla.Name = "Tienda"
 pantalla.ResetOnSpawn = false
 pantalla.DisplayOrder = ConfiguracionInterfaz.Capas.Poder

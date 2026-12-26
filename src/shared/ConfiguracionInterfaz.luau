@@ -23,8 +23,10 @@ local ConfiguracionInterfaz = {
 	-- diseñada para una pantalla de AltoReferencia puntos de alto o más; en una
 	-- más baja se achica en proporción, sin bajar de Minima (más chica no se
 	-- leería) ni pasar de Maxima (no se agranda).
+	-- Por eso ninguna letra de la interfaz es menor que 20: al 60 % queda en 12,
+	-- lo mínimo que se lee bien en un celular.
 	Escala = table.freeze({
-		AltoReferencia = 600,
+		AltoReferencia = 650,
 		Minima = 0.6,
 		Maxima = 1,
 	}),
@@ -86,7 +88,7 @@ local ConfiguracionInterfaz = {
 		Alto = 70,
 		Margen = 20,
 		TamanoTextoNombre = 24,
-		TamanoTextoTecla = 16,
+		TamanoTextoTecla = 20,
 		TransparenciaFondo = 0.4,
 		ColorFondo = Color3.fromRGB(20, 20, 20),
 		-- Aviso grande en el centro ("¡Pulgas! Volante invertido").
@@ -111,9 +113,9 @@ local ConfiguracionInterfaz = {
 		TiempoTransicion = 0.8,
 		-- Botón para reducir efectos (arriba a la derecha).
 		AnchoBoton = 200,
-		AltoBoton = 32,
+		AltoBoton = 36,
 		MargenBoton = 20,
-		TamanoTextoBoton = 16,
+		TamanoTextoBoton = 20,
 		ColorBoton = Color3.fromRGB(20, 20, 20),
 		TransparenciaBoton = 0.4,
 		-- Aviso en el centro mientras dura ("¡SÚPER TURBO!") y la cadena (2/3).
@@ -130,7 +132,7 @@ local ConfiguracionInterfaz = {
 		AnchoBoton = 200,
 		AltoBoton = 44,
 		Separacion = 8,
-		TamanoTexto = 18,
+		TamanoTexto = 20,
 		TamanoTitulo = 20,
 		-- Cuadradito con el color de la mulita, a la izquierda del nombre.
 		TamanoMuestra = 28,
@@ -154,7 +156,7 @@ local ConfiguracionInterfaz = {
 		AnchoPanel = 460,
 		AltoFila = 48,
 		TamanoTitulo = 30,
-		TamanoTexto = 18,
+		TamanoTexto = 20,
 		TamanoMuestra = 30,
 		AnchoBotonFila = 140,
 		ColorPanel = Color3.fromRGB(20, 20, 20),
