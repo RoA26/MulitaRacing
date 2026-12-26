@@ -16,8 +16,9 @@ Si la conversación se resume: releer `CLAUDE.md` y este archivo antes de seguir
 | Fase 3 — mulitas con IA | hecho | fase-3 |
 | Fase 4 — poderes | hecho | fase-4 |
 | Fase 5 — súper turbo | hecho | fase-5 |
-| Fase 6 — contenido (3 pistas, 4 mulitas) | pendiente | fase-6 |
-| Fase 7 — monedas y skins | pendiente | fase-7 |
+| Fase 6 — contenido (3 pistas, 4 mulitas) | hecho | fase-6 |
+| Fase 7 — monedas y skins | hecho | fase-7 |
+| Duelo de tiempo (solo diseño) | pendiente | — |
 | Auditoría final | pendiente | — |
 
 ## Paso 0 — limpieza
@@ -151,6 +152,9 @@ Plan:
    terminar cada carrera. Remotos ComprarSkin y EquiparSkin, validados.
 3. Pantalla: contador de monedas, tienda en el lobby y monedas ganadas en el podio.
 4. Revisión, pruebas para Studio y etiqueta `fase-7`.
+
+Hecho. Sin probar en Studio (el DataStore necesita el juego publicado y el permiso
+de "API Services"; ver pruebas-studio.md).
 
 ## Bloqueos
 

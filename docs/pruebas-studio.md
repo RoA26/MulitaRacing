@@ -251,3 +251,36 @@ dentro de un tramo. Hay que confirmar que todo sigue funcionando.
   aspecto correcto.
 - Una mulita que se cae y reaparece conserva su aspecto.
 - Cambiar de mulita muchas veces seguidas no traba nada (hay límite de mensajes).
+
+## Fase 7 — monedas y skins
+
+**Antes de probar**: en Studio, Home → Game Settings → Security → activar "Enable
+Studio Access to API Services" (sin eso no hay DataStore). El juego tiene que estar
+publicado en Roblox para que el DataStore funcione.
+
+### Con 1 jugador
+- Arriba a la derecha dice "Monedas: 0" (o lo que tengas). Si dice "(no se guardan)"
+  en rojo, la carga falló: revisar el paso de arriba y el Output del servidor.
+- Terminar una carrera: en la tabla de resultados, tu fila dice "+N monedas" (50 si
+  ganaste, 40 si saliste 2º…), las IA no tienen monedas, y el contador sube.
+- Salir y volver a entrar (Stop / Play): las monedas siguen ahí.
+- En el lobby, botón "Tienda": 6 skins con su color y precio, y "Sin skin".
+  - Sin monedas suficientes: "Te faltan monedas".
+  - Con monedas: "¡Compraste …!", el contador baja y el botón pasa a "Poner".
+  - "Poner": la mulita cambia de colores (sobre el modelo elegido) y el botón dice
+    "Puesta". "Sin skin" vuelve a los colores de la mulita.
+  - Cambiar de mulita con la skin puesta: el nuevo modelo sale con los colores de
+    la skin.
+- Salir y volver: la skin sigue comprada y puesta.
+- La tienda se cierra sola al empezar la carrera, y el botón no aparece en carrera.
+- Para conseguir monedas rápido al probar: subir `ConfiguracionTienda.Premios`
+  (y volver a dejarlo como estaba).
+- Sin "API Services": tiene que aparecer "(no se guardan)", el juego sigue andando y
+  el Output avisa que no se guardará. Tarda unos 15 s en dar la carga por fallida
+  (los reintentos).
+
+### Con 3 jugadores
+- Cada uno ve sus propias monedas y su tienda; comprar en uno no cambia a los otros.
+- Todos ven la skin puesta de los demás.
+- Cerrar el servidor con los 3 adentro (Stop) y volver a entrar: nadie pierde
+  monedas (se guardan al cerrar).
