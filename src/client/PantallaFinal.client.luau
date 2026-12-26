@@ -48,7 +48,8 @@ local function leerResultados(datos: any): { TiposCarrera.Resultado }
 	for _, fila in datos do
 		if typeof(fila) == "table" and typeof(fila.Nombre) == "string" and typeof(fila.Posicion) == "number" then
 			local tiempo = if typeof(fila.Tiempo) == "number" then fila.Tiempo else nil
-			table.insert(lista, { Nombre = fila.Nombre, Posicion = fila.Posicion, Tiempo = tiempo })
+			local monedas = if typeof(fila.Monedas) == "number" then fila.Monedas else nil
+			table.insert(lista, { Nombre = fila.Nombre, Posicion = fila.Posicion, Tiempo = tiempo, Monedas = monedas })
 		end
 	end
 	return lista
@@ -125,8 +126,10 @@ local function mostrar(resultados: { TiposCarrera.Resultado })
 	listaFilas.Parent = tabla
 
 	for _, resultado in resultados do
+		-- Las monedas ganadas (solo los jugadores las tienen).
+		local monedas = if resultado.Monedas ~= nil then "   +" .. resultado.Monedas .. " monedas" else ""
 		local fila = crearTexto(
-			Formato.ordinal(resultado.Posicion) .. "   " .. resultado.Nombre .. "   " .. textoTiempo(resultado),
+			Formato.ordinal(resultado.Posicion) .. "   " .. resultado.Nombre .. "   " .. textoTiempo(resultado) .. monedas,
 			Estilo.TamanoTextoTabla,
 			tabla
 		)

@@ -129,6 +129,31 @@ local ConfiguracionInterfaz = {
 		GrosorBorde = 3,
 	}),
 
+	-- Monedas (arriba a la derecha, debajo del botón de efectos) y tienda.
+	Tienda = table.freeze({
+		-- Distancia desde arriba del contador de monedas y del botón "Tienda".
+		ArribaMonedas = 60,
+		AnchoMonedas = 200,
+		AltoMonedas = 30,
+		TamanoTextoMonedas = 20,
+		ColorMonedas = Color3.fromRGB(255, 215, 90),
+		ColorAvisoNoGuarda = Color3.fromRGB(255, 140, 120),
+		-- Panel de la tienda, en el centro.
+		AnchoPanel = 460,
+		AltoFila = 48,
+		TamanoTitulo = 30,
+		TamanoTexto = 18,
+		TamanoMuestra = 30,
+		AnchoBotonFila = 140,
+		ColorPanel = Color3.fromRGB(20, 20, 20),
+		TransparenciaPanel = 0.2,
+		ColorBoton = Color3.fromRGB(60, 60, 60),
+		ColorBotonComprar = Color3.fromRGB(60, 140, 70),
+		ColorBotonPuesta = Color3.fromRGB(150, 120, 40),
+		-- Segundos que se ve el mensaje de la tienda ("¡Compraste Menta!").
+		DuracionMensaje = 3,
+	}),
+
 	-- Pantalla final con el podio y la tabla de tiempos.
 	PantallaFinal = table.freeze({
 		-- Fondo oscuro que cubre toda la pantalla, para que se lea bien.

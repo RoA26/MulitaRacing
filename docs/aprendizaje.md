@@ -693,3 +693,21 @@ cómo se mueve la mulita.
 
 **UIListLayout y UIStroke**: UIListLayout acomoda los botones uno debajo del otro;
 UIStroke dibuja un borde alrededor de un elemento de pantalla.
+
+## Fase 7 — monedas
+
+**DataStore**: el "disco" de Roblox para guardar datos entre partidas. `GetAsync` lee
+y `UpdateAsync` guarda. Pueden fallar (Roblox ocupado, sin internet), por eso van
+dentro de `pcall` y con reintentos.
+
+**Reintentos con espera creciente**: si algo falla, se espera 1 s, después 2, 4,
+8… antes de reintentar. Así no se satura más un servicio que ya está saturado.
+
+**BindToClose**: una función que Roblox llama antes de apagar el servidor. Ahí se
+guardan los datos de todos los que siguen conectados.
+
+**Normalizar datos**: lo que viene del guardado puede estar viejo o roto. Antes de
+usarlo se revisa campo por campo y se arma una tabla limpia.
+
+**Atributos con listas**: los atributos no guardan tablas. Una lista se puede
+mandar como texto separado por comas y separarla con `string.split`.
