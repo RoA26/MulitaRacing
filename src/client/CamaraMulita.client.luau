@@ -12,6 +12,8 @@ local Workspace = game:GetService("Workspace")
 local ConfiguracionMulita = require(ReplicatedStorage.Compartido.ConfiguracionMulita)
 local MiMulita = require(script.Parent.MiMulita)
 local Mulitas = require(ReplicatedStorage.Compartido.Mulitas)
+local PreferenciasEfectos = require(script.Parent.PreferenciasEfectos)
+local Reloj = require(ReplicatedStorage.Compartido.Reloj)
 
 local Camara = ConfiguracionMulita.Camara
 
@@ -51,9 +53,17 @@ local function actualizarCamara(dt: number)
 	-- CFrame.lookAt arma una posición que mira hacia otro punto.
 	local objetivo = CFrame.lookAt(posicion, puntoMirado)
 
-	-- Campo de visión: más abierto durante el turbo.
+	-- Campo de visión: más abierto durante el turbo, y más todavía en el súper
+	-- turbo (salvo con efectos reducidos).
 	local enTurbo = Mulitas.turboActivo(m)
-	local campoObjetivo = if enTurbo then Camara.CampoVisionTurbo else Camara.CampoVisionNormal
+	local superHasta = m:GetAttribute("SuperTurboHasta")
+	local enSuper = typeof(superHasta) == "number"
+		and Reloj.ahora() < superHasta
+		and not PreferenciasEfectos.reducidos()
+	local campoObjetivo = if enSuper
+		then Camara.CampoVisionSuperTurbo
+		elseif enTurbo then Camara.CampoVisionTurbo
+		else Camara.CampoVisionNormal
 
 	-- Si la mulita se teletransportó (quedó muy lejos de la cámara), saltamos.
 	local muyLejos = (camara.CFrame.Position - posicion).Magnitude > Camara.DistanciaSalto

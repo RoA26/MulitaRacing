@@ -106,6 +106,9 @@ local ConfiguracionInterfaz = {
 		TransparenciaBoton = 0.4,
 		-- Aviso en el centro mientras dura ("¡SÚPER TURBO!") y la cadena (2/3).
 		TamanoTextoAviso = 40,
+		AnchoAviso = 600,
+		-- Altura en la pantalla (0 = arriba, 1 = abajo): debajo del aviso de poderes.
+		AlturaAviso = 0.33,
 		ColorAviso = Color3.fromRGB(255, 240, 150),
 	}),
 

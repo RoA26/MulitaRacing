@@ -14,6 +14,7 @@ local RunService = game:GetService("RunService")
 local Workspace = game:GetService("Workspace")
 
 local ConfiguracionInterfaz = require(ReplicatedStorage.Compartido.ConfiguracionInterfaz)
+local ConfiguracionMulita = require(ReplicatedStorage.Compartido.ConfiguracionMulita)
 local ConfiguracionPoderes = require(ReplicatedStorage.Compartido.ConfiguracionPoderes)
 local ElementosInterfaz = require(script.Parent.ElementosInterfaz)
 local MiMulita = require(script.Parent.MiMulita)
@@ -89,7 +90,14 @@ local function actualizar(dt: number)
 		aviso.Text = "¡Pulgas! Volante invertido"
 		aviso.TextColor3 = Estilo.ColorAvisoPulgas
 	elseif m ~= nil and activo(m, "AlfalfaHasta") then
-		aviso.Text = "¡Alfalfa cósmica!"
+		-- La cadena de perfectos para el súper turbo (la lleva el servidor).
+		local cadena = m:GetAttribute("CadenaPerfectos")
+		local hechos = if typeof(cadena) == "number" then cadena else 0
+		aviso.Text = string.format(
+			"¡Alfalfa cósmica! Perfectos: %d/%d",
+			hechos,
+			ConfiguracionMulita.SuperTurbo.PerfectosNecesarios
+		)
 		aviso.TextColor3 = Estilo.ColorAvisoAlfalfa
 	else
 		aviso.Text = ""

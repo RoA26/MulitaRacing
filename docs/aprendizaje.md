@@ -654,3 +654,21 @@ brillos de la alfalfa).
 
 **AnchorPoint**: qué punto de un elemento de pantalla se coloca en `Position`.
 (1, 1) es la esquina de abajo a la derecha.
+
+## Fase 5 — súper turbo
+
+**ColorCorrectionEffect**: un filtro de color sobre toda la imagen (va en Lighting).
+Si lo crea un script del cliente, solo lo ve ese jugador.
+
+**Color3.fromHSV(tono, saturación, brillo)**: arma un color por tono (0 a 1 recorre
+el arcoíris), saturación (gris → color puro) y brillo. Cambiar solo el tono, con el
+brillo fijo, da colores que cambian sin destellar.
+
+**Trail**: una estela que deja una pieza al moverse, entre dos Attachments (puntos
+pegados a la pieza).
+
+**GuiService.ReducedMotionEnabled**: la opción de "movimiento reducido" que el
+jugador elige en Roblox. Respetarla es parte de hacer un juego accesible.
+
+**TextButton.Activated**: se dispara al hacer clic, tocar la pantalla o apretar con
+el mando; sirve para todos los dispositivos.
