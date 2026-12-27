@@ -162,7 +162,8 @@ end
 -- ella. Si no hay suelo cerca (salto, golpe), lo deja a la altura de sus patas.
 local function ubicarAnillo(m: BasePart)
 	local abajo = -m.Size.Y / 2
-	local desde = m.Position
+	-- El centro del carromula, no el de la mulita (ver Anillo.CentroAtras).
+	local desde = (m.CFrame * CFrame.new(0, 0, Anillo.CentroAtras)).Position
 	local resultado = Workspace:Raycast(desde, Vector3.new(0, -Anillo.LargoRayo, 0), rayo)
 	local posicion: Vector3
 	local normal: Vector3

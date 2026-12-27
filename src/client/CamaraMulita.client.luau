@@ -100,7 +100,12 @@ local function actualizarCamara(dt: number)
 	end
 
 	-- Lugar ideal de la cámara: detrás y arriba. Mira a un punto sobre la mulita.
-	local posicion = m.Position - plana * Camara.Distancia + Vector3.new(0, Camara.Altura, 0)
+	-- En la cuenta regresiva, más cerca: en la parrilla el carromula de
+	-- atrás está a una fila (16 studs) y taparía la vista. Al largar, la
+	-- cámara se aleja suave hasta su distancia normal.
+	local cuenta = EstadoPartida:GetAttribute("Fase") == Nombres.Fases.CuentaRegresiva
+	local distancia = if cuenta then Camara.DistanciaCuenta else Camara.Distancia
+	local posicion = m.Position - plana * distancia + Vector3.new(0, Camara.Altura, 0)
 	local puntoMirado = m.Position + Vector3.new(0, Camara.AlturaMirada, 0)
 
 	-- CFrame.lookAt arma una posición que mira hacia otro punto.

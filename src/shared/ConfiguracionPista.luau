@@ -632,8 +632,10 @@ local ConfiguracionPista = {
 		Lugares = 8,
 		-- Distancia del centro del camino a cada columna.
 		SeparacionLateral = 8,
-		-- Distancia entre filas (una mulita mide 6 de largo).
-		SeparacionFilas = 12,
+		-- Distancia entre filas. Un carromula mide unos 12,5 de largo (la
+		-- mulita 6 y la carreta atrás): con 16 no se pisan. (Más no entra en
+		-- la recta de salida de las pistas: ver la prueba de las pistas.)
+		SeparacionFilas = 16,
 		-- Distancia de la línea a la primera fila.
 		DistanciaPrimeraFila = 8,
 		-- Altura sobre el camino a la que aparece (cae suave, sin enterrarse).
@@ -665,7 +667,8 @@ local ConfiguracionPista = {
 		-- jugadores en el servidor, los que esperan también necesitan lugar.
 		Lugares = 16,
 		Columnas = 4,
-		Separacion = 12,
+		-- Entre lugares: un carromula mide unos 12,5 de largo.
+		Separacion = 16,
 		AlturaAparicion = 3,
 		-- Aspecto de corral: todo esto es adorno (los muros chocan igual que antes).
 		-- Ruedo de tierra en el centro, debajo de los lugares de aparición.

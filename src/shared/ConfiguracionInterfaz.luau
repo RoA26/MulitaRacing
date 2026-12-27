@@ -59,11 +59,15 @@ local ConfiguracionInterfaz = {
 		-- El anillo alrededor de la mulita (medidas en studs). Es una herradura
 		-- abierta hacia adelante: así nunca dibuja sobre el camino que viene.
 		Anillo = table.freeze({
-			Radio = 5,
+			-- Rodea todo el carromula (mulita y carreta): su centro está este
+			-- número de studs detrás del centro de la mulita, a mitad de camino
+			-- entre la cabeza y la cola de la carreta.
+			CentroAtras = 2.7,
+			Radio = 7.5,
 			-- Con turbo se agranda, despacio (TiempoTransicion), y con súper
 			-- turbo, más.
-			RadioTurbo = 5.8,
-			RadioSuperTurbo = 6.6,
+			RadioTurbo = 8.3,
+			RadioSuperTurbo = 9.1,
 			TiempoTransicion = 0.3,
 			Segmentos = 26,
 			-- Cuánto del círculo ocupa: 250° deja abiertos 110° adelante.

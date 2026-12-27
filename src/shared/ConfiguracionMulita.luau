@@ -366,9 +366,14 @@ local Interfaz = {
 
 -- ── Cámara ──────────────────────────────────────────────────────────────────
 local Camara = {
-	-- Studs detrás de la mulita y por encima de ella.
-	Distancia = 18,
-	Altura = 7,
+	-- Studs detrás de la mulita y por encima de ella. Con la carreta atrás
+	-- (carromula), más lejos y más alto que antes (18 y 7): así la carreta y
+	-- el conductor no tapan a la mulita ni la pista de adelante.
+	Distancia = 21,
+	Altura = 8.5,
+	-- Durante la cuenta regresiva (en la parrilla), más cerca: así el
+	-- carromula de la fila de atrás queda detrás de la cámara.
+	DistanciaCuenta = 12,
 	-- Altura sobre la mulita del punto al que mira la cámara.
 	-- Un poco arriba para ver más pista y menos lomo.
 	AlturaMirada = 3,
