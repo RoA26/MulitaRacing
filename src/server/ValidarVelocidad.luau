@@ -29,6 +29,8 @@ local ReglasRegistro = require(script.Parent.ReglasRegistro)
 local ReglasVelocidad = require(script.Parent.ReglasVelocidad)
 local ServicioMulitas = require(script.Parent.ServicioMulitas)
 
+local EstadoPartida = ReplicatedStorage:WaitForChild("EstadoPartida")
+
 type Piloto = Pilotos.Piloto
 
 local Validacion = ConfiguracionMulita.ValidacionVelocidad
@@ -92,10 +94,24 @@ local function estadoEnTexto(mulita: BasePart, dueno: Player?, ahora: number): {
 	if dueno == nil then
 		table.insert(estado, "física del servidor")
 	end
-	if Mulitas.protegida(mulita) then
+	if Mulitas.efectoActivo(mulita, "ProtegidaHasta") then
 		table.insert(estado, "poncho")
 	end
+	if mulita:GetAttribute("EnDuelo") == true then
+		table.insert(estado, "en duelo")
+	end
 	return estado
+end
+
+-- ¿Hay (o acaba de haber) un duelo de flechas? Mientras dura, todos van en
+-- cámara lenta y los participantes manejan solos; al terminar, los premios
+-- dan turbos fuertes. En ese rato nadie se castiga: solo se anota.
+local function hayDuelo(mulita: BasePart, ahora: number): boolean
+	if mulita:GetAttribute("EnDuelo") == true then
+		return true
+	end
+	local lentoHasta = EstadoPartida:GetAttribute("LentoHasta")
+	return typeof(lentoHasta) == "number" and ahora < lentoHasta + Validacion.GraciaTrasDuelo
 end
 
 -- Algo no cuadró: se escribe el informe y, salvo en el modo "solo
@@ -105,7 +121,7 @@ local function castigar(piloto: Piloto, estado: Estado, motivo: string, ahora: n
 	-- Olvidamos las muestras: se empieza a medir de nuevo (si no, en el modo
 	-- "solo registrar" avisaría en cada cuadro).
 	estados[piloto] = nil
-	local castiga = ReglasRegistro.debeCastigar(Validacion.Modo)
+	local castiga = ReglasRegistro.debeCastigar(Validacion.Modo) and not hayDuelo(estado.mulita, ahora)
 	RegistroVelocidad.informar(
 		piloto,
 		estado.mulita,

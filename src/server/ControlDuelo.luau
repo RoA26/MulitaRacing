@@ -1,15 +1,23 @@
 --!strict
 -- ControlDuelo
--- El duelo de tiempo en el servidor (las reglas están en ReglasDuelo y los
--- números en ConfiguracionDuelo).
---   - Recibe "quiero duelo" (PedirDuelo) de jugadores y de las IA.
---   - Pone la cámara lenta para toda la carrera (atributo LentoHasta de
---     EstadoPartida, que lee ManejoArcade).
---   - Manda la combinación solo a los que están en el duelo, recibe sus teclas
---     (TeclaDuelo) y las juzga con la hora del servidor.
---   - Al final da el turbo al ganador (ControlGalope.darTurbo) y avisa a todos.
--- El cliente nunca dice cuántos aciertos tuvo: solo manda cada tecla.
+-- Los duelos de flechas en el servidor (las reglas están en ReglasDuelo y los
+-- números en ConfiguracionDuelo). Hay dos, y nunca a la vez:
+--   - El evento "LAS PALABRAS NO IMPORTAN": una vez por carrera, cuando el
+--     que va primero pasa un punto al azar de la mitad de la carrera. Entran
+--     todos los que siguen corriendo.
+--   - El poder "¡PIQUE!": ControlPoderes llama a ControlDuelo.retar, que mete
+--     al que lo usó y a hasta 3 rivales cercanos.
+-- Mientras dura un duelo:
+--   - cámara lenta para toda la carrera (atributo LentoHasta de EstadoPartida,
+--     que lee ManejoArcade);
+--   - los participantes tienen el atributo EnDuelo en su mulita: no reciben
+--     golpes (Mulitas.protegida), su manejo va solo por la pista (ManejoMulita)
+--     y el control de velocidad no castiga (ValidarVelocidad);
+--   - cada flecha se manda a los jugadores recién cuando sale, y se juzga con
+--     la hora del servidor. El cliente solo dice "en la flecha 3 apreté ▶".
+-- Al final da los premios (ControlGalope) y avisa a todos.
 
+local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
@@ -20,16 +28,17 @@ local ControlGalope = require(script.Parent.ControlGalope)
 local EventosProgreso = require(script.Parent.EventosProgreso)
 local LimiteMensajes = require(script.Parent.LimiteMensajes)
 local Pilotos = require(script.Parent.Pilotos)
+local RegistroVelocidad = require(script.Parent.RegistroVelocidad)
 local ReglasDuelo = require(script.Parent.ReglasDuelo)
 local SeguimientoCarrera = require(script.Parent.SeguimientoCarrera)
 local ServicioMulitas = require(script.Parent.ServicioMulitas)
 
 type Piloto = Pilotos.Piloto
+type Tipo = "Evento" | "Pique"
 
 local C = ConfiguracionDuelo
 local EstadoPartida = ReplicatedStorage:WaitForChild("EstadoPartida")
 local Remotos = ReplicatedStorage:WaitForChild("Remotos")
-local PedirDuelo = Remotos:WaitForChild("PedirDuelo") :: RemoteEvent
 local TeclaDuelo = Remotos:WaitForChild("TeclaDuelo") :: RemoteEvent
 local AvisoDuelo = Remotos:WaitForChild("AvisoDuelo") :: RemoteEvent
 
@@ -40,32 +49,35 @@ local function aleatorio(): number
 	return azar:NextNumber()
 end
 
--- El duelo en curso (solo hay uno a la vez), y cuándo puede empezar otro.
+-- El duelo en curso (solo uno a la vez) y sus datos.
 local duelo: ReglasDuelo.Duelo<Piloto>? = nil
+local tipo: Tipo = "Evento"
+-- Cuántas flechas ya se mandaron a los jugadores y de cuántas se avisó el
+-- marcador (para hacerlo una sola vez cada una).
+local mandadas = 0
+local marcadas = 0
+-- Respuestas que van a dar las IA: { hora, piloto, indice, simbolo }.
+local respuestasIA: { { hora: number, piloto: Piloto, indice: number, simbolo: string } } = {}
+-- Cuándo puede empezar otro duelo.
 local proximoDuelo = 0
--- Cuándo puede volver a pedir duelo cada corredor.
-local esperaDe: { [Piloto]: number } = {}
--- Teclas que van a "apretar" las IA en este duelo: { hora, piloto, símbolo }.
-local teclasIA: { { hora: number, piloto: Piloto, simbolo: string } } = {}
+-- El evento de esta carrera: en qué fracción ocurre y si ya pasó.
+local momentoEvento = 0.5
+local eventoHecho = false
 
--- ¿Puede este piloto pedir o unirse a un duelo ahora?
-local function puedeParticipar(piloto: Piloto, ahora: number): boolean
-	if not C.Activado or EstadoPartida:GetAttribute("Fase") ~= Nombres.Fases.Carrera then
-		return false
-	end
+local function enCarrera(): boolean
+	return EstadoPartida:GetAttribute("Fase") == Nombres.Fases.Carrera
+end
+
+-- ¿Puede entrar a un duelo? Corre, no terminó y su mulita está en juego.
+local function puedeParticipar(piloto: Piloto): boolean
 	local corredor = SeguimientoCarrera.obtener(piloto)
 	if corredor == nil or corredor.terminado then
 		return false
 	end
 	local mulita = ServicioMulitas.obtener(piloto)
-	if mulita == nil or mulita.Anchored then
-		return false
-	end
-	return ahora >= (esperaDe[piloto] or 0)
+	return mulita ~= nil and not mulita.Anchored
 end
 
--- Marca (o desmarca) la mulita como "en duelo": su manejo deja de leer las
--- flechas mientras aprieta la combinación (ver ManejoMulita).
 local function marcar(piloto: Piloto, valor: boolean)
 	local mulita = ServicioMulitas.obtener(piloto)
 	if mulita ~= nil then
@@ -73,239 +85,345 @@ local function marcar(piloto: Piloto, valor: boolean)
 	end
 end
 
-local function nombresParticipantes(d: ReglasDuelo.Duelo<Piloto>): { string }
+-- Lo que ven los clientes de cada participante: nombre, si es jugador (su
+-- UserId, para la foto del avatar) y aciertos.
+local function participantesEnDatos(d: ReglasDuelo.Duelo<Piloto>): { { Nombre: string, UserId: number?, Aciertos: number } }
+	local lista = {}
+	for piloto, p in d.participantes do
+		local jugador = piloto.jugador
+		table.insert(lista, {
+			Nombre = piloto.nombre,
+			UserId = if jugador ~= nil then jugador.UserId else nil,
+			Aciertos = p.aciertos,
+		})
+	end
+	table.sort(lista, function(a, b)
+		return a.Nombre < b.Nombre
+	end)
+	return lista
+end
+
+-- Planea las respuestas de una IA (ver ReglasDuelo.planIA).
+local function planearIA(d: ReglasDuelo.Duelo<Piloto>, piloto: Piloto)
+	local datos = C.IA[piloto.dificultad or "Normal"] or C.IA.Normal
+	for _, paso in ReglasDuelo.planIA(ReglasDuelo.tiempos(C), datos, aleatorio) do
+		local flecha = d.flechas[paso.indice]
+		local simbolo = flecha.simbolo
+		if not paso.acierta then
+			-- Una flecha equivocada cualquiera.
+			local otras = {}
+			for _, otro in C.Simbolos do
+				if otro ~= flecha.simbolo then
+					table.insert(otras, otro)
+				end
+			end
+			simbolo = otras[azar:NextInteger(1, #otras)]
+		end
+		table.insert(respuestasIA, { hora = flecha.abre + paso.espera, piloto = piloto, indice = paso.indice, simbolo = simbolo })
+	end
+end
+
+-- Empieza un duelo con estos participantes (ya revisados).
+local function empezar(nuevoTipo: Tipo, quienes: { Piloto }, retador: Piloto?)
+	local ahora = Reloj.ahora()
+	local aviso = if nuevoTipo == "Evento" then C.Evento.Aviso else C.Pique.Aviso
+	local d = ReglasDuelo.nuevo(quienes, ahora, aviso, ReglasDuelo.secuencia(aleatorio, C), C)
+	duelo = d
+	tipo = nuevoTipo
+	mandadas = 0
+	marcadas = 0
+	table.clear(respuestasIA)
+	-- Cámara lenta para todos desde el aviso hasta el final.
+	EstadoPartida:SetAttribute("LentoHasta", d.termina + C.MargenLagMaximo)
+	for _, piloto in quienes do
+		marcar(piloto, true)
+		RegistroVelocidad.anotar(piloto, if nuevoTipo == "Evento" then "entra al evento de duelo" else "entra a un pique")
+		if piloto.jugador == nil then
+			planearIA(d, piloto)
+		end
+	end
+	local tiempos = ReglasDuelo.tiempos(C)
+	AvisoDuelo:FireAllClients("Empieza", {
+		Tipo = nuevoTipo,
+		Retador = if retador ~= nil then retador.nombre else nil,
+		Participantes = participantesEnDatos(d),
+		Revela = d.revela,
+		Termina = d.termina,
+		Flechas = #d.flechas,
+		Tiempos = tiempos,
+	})
+end
+
+-- Los jugadores que están en el duelo.
+local function jugadoresEn(d: ReglasDuelo.Duelo<Piloto>): { Player }
 	local lista = {}
 	for piloto in d.participantes do
-		table.insert(lista, piloto.nombre)
+		if piloto.jugador ~= nil then
+			table.insert(lista, piloto.jugador)
+		end
 	end
 	return lista
 end
 
--- Planea las teclas de una IA que acaba de entrar al duelo.
-local function planearIA(d: ReglasDuelo.Duelo<Piloto>, piloto: Piloto)
-	local datos = C.IA[piloto.dificultad or "Normal"] or C.IA.Normal
-	local plan = ReglasDuelo.planIA(C.LargoCombinacion, datos.Acierto, datos.TiempoMinimo, datos.TiempoMaximo, aleatorio)
-	for i, paso in plan do
-		local correcto = d.secuencia[i]
-		local simbolo = correcto
-		if not paso.acierta then
-			-- Una flecha equivocada cualquiera.
-			for _, otro in C.Simbolos do
-				if otro ~= correcto then
-					simbolo = otro
-					break
+local function cerrar(d: ReglasDuelo.Duelo<Piloto>)
+	local resultado: { [string]: any } = { Tipo = tipo }
+	local tabla: { { [string]: any } } = {}
+	if tipo == "Evento" then
+		local premios = ReglasDuelo.premiosEvento(d, #C.Evento.Premios)
+		for _, fila in ReglasDuelo.puestos(d) do
+			local piloto = fila.quien
+			local numero = premios[piloto]
+			if numero ~= nil and Pilotos.existe(piloto) then
+				local premio = C.Evento.Premios[numero]
+				ControlGalope.darSuperTurbo(piloto, premio.Duracion, premio.VelocidadExtra)
+				if numero == 1 then
+					-- Misiones diarias ("gana un duelo").
+					EventosProgreso.avisar(piloto.jugador, "Duelos")
 				end
 			end
+			table.insert(tabla, { Nombre = piloto.nombre, Aciertos = fila.aciertos, Puesto = fila.puesto, Premio = numero })
 		end
-		table.insert(teclasIA, { hora = d.revela + C.ReaccionMinima + paso.espera, piloto = piloto, simbolo = simbolo })
-	end
-end
-
--- Mete a un piloto al duelo en curso (o empieza uno). Cobra la estamina.
-local function participar(piloto: Piloto)
-	local ahora = Reloj.ahora()
-	if not puedeParticipar(piloto, ahora) then
-		return
-	end
-	local d = duelo
-	if d ~= nil then
-		if not ReglasDuelo.puedeUnirse(d, piloto, ahora) then
-			return
-		end
-		if not ControlGalope.gastarEstamina(piloto, C.CostoEstamina) then
-			return
-		end
-		ReglasDuelo.unir(d, piloto, ahora)
 	else
-		if ahora < proximoDuelo then
-			return
+		local ganadores, aciertos, perfecto = ReglasDuelo.ganadoresPique(d)
+		local nombres = {}
+		for _, piloto in ganadores do
+			if Pilotos.existe(piloto) then
+				ControlGalope.darTurbo(piloto, C.Pique.Premio.Duracion, C.Pique.Premio.VelocidadExtra)
+				EventosProgreso.avisar(piloto.jugador, "Duelos")
+			end
+			table.insert(nombres, piloto.nombre)
 		end
-		if not ControlGalope.gastarEstamina(piloto, C.CostoEstamina) then
-			return
+		for _, fila in ReglasDuelo.puestos(d) do
+			table.insert(tabla, { Nombre = fila.quien.nombre, Aciertos = fila.aciertos, Puesto = fila.puesto })
 		end
-		local nuevo = ReglasDuelo.nuevo(piloto, ahora, ReglasDuelo.secuencia(aleatorio, C), C)
-		d = nuevo
-		duelo = nuevo
-		table.clear(teclasIA)
-		-- Cámara lenta para todos hasta el final del duelo.
-		EstadoPartida:SetAttribute("LentoHasta", ReglasDuelo.finLento(nuevo))
+		resultado.Ganadores = nombres
+		resultado.Aciertos = aciertos
+		resultado.Perfecto = perfecto
 	end
-	if d == nil then
-		return
-	end
-	esperaDe[piloto] = ahora + C.EsperaCorredor
-	marcar(piloto, true)
-	if piloto.jugador == nil then
-		planearIA(d, piloto)
-	end
-	-- Aviso a todos: quién está en el duelo y hasta cuándo se puede unir.
-	AvisoDuelo:FireAllClients("Empieza", nombresParticipantes(d), d.cierraUnion, d.termina)
-end
-
--- Al terminar la ventana para unirse: la combinación, solo a los jugadores que
--- están en el duelo (los demás no la necesitan).
-local function revelar(d: ReglasDuelo.Duelo<Piloto>)
-	for piloto in d.participantes do
-		local jugador = piloto.jugador
-		if jugador ~= nil then
-			AvisoDuelo:FireClient(jugador, "Combinacion", d.secuencia, d.termina)
-		end
-	end
-end
-
-local function cerrar(d: ReglasDuelo.Duelo<Piloto>)
-	local resultado = ReglasDuelo.resultado(d, C)
-	local ganador = resultado.ganador
-	if resultado.solo then
-		-- Nadie se unió: no hubo duelo. Se devuelve lo que costó.
-		for piloto in d.participantes do
-			ControlGalope.devolverEstamina(piloto, C.CostoEstamina)
-		end
-	end
-	if ganador ~= nil and Pilotos.existe(ganador) then
-		ControlGalope.darTurbo(ganador, C.DuracionTurbo, resultado.extra)
-		-- Misiones diarias ("gana un duelo de tiempo").
-		EventosProgreso.avisar(ganador.jugador, "Duelos")
-	end
+	resultado.Tabla = tabla
+	resultado.Flechas = #d.flechas
 	for piloto in d.participantes do
 		marcar(piloto, false)
 	end
-	AvisoDuelo:FireAllClients(
-		"Resultado",
-		if ganador ~= nil then ganador.nombre else nil,
-		resultado.aciertos,
-		resultado.empate,
-		resultado.solo
-	)
+	AvisoDuelo:FireAllClients("Resultado", resultado)
 	duelo = nil
-	table.clear(teclasIA)
+	table.clear(respuestasIA)
 	proximoDuelo = Reloj.ahora() + C.EsperaEntreDuelos
 end
 
-local revelado = false
-local function alPasarCuadro(dt: number)
+-- ── Evento ───────────────────────────────────────────────────────────────────
+
+local function revisarEvento()
+	if not C.Evento.Activado or eventoHecho then
+		return
+	end
+	local lista = SeguimientoCarrera.lista()
+	local primero = 0
+	for _, corredor in lista do
+		primero = math.max(primero, SeguimientoCarrera.fraccion(corredor))
+	end
+	if primero < momentoEvento then
+		return
+	end
+	-- Si se pasó (había un pique y esperó demasiado), se suspende: nunca
+	-- cerca de la meta.
+	if primero > C.Evento.LimiteFraccion then
+		eventoHecho = true
+		return
+	end
+	local quienes = {}
+	for _, corredor in lista do
+		if puedeParticipar(corredor.piloto) then
+			table.insert(quienes, corredor.piloto)
+		end
+	end
+	eventoHecho = true
+	if #quienes >= C.Evento.MinimoParticipantes then
+		empezar("Evento", quienes, nil)
+	end
+end
+
+-- ── Pique ────────────────────────────────────────────────────────────────────
+
+-- El poder "¡PIQUE!": reta a los rivales más cercanos (hasta MaximoRivales,
+-- dentro de Radio). Devuelve si empezó: si no hay nadie cerca, u otro duelo
+-- está en curso, el poder no se gasta (ControlPoderes lo deja guardado).
+function ControlDuelo.retar(piloto: Piloto): boolean
+	if not C.Pique.Activado or not enCarrera() or duelo ~= nil or Reloj.ahora() < proximoDuelo then
+		return false
+	end
+	if not puedeParticipar(piloto) then
+		return false
+	end
+	local suya = ServicioMulitas.obtener(piloto)
+	if suya == nil then
+		return false
+	end
+	local cerca: { { piloto: Piloto, distancia: number } } = {}
+	for _, corredor in SeguimientoCarrera.lista() do
+		local otro = corredor.piloto
+		if otro ~= piloto and puedeParticipar(otro) then
+			local mulita = ServicioMulitas.obtener(otro)
+			if mulita ~= nil then
+				local distancia = (mulita.Position - suya.Position).Magnitude
+				if distancia <= C.Pique.Radio then
+					table.insert(cerca, { piloto = otro, distancia = distancia })
+				end
+			end
+		end
+	end
+	if #cerca == 0 then
+		return false
+	end
+	table.sort(cerca, function(a, b)
+		return a.distancia < b.distancia
+	end)
+	local quienes = { piloto }
+	for i = 1, math.min(#cerca, C.Pique.MaximoRivales) do
+		table.insert(quienes, cerca[i].piloto)
+	end
+	empezar("Pique", quienes, piloto)
+	return true
+end
+
+-- ── Cada cuadro ──────────────────────────────────────────────────────────────
+
+local function alPasarCuadro()
 	local ahora = Reloj.ahora()
 	local d = duelo
-	if d ~= nil then
-		if not revelado and ahora >= d.revela then
-			revelado = true
-			revelar(d)
-		end
-		-- Las teclas planeadas de las IA, a su hora.
-		local i = 1
-		while i <= #teclasIA do
-			local t = teclasIA[i]
-			if ahora >= t.hora then
-				ReglasDuelo.tecla(d, t.piloto, t.simbolo, ahora, C)
-				table.remove(teclasIA, i)
-			else
-				i += 1
-			end
-		end
-		if ReglasDuelo.terminado(d, ahora, C) then
-			revelado = false
-			cerrar(d)
+	if d == nil then
+		if enCarrera() and ahora >= proximoDuelo then
+			revisarEvento()
 		end
 		return
 	end
-	-- Sin duelo: alguna IA puede empezar uno.
-	if not C.Activado or ahora < proximoDuelo or EstadoPartida:GetAttribute("Fase") ~= Nombres.Fases.Carrera then
-		return
-	end
-	for _, piloto in Pilotos.lista() do
-		if piloto.jugador == nil then
-			local datos = C.IA[piloto.dificultad or "Normal"] or C.IA.Normal
-			if aleatorio() < datos.IniciarPorSegundo * dt and puedeParticipar(piloto, ahora) then
-				participar(piloto)
-				-- Al empezar, las demás IA deciden si se unen.
-				local nuevo = duelo
-				if nuevo ~= nil then
-					for _, otra in Pilotos.lista() do
-						if otra.jugador == nil and otra ~= piloto then
-							local suyos = C.IA[otra.dificultad or "Normal"] or C.IA.Normal
-							if aleatorio() < suyos.ProbabilidadUnirse then
-								participar(otra)
-							end
-						end
-					end
-				end
-				return
-			end
+	-- Cada flecha, a los jugadores, recién cuando sale (antes no: así nadie
+	-- puede saberla de antemano).
+	while mandadas < #d.flechas and ahora >= d.flechas[mandadas + 1].abre do
+		mandadas += 1
+		local flecha = d.flechas[mandadas]
+		for _, jugador in jugadoresEn(d) do
+			AvisoDuelo:FireClient(jugador, "Flecha", mandadas, flecha.simbolo, flecha.cierra)
 		end
+	end
+	-- Las respuestas de las IA, a su hora.
+	local i = 1
+	while i <= #respuestasIA do
+		local r = respuestasIA[i]
+		if ahora >= r.hora then
+			ReglasDuelo.responder(d, r.piloto, r.indice, r.simbolo, ahora, ReglasDuelo.margen(nil, C), C)
+			table.remove(respuestasIA, i)
+		else
+			i += 1
+		end
+	end
+	-- Al cerrarse cada flecha: el marcador (los aciertos de todos), para las
+	-- franjas del pique.
+	while marcadas < mandadas and ReglasDuelo.flechaCerrada(d, marcadas + 1, ahora, C) do
+		marcadas += 1
+		local datos = participantesEnDatos(d)
+		for _, jugador in jugadoresEn(d) do
+			AvisoDuelo:FireClient(jugador, "Marcador", marcadas, datos)
+		end
+	end
+	if ReglasDuelo.terminado(d, ahora, C) then
+		cerrar(d)
 	end
 end
 
--- Un jugador pidió duelo: participa, y si recién empieza, las IA deciden si
--- se unen.
-local function alPedir(jugador: Player)
-	local piloto = Pilotos.deJugador(jugador)
-	if piloto == nil then
-		return
-	end
-	local habia = duelo ~= nil
-	participar(piloto)
-	local d = duelo
-	if not habia and d ~= nil then
-		for _, otra in Pilotos.lista() do
-			if otra.jugador == nil then
-				local datos = C.IA[otra.dificultad or "Normal"] or C.IA.Normal
-				if aleatorio() < datos.ProbabilidadUnirse then
-					participar(otra)
-				end
-			end
-		end
-	end
-end
-
-local function alTecla(jugador: Player, simbolo: any)
+-- Un jugador respondió una flecha.
+local function alTecla(jugador: Player, indice: any, simbolo: any)
 	local d = duelo
 	local piloto = Pilotos.deJugador(jugador)
 	if d == nil or piloto == nil then
 		return
 	end
-	local que = ReglasDuelo.tecla(d, piloto, simbolo, Reloj.ahora(), C)
-	if que == "acierto" or que == "error" then
+	-- El margen por lag es su ping, con tope (ver ReglasDuelo.margen).
+	local bien, ping = pcall(function()
+		return jugador:GetNetworkPing()
+	end)
+	local margen = ReglasDuelo.margen(if bien then ping else nil, C)
+	local que = ReglasDuelo.responder(d, piloto, indice, simbolo, Reloj.ahora(), margen, C)
+	if que == "acierto" or que == "fallo" then
 		-- Para que la pantalla marque la flecha en verde o en rojo.
-		local p = d.participantes[piloto]
-		AvisoDuelo:FireClient(jugador, "Tecla", que, if p then p.aciertos else 0)
+		AvisoDuelo:FireClient(jugador, "Respuesta", indice, que)
 	end
 end
 
--- Al terminar la carrera (o cambiar de fase), no queda ningún duelo a medias.
+-- Al cambiar de fase: no queda ningún duelo a medias, y cada carrera elige
+-- de nuevo el momento de su evento.
 local function alCambiarFase()
 	local d = duelo
 	if d ~= nil then
 		for piloto in d.participantes do
 			marcar(piloto, false)
 		end
+		AvisoDuelo:FireAllClients("Cancelado")
 	end
 	duelo = nil
-	revelado = false
-	table.clear(teclasIA)
-	table.clear(esperaDe)
+	table.clear(respuestasIA)
 	proximoDuelo = 0
+	momentoEvento = ReglasDuelo.momentoEvento(C.Evento.DesdeFraccion, C.Evento.HastaFraccion, aleatorio)
+	eventoHecho = false
 	EstadoPartida:SetAttribute("LentoHasta", nil)
 end
 
+-- Solo en Studio, para probar: poner el atributo PruebaDuelo de
+-- EstadoPartida en "Evento" hace que el evento ocurra ya; en "Pique", que el
+-- primer jugador use un pique (sin gastar poder). En el juego publicado no
+-- hace nada.
+local function alPedirPrueba()
+	local que = EstadoPartida:GetAttribute("PruebaDuelo")
+	if que == nil then
+		return
+	end
+	EstadoPartida:SetAttribute("PruebaDuelo", nil)
+	if que == "Evento" then
+		momentoEvento = 0
+		eventoHecho = false
+		proximoDuelo = 0
+	elseif que == "Pique" then
+		proximoDuelo = 0
+		for _, jugador in Players:GetPlayers() do
+			local piloto = Pilotos.deJugador(jugador)
+			if piloto ~= nil and ControlDuelo.retar(piloto) then
+				return
+			end
+		end
+	end
+end
+
 function ControlDuelo.iniciar()
-	LimiteMensajes.conectar(PedirDuelo, alPedir)
 	LimiteMensajes.conectar(TeclaDuelo, alTecla)
 	RunService.Heartbeat:Connect(alPasarCuadro)
 	EstadoPartida:GetAttributeChangedSignal("Fase"):Connect(alCambiarFase)
-	-- Si alguien se va en medio de un duelo, sale del duelo: sus aciertos no
-	-- cuentan y el duelo sigue para los demás.
+	if RunService:IsStudio() then
+		EstadoPartida:GetAttributeChangedSignal("PruebaDuelo"):Connect(alPedirPrueba)
+	end
+	-- Si alguien se va o termina la carrera en medio de un duelo, sale del
+	-- duelo: no cuenta para nada y el duelo sigue para los demás.
 	Pilotos.alQuitar(function(piloto: Piloto)
 		local d = duelo
 		if d ~= nil then
 			ReglasDuelo.quitar(d, piloto)
 		end
-		esperaDe[piloto] = nil
-		for i = #teclasIA, 1, -1 do
-			if teclasIA[i].piloto == piloto then
-				table.remove(teclasIA, i)
+		for i = #respuestasIA, 1, -1 do
+			if respuestasIA[i].piloto == piloto then
+				table.remove(respuestasIA, i)
 			end
 		end
 	end)
+	-- Players solo hace falta para el tipo de "jugador"; se lee para que un
+	-- jugador que se fue no reciba mensajes (FireClient a alguien que ya no
+	-- está daría error).
+	Players.PlayerRemoving:Connect(function(jugador: Player)
+		local piloto = Pilotos.deJugador(jugador)
+		local d = duelo
+		if piloto ~= nil and d ~= nil then
+			ReglasDuelo.quitar(d, piloto)
+		end
+	end)
+	alCambiarFase()
 end
 
 return ControlDuelo

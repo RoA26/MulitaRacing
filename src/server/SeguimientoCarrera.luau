@@ -264,6 +264,13 @@ function SeguimientoCarrera.obtener(piloto: Piloto): Corredor?
 	return nil
 end
 
+-- Qué parte de la carrera lleva hecha (0 = largada, 1 = meta), contando
+-- checkpoints. Lo usa el evento de duelo para caer en la mitad de la carrera.
+function SeguimientoCarrera.fraccion(corredor: Corredor): number
+	local total = cantidadCheckpoints() * ConfiguracionCarrera.Vueltas
+	return math.clamp(corredor.cruces / math.max(total, 1), 0, 1)
+end
+
 function SeguimientoCarrera.lista(): { Corredor }
 	return corredores
 end

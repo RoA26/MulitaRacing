@@ -17,6 +17,9 @@ local ConfiguracionInterfaz = {
 		PantallaFinal = 4,
 		-- Botones táctiles: debajo de los avisos, encima del velocímetro.
 		Controles = 2,
+		-- El duelo de flechas: encima de todo (en el celular, su capa
+		-- transparente para deslizar tapa los botones, así no se aprietan).
+		Duelo = 5,
 	}),
 
 	-- Escala para pantallas bajas (celular): ver EscalaInterfaz. La interfaz está
@@ -155,24 +158,52 @@ local ConfiguracionInterfaz = {
 		DuracionAviso = 4,
 	}),
 
-	-- Duelo de tiempo: aviso, combinación de flechas y botones táctiles.
+	-- Duelo de flechas: aviso, flecha grande, barra de tiempo, franjas del
+	-- pique y resultado.
 	Duelo = table.freeze({
-		-- Altura del aviso y de la fila de flechas (0 = arriba, 1 = abajo).
-		AlturaAviso = 0.22,
-		AlturaCombinacion = 0.36,
-		TamanoTextoAviso = 30,
-		AnchoAviso = 700,
-		-- Cada flecha de la combinación: un cuadrado.
-		TamanoFlecha = 64,
-		SeparacionFlechas = 12,
-		TamanoTextoFlecha = 40,
+		-- La frase del aviso ("LAS PALABRAS NO IMPORTAN" o "¡PIQUE!").
+		AlturaFrase = 0.3,
+		TamanoFrase = 54,
+		TamanoAyuda = 24,
+		ColorFrase = Color3.fromRGB(255, 225, 120),
+		-- La flecha que hay que responder: un cuadrado grande, arriba del
+		-- centro (más abajo tapaba la mulita y el camino de adelante).
+		AlturaFlecha = 0.3,
+		TamanoFlecha = 130,
+		TamanoTextoFlecha = 90,
 		ColorFlecha = Color3.fromRGB(30, 30, 40),
 		ColorAcierto = Color3.fromRGB(60, 170, 80),
 		ColorError = Color3.fromRGB(190, 60, 60),
-		ColorSiguiente = Color3.fromRGB(240, 200, 60),
-		-- Botones de flecha en el celular (debajo de la combinación).
-		TamanoBotonTactil = 90,
-		AlturaBotonesTactiles = 0.55,
+		ColorSinRespuesta = Color3.fromRGB(90, 90, 100),
+		-- Escala del "pop" al salir cada flecha (sin efectos reducidos) y
+		-- cuánto dura: suave, no un destello.
+		EscalaPop = 1.12,
+		DuracionPop = 0.12,
+		-- Barra del tiempo que queda, debajo de la flecha.
+		AltoBarra = 12,
+		ColorBarra = Color3.fromRGB(255, 200, 60),
+		ColorFondoBarra = Color3.fromRGB(20, 20, 20),
+		-- Contador "Flecha 3 de 8 · 2 aciertos".
+		TamanoContador = 26,
+		-- Franjas del pique: a la izquierda, inclinadas, una por participante.
+		-- Debajo del panel de posición (que está arriba a la izquierda).
+		FranjaX = 0.02,
+		FranjaY = 0.33,
+		AnchoFranja = 300,
+		AltoFranja = 64,
+		SeparacionFranjas = 10,
+		InclinacionFranja = -8,
+		TamanoNombreFranja = 22,
+		ColoresFranja = table.freeze({
+			Color3.fromRGB(210, 80, 60),
+			Color3.fromRGB(60, 120, 210),
+			Color3.fromRGB(70, 170, 90),
+			Color3.fromRGB(200, 160, 50),
+		}),
+		-- El resultado ("¡METIÓ EL PIQUE!", tu puesto en el evento…).
+		AlturaResultado = 0.2,
+		TamanoResultado = 48,
+		TamanoDetalle = 26,
 		ColorAviso = Color3.fromRGB(255, 220, 90),
 	}),
 

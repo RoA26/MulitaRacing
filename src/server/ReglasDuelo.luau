@@ -1,114 +1,181 @@
 --!strict
 -- ReglasDuelo
--- Las reglas del duelo de tiempo, sin nada de Roblox: quién puede unirse, qué
--- tecla vale, cómo se cuentan los aciertos y quién gana. Las usa ControlDuelo
--- (servidor) y las prueba pruebas/ReglasDuelo.prueba.luau.
+-- Las reglas de los duelos de flechas (el evento "LAS PALABRAS NO IMPORTAN" y
+-- el poder "¡PIQUE!"), sin nada de Roblox: cuándo sale cada flecha, qué
+-- respuesta vale, cómo se cuentan los aciertos, quién gana y qué premio toca.
+-- Las usa ControlDuelo (servidor) y las prueba pruebas/ReglasDuelo.prueba.luau.
 -- "K" es quien participa: en el juego, un Piloto; en las pruebas, un texto.
 -- Todos los tiempos son del reloj del servidor, nunca del cliente.
 
 local ReglasDuelo = {}
 
 export type Config = {
-	VentanaUnirse: number,
-	TiempoCombinacion: number,
-	MargenLag: number,
-	LargoCombinacion: number,
 	Simbolos: { string },
+	Flechas: number,
+	TiempoPrimera: number,
+	TiempoUltima: number,
+	PausaEntreFlechas: number,
 	ReaccionMinima: number,
-	IntervaloMinimo: number,
-	ExtraPorAcierto: number,
-	MinimoParticipantes: number,
+	MargenLagMinimo: number,
+	MargenLagMaximo: number,
 }
 
--- Cómo le va a cada participante.
+-- Una flecha del duelo: cuál es, cuándo sale y hasta cuándo se puede responder
+-- (sin contar el margen del lag).
+export type Flecha = {
+	simbolo: string,
+	abre: number,
+	cierra: number,
+}
+
 export type Participante = {
-	-- Aciertos seguidos hasta ahora.
 	aciertos: number,
-	-- Ya se equivocó: no cuenta nada más.
-	fallo: boolean,
-	-- Hora de la última tecla que valió (para el intervalo mínimo).
-	ultimaTecla: number,
+	-- Qué respondió en cada flecha: "acierto" o "fallo". Una flecha sin
+	-- respuesta no está. Solo vale la primera respuesta de cada flecha.
+	respuestas: { [number]: string },
 }
 
 export type Duelo<K> = {
 	inicio: number,
-	-- Hasta acá se puede unir.
-	cierraUnion: number,
-	-- Desde acá se ve la combinación (igual a cierraUnion).
+	-- Cuándo sale la primera flecha (al terminar el aviso).
 	revela: number,
-	-- Hasta acá se puede apretar (sin contar el margen del lag).
+	-- Cuándo se cierra la última (sin contar el margen del lag).
 	termina: number,
-	secuencia: { string },
+	flechas: { Flecha },
 	participantes: { [K]: Participante },
-	-- Cuántos hay (para no tener que contar la tabla).
 	cantidad: number,
-	-- Cuántos entraron en total, aunque después se hayan ido (si el rival se
-	-- desconecta, el duelo igual existió).
-	unidos: number,
 }
 
-export type Resultado<K> = {
-	-- Quién ganó el turbo (nil si nadie: empate o cero aciertos).
-	ganador: K?,
-	-- Aciertos del ganador (o de los empatados).
+-- Un puesto en la tabla del duelo.
+export type Puesto<K> = {
+	quien: K,
 	aciertos: number,
-	-- Los que más acertaron empataron: se anula.
-	empate: boolean,
-	-- Velocidad extra del turbo del ganador (0 si no hay).
-	extra: number,
-	-- Nadie se unió: no hubo duelo (se anula y se devuelve la estamina).
-	solo: boolean,
+	-- 1, 2, 3…; los empatados comparten puesto y el siguiente salta (dos
+	-- primeros y después un tercero), como en cualquier deporte.
+	puesto: number,
 }
 
--- Una combinación al azar. "aleatorio" devuelve un número entre 0 y 1 (en el
--- juego, Random; en las pruebas, uno fijo para poder repetirlas).
+-- Segundos para responder cada flecha: de TiempoPrimera a TiempoUltima,
+-- bajando cada vez el mismo porcentaje (así las últimas se sienten cada vez
+-- más rápidas, no de golpe).
+function ReglasDuelo.tiempos(cfg: Config): { number }
+	local lista = {}
+	local n = cfg.Flechas
+	for i = 1, n do
+		local fraccion = if n > 1 then (i - 1) / (n - 1) else 0
+		lista[i] = cfg.TiempoPrimera * (cfg.TiempoUltima / cfg.TiempoPrimera) ^ fraccion
+	end
+	return lista
+end
+
+-- Flechas al azar. "aleatorio" devuelve un número entre 0 y 1 (en el juego,
+-- Random; en las pruebas, uno fijo para poder repetirlas).
 function ReglasDuelo.secuencia(aleatorio: () -> number, cfg: Config): { string }
 	local lista = {}
-	for i = 1, cfg.LargoCombinacion do
+	for i = 1, cfg.Flechas do
 		local indice = math.clamp(math.floor(aleatorio() * #cfg.Simbolos) + 1, 1, #cfg.Simbolos)
 		lista[i] = cfg.Simbolos[indice]
 	end
 	return lista
 end
 
--- Empieza un duelo a la hora "ahora", con quien lo pidió adentro.
-function ReglasDuelo.nuevo<K>(quien: K, ahora: number, secuencia: { string }, cfg: Config): Duelo<K>
+-- Un duelo nuevo con estos participantes. Empieza a la hora "inicio" con un
+-- aviso de "aviso" segundos; después salen las flechas de "simbolos".
+function ReglasDuelo.nuevo<K>(quienes: { K }, inicio: number, aviso: number, simbolos: { string }, cfg: Config): Duelo<K>
+	local flechas: { Flecha } = {}
+	local tiempos = ReglasDuelo.tiempos(cfg)
+	local t = inicio + aviso
+	for i, simbolo in simbolos do
+		local tiempo = tiempos[i] or cfg.TiempoUltima
+		table.insert(flechas, { simbolo = simbolo, abre = t, cierra = t + tiempo })
+		t += tiempo + cfg.PausaEntreFlechas
+	end
 	local duelo: Duelo<K> = {
-		inicio = ahora,
-		cierraUnion = ahora + cfg.VentanaUnirse,
-		revela = ahora + cfg.VentanaUnirse,
-		termina = ahora + cfg.VentanaUnirse + cfg.TiempoCombinacion,
-		secuencia = secuencia,
+		inicio = inicio,
+		revela = inicio + aviso,
+		termina = if #flechas > 0 then flechas[#flechas].cierra else inicio + aviso,
+		flechas = flechas,
 		participantes = {},
 		cantidad = 0,
-		unidos = 0,
 	}
-	ReglasDuelo.unir(duelo, quien, ahora)
+	for _, quien in quienes do
+		if duelo.participantes[quien] == nil then
+			duelo.participantes[quien] = { aciertos = 0, respuestas = {} }
+			duelo.cantidad += 1
+		end
+	end
 	return duelo
 end
 
--- Hora hasta la que dura la cámara lenta.
-function ReglasDuelo.finLento<K>(duelo: Duelo<K>): number
-	return duelo.termina
-end
-
--- ¿Puede unirse ahora? Solo en la ventana y una vez.
-function ReglasDuelo.puedeUnirse<K>(duelo: Duelo<K>, quien: K, ahora: number): boolean
-	return ahora <= duelo.cierraUnion and duelo.participantes[quien] == nil
-end
-
--- Lo suma al duelo si puede. Devuelve si se unió.
-function ReglasDuelo.unir<K>(duelo: Duelo<K>, quien: K, ahora: number): boolean
-	if not ReglasDuelo.puedeUnirse(duelo, quien, ahora) then
-		return false
+-- La flecha que está abierta ahora (su número), o nil si no hay ninguna
+-- (aviso, pausa entre flechas o ya terminó).
+function ReglasDuelo.flechaAbierta<K>(duelo: Duelo<K>, ahora: number): number?
+	for i, flecha in duelo.flechas do
+		if ahora >= flecha.abre and ahora <= flecha.cierra then
+			return i
+		end
 	end
-	duelo.participantes[quien] = { aciertos = 0, fallo = false, ultimaTecla = -math.huge }
-	duelo.cantidad += 1
-	duelo.unidos += 1
-	return true
+	return nil
 end
 
--- Lo saca del duelo (se fue del juego, se cayó…). Sus aciertos no cuentan.
+-- El margen por lag de un jugador: su ping, entre los dos topes. Una IA (sin
+-- ping) no necesita margen: usa MargenLagMinimo.
+function ReglasDuelo.margen(ping: number?, cfg: Config): number
+	local p = if typeof(ping) == "number" and ping == ping then ping else 0
+	return math.clamp(p, cfg.MargenLagMinimo, cfg.MargenLagMaximo)
+end
+
+-- Una respuesta: "quien" dice que en la flecha número "indice" apretó
+-- "simbolo", y llegó a la hora "ahora" (del servidor). "margen" es cuánto
+-- tarde se le acepta (ver margen). Devuelve qué pasó: "acierto" o "fallo"
+-- (cuentan), o por qué se ignoró: "no participa", "invalida", "temprano",
+-- "tarde" o "ya respondio". Ignorar nunca cuenta como fallo: un mensaje raro
+-- o viejo no le arruina el duelo a nadie.
+function ReglasDuelo.responder<K>(duelo: Duelo<K>, quien: K, indice: any, simbolo: any, ahora: number, margen: number, cfg: Config): string
+	local p = duelo.participantes[quien]
+	if p == nil then
+		return "no participa"
+	end
+	if typeof(indice) ~= "number" or indice ~= math.floor(indice) or typeof(simbolo) ~= "string" then
+		return "invalida"
+	end
+	local flecha = duelo.flechas[indice]
+	if flecha == nil or table.find(cfg.Simbolos, simbolo) == nil then
+		return "invalida"
+	end
+	-- Antes de que salga, o tan rápido que solo un programa podría: no vale.
+	if ahora < flecha.abre + cfg.ReaccionMinima then
+		return "temprano"
+	end
+	-- El margen nunca pasa del tope, aunque quien llama pida más.
+	if ahora > flecha.cierra + math.min(margen, cfg.MargenLagMaximo) then
+		return "tarde"
+	end
+	if p.respuestas[indice] ~= nil then
+		return "ya respondio"
+	end
+	local que = if simbolo == flecha.simbolo then "acierto" else "fallo"
+	p.respuestas[indice] = que
+	if que == "acierto" then
+		p.aciertos += 1
+	end
+	return que
+end
+
+-- ¿Ya no se puede responder la flecha "indice"? (Pasó su cierre más el margen
+-- más grande posible.) Entonces se puede avisar el resultado de esa flecha.
+function ReglasDuelo.flechaCerrada<K>(duelo: Duelo<K>, indice: number, ahora: number, cfg: Config): boolean
+	local flecha = duelo.flechas[indice]
+	return flecha == nil or ahora > flecha.cierra + cfg.MargenLagMaximo
+end
+
+-- ¿Terminó todo? Al pasar el cierre de la última más el margen.
+function ReglasDuelo.terminado<K>(duelo: Duelo<K>, ahora: number, cfg: Config): boolean
+	return ahora > duelo.termina + cfg.MargenLagMaximo
+end
+
+-- Lo saca del duelo (se fue del juego, terminó la carrera…). No cuenta para
+-- nada: ni premio ni puesto.
 function ReglasDuelo.quitar<K>(duelo: Duelo<K>, quien: K)
 	if duelo.participantes[quien] ~= nil then
 		duelo.participantes[quien] = nil
@@ -116,98 +183,90 @@ function ReglasDuelo.quitar<K>(duelo: Duelo<K>, quien: K)
 	end
 end
 
--- Una tecla que mandó un participante, recibida a la hora "ahora" (del
--- servidor). Devuelve un texto que dice qué pasó (para las pruebas y para
--- avisar al jugador): "acierto", "error", o por qué se ignoró.
-function ReglasDuelo.tecla<K>(duelo: Duelo<K>, quien: K, simbolo: any, ahora: number, cfg: Config): string
-	local p = duelo.participantes[quien]
-	if p == nil then
-		return "no participa"
-	end
-	if typeof(simbolo) ~= "string" or not table.find(cfg.Simbolos, simbolo) then
-		return "simbolo invalido"
-	end
-	-- Antes de mostrar la combinación (o demasiado pronto para un humano): no
-	-- vale. No cuenta como error: así un mensaje viejo no le arruina el duelo.
-	if ahora < duelo.revela + cfg.ReaccionMinima then
-		return "temprano"
-	end
-	-- Después del final (con el margen del lag): ya no vale.
-	if ahora > duelo.termina + cfg.MargenLag then
-		return "tarde"
-	end
-	if p.fallo or p.aciertos >= #duelo.secuencia then
-		return "terminado"
-	end
-	-- Dos teclas demasiado juntas: con mal internet, los mensajes llegan
-	-- amontonados aunque la persona las apretó separadas. Antes la segunda se
-	-- ignoraba, y la siguiente se comparaba con la flecha equivocada: un error
-	-- por culpa de la conexión. Ahora cuenta, en orden, como si hubiera llegado
-	-- IntervaloMinimo más tarde (si eso pasa del final, ya no vale).
-	local momento = math.max(ahora, p.ultimaTecla + cfg.IntervaloMinimo)
-	if momento > duelo.termina + cfg.MargenLag then
-		return "tarde"
-	end
-	p.ultimaTecla = momento
-	if simbolo == duelo.secuencia[p.aciertos + 1] then
-		p.aciertos += 1
-		return "acierto"
-	end
-	p.fallo = true
-	return "error"
-end
-
--- ¿Ya se puede cerrar? Al pasar el final más el margen del lag.
-function ReglasDuelo.terminado<K>(duelo: Duelo<K>, ahora: number, cfg: Config): boolean
-	return ahora > duelo.termina + cfg.MargenLag
-end
-
--- Quién ganó: el que tiene más aciertos. Si dos o más empatan arriba, nadie.
--- Con cero aciertos tampoco gana nadie.
-function ReglasDuelo.resultado<K>(duelo: Duelo<K>, cfg: Config): Resultado<K>
-	local mejor = 0
-	local ganador: K? = nil
-	local empate = false
+-- La tabla: de más aciertos a menos. La velocidad NO desempata: los que
+-- tienen los mismos aciertos comparten puesto.
+function ReglasDuelo.puestos<K>(duelo: Duelo<K>): { Puesto<K> }
+	local lista: { Puesto<K> } = {}
 	for quien, p in duelo.participantes do
-		if p.aciertos > mejor then
-			mejor = p.aciertos
-			ganador = quien
-			empate = false
-		elseif p.aciertos == mejor and mejor > 0 then
-			empate = true
+		table.insert(lista, { quien = quien, aciertos = p.aciertos, puesto = 0 })
+	end
+	table.sort(lista, function(a: Puesto<K>, b: Puesto<K>): boolean
+		return a.aciertos > b.aciertos
+	end)
+	for i, fila in lista do
+		local anterior = lista[i - 1]
+		fila.puesto = if anterior ~= nil and anterior.aciertos == fila.aciertos then anterior.puesto else i
+	end
+	return lista
+end
+
+-- Evento: qué premio le toca a cada uno (el número del premio: 1 = el mejor).
+-- Solo los puestos 1 a #premios con al menos un acierto; los empatados se
+-- llevan el mismo.
+function ReglasDuelo.premiosEvento<K>(duelo: Duelo<K>, cantidadPremios: number): { [K]: number }
+	local premios: { [K]: number } = {}
+	for _, fila in ReglasDuelo.puestos(duelo) do
+		if fila.aciertos > 0 and fila.puesto <= cantidadPremios then
+			premios[fila.quien] = fila.puesto
 		end
 	end
-	if duelo.unidos < cfg.MinimoParticipantes then
-		return { ganador = nil, aciertos = mejor, empate = false, extra = 0, solo = true }
-	end
-	if empate or mejor == 0 then
-		return { ganador = nil, aciertos = mejor, empate = empate, extra = 0, solo = false }
-	end
-	return { ganador = ganador, aciertos = mejor, empate = false, extra = mejor * cfg.ExtraPorAcierto, solo = false }
+	return premios
 end
 
--- Los aciertos y las horas de cada tecla de una IA: acierta cada flecha con
--- probabilidad "acierto" y para al primer error. Devuelve la lista de
--- (segundos desde que se revela, acierta) para que ControlDuelo las "apriete"
--- a su hora con las mismas reglas que un jugador.
+-- Pique: los ganadores (los que más acertaron, todos si empatan; ninguno con
+-- cero aciertos) y si fue perfecto (acertaron todas).
+function ReglasDuelo.ganadoresPique<K>(duelo: Duelo<K>): ({ K }, number, boolean)
+	local mejor = 0
+	for _, p in duelo.participantes do
+		mejor = math.max(mejor, p.aciertos)
+	end
+	local ganadores: { K } = {}
+	if mejor == 0 then
+		return ganadores, 0, false
+	end
+	for quien, p in duelo.participantes do
+		if p.aciertos == mejor then
+			table.insert(ganadores, quien)
+		end
+	end
+	return ganadores, mejor, mejor >= #duelo.flechas
+end
+
+-- Las respuestas que va a dar una IA: para cada flecha, tarda en reaccionar
+-- entre ReaccionMinima y ReaccionMaxima; si no le da el tiempo de la flecha,
+-- no responde. Si responde, acierta con una probabilidad que baja de
+-- AciertoPrimera a AciertoUltima. Devuelve { indice, espera (desde que sale
+-- la flecha), acierta } para que ControlDuelo las responda a su hora con las
+-- mismas reglas que un jugador.
+export type DueloIA = {
+	AciertoPrimera: number,
+	AciertoUltima: number,
+	ReaccionMinima: number,
+	ReaccionMaxima: number,
+}
 function ReglasDuelo.planIA(
-	largo: number,
-	acierto: number,
-	tiempoMinimo: number,
-	tiempoMaximo: number,
+	tiempos: { number },
+	ia: DueloIA,
 	aleatorio: () -> number
-): { { espera: number, acierta: boolean } }
+): { { indice: number, espera: number, acierta: boolean } }
 	local plan = {}
-	local t = 0
-	for _ = 1, largo do
-		t += tiempoMinimo + aleatorio() * math.max(tiempoMaximo - tiempoMinimo, 0)
-		local acierta = aleatorio() < acierto
-		table.insert(plan, { espera = t, acierta = acierta })
-		if not acierta then
-			break
+	local n = #tiempos
+	for i, tiempo in tiempos do
+		local reaccion = ia.ReaccionMinima + aleatorio() * math.max(ia.ReaccionMaxima - ia.ReaccionMinima, 0)
+		local fraccion = if n > 1 then (i - 1) / (n - 1) else 0
+		local probabilidad = ia.AciertoPrimera + (ia.AciertoUltima - ia.AciertoPrimera) * fraccion
+		local acierta = aleatorio() < probabilidad
+		if reaccion <= tiempo then
+			table.insert(plan, { indice = i, espera = reaccion, acierta = acierta })
 		end
 	end
 	return plan
+end
+
+-- Evento: en qué fracción de la carrera ocurre (al azar entre "desde" y
+-- "hasta").
+function ReglasDuelo.momentoEvento(desde: number, hasta: number, aleatorio: () -> number): number
+	return desde + aleatorio() * math.max(hasta - desde, 0)
 end
 
 return ReglasDuelo

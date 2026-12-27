@@ -1,6 +1,6 @@
 --!strict
--- Prueba de ReglasDuelo con la configuración real: combinaciones, empate,
--- desconexión, lag y trampas.
+-- Prueba de ReglasDuelo con la configuración real: tiempos de las flechas,
+-- fallar y seguir, empates, desconexión, lag, trampas, premios e IA.
 
 local Prueba = require("./Prueba")
 local ReglasDuelo = require("../src/server/ReglasDuelo")
@@ -10,6 +10,7 @@ local ConfiguracionMulita = require("../.herramientas/pruebas/ConfiguracionMulit
 local prueba = Prueba.nueva("ReglasDuelo")
 local C = ConfiguracionDuelo
 local T0 = 1000
+local AVISO = 1.5
 
 -- Un azar que se puede repetir (siempre la misma serie).
 local function azarFijo(semilla: number): () -> number
@@ -20,301 +21,355 @@ local function azarFijo(semilla: number): () -> number
 	end
 end
 
--- Un duelo con la combinación fija ▲ ▶ ▼ ◀ (las primeras 4 de Simbolos).
-local function duelo(quien: string): ReglasDuelo.Duelo<string>
-	local secuencia = {}
-	for i = 1, C.LargoCombinacion do
-		secuencia[i] = C.Simbolos[(i - 1) % #C.Simbolos + 1]
+-- Flechas fijas: ▲ ▶ ▼ ◀ ▲ ▶ ▼ ◀ …
+local function flechasFijas(): { string }
+	local lista = {}
+	for i = 1, C.Flechas do
+		lista[i] = C.Simbolos[(i - 1) % #C.Simbolos + 1]
 	end
-	return ReglasDuelo.nuevo(quien, T0, secuencia, C)
+	return lista
 end
 
--- Aprieta la combinación entera, una tecla cada "paso" segundos, desde que se
--- puede reaccionar. "hasta" = cuántas acierta (después se equivoca).
-local function apretar(d: ReglasDuelo.Duelo<string>, quien: string, paso: number, hasta: number, desde: number?)
-	local t = (desde or d.revela + C.ReaccionMinima) + 0.01
-	for i = 1, #d.secuencia do
-		local simbolo = d.secuencia[i]
-		if i > hasta then
-			-- Una equivocada: cualquier otra.
-			simbolo = if simbolo == C.Simbolos[1] then C.Simbolos[2] else C.Simbolos[1]
+local function duelo(quienes: { string }): ReglasDuelo.Duelo<string>
+	return ReglasDuelo.nuevo(quienes, T0, AVISO, flechasFijas(), C)
+end
+
+-- Otra flecha que no es la correcta.
+local function equivocada(simbolo: string): string
+	for _, otro in C.Simbolos do
+		if otro ~= simbolo then
+			return otro
 		end
-		ReglasDuelo.tecla(d, quien, simbolo, t, C)
-		if i > hasta then
-			return
-		end
-		t += paso
 	end
+	return simbolo
 end
 
--- ── Configuración con sentido ─────────────────────────────────────────────────
-prueba.comprobar(C.VentanaUnirse + C.TiempoCombinacion <= 2, "la cámara lenta dura cerca de un segundo")
-prueba.comprobar(C.FactorLento > 0 and C.FactorLento < 1, "la cámara lenta frena pero no para")
-prueba.comprobar(C.CostoEstamina <= ConfiguracionMulita.Estamina.Maxima, "alcanza la estamina para un duelo")
-prueba.comprobar(C.LargoCombinacion * C.ExtraPorAcierto <= ConfiguracionMulita.SuperTurbo.VelocidadExtra, "el turbo del duelo no supera al súper turbo")
--- Un jugador humano rápido (0,15 s por tecla) llega a apretar todo a tiempo.
-prueba.comprobar(C.ReaccionMinima + C.LargoCombinacion * 0.15 <= C.TiempoCombinacion + C.MargenLag, "da tiempo a apretar toda la combinación")
-for nombre, ia in C.IA do
-	prueba.comprobar(ia.Acierto > 0 and ia.Acierto < 1, nombre .. ": la IA a veces falla")
-	prueba.comprobar(ia.TiempoMinimo >= C.IntervaloMinimo, nombre .. ": la IA no aprieta más rápido de lo permitido")
-	prueba.comprobar(C.ReaccionMinima + C.LargoCombinacion * ia.TiempoMaximo <= C.TiempoCombinacion, nombre .. ": la IA llega a tiempo")
+-- Responde la flecha i a "espera" segundos de que salió.
+local function responder(d: ReglasDuelo.Duelo<string>, quien: string, i: number, bien: boolean, espera: number?, margen: number?): string
+	local flecha = d.flechas[i]
+	local simbolo = if bien then flecha.simbolo else equivocada(flecha.simbolo)
+	return ReglasDuelo.responder(d, quien, i, simbolo, flecha.abre + (espera or 0.25), margen or 0, C)
 end
 
--- ── Combinaciones al azar ────────────────────────────────────────────────────
+-- ── Tiempos: dificultad alta pero posible ──
+local tiempos = ReglasDuelo.tiempos(C)
+prueba.igual(#tiempos, C.Flechas, "una duración por flecha")
+prueba.comprobar(C.Flechas >= 7 and C.Flechas <= 9, "unas 8 flechas")
+prueba.comprobar(math.abs(tiempos[1] - C.TiempoPrimera) < 1e-9, "la primera dura TiempoPrimera")
+prueba.comprobar(math.abs(tiempos[#tiempos] - C.TiempoUltima) < 1e-9, "la última dura TiempoUltima")
+for i = 2, #tiempos do
+	prueba.comprobar(tiempos[i] < tiempos[i - 1], "cada flecha más rápida que la anterior (" .. i .. ")")
+end
+prueba.comprobar(C.TiempoPrimera >= 0.6 and C.TiempoPrimera <= 0.8, "la primera, accesible (unos 0,7 s)")
+-- La última exige reacción extrema pero humana: una persona muy rápida
+-- reacciona en unos 0,2-0,25 s a algo que ve; con 0,35 s le queda poco.
+prueba.comprobar(C.TiempoUltima >= 0.3 and C.TiempoUltima <= 0.4, "la última, extrema pero posible (unos 0,35 s)")
+prueba.comprobar(C.ReaccionMinima < 0.18, "una persona muy rápida no queda como 'temprana'")
+prueba.comprobar(C.ReaccionMinima + 0.1 < C.TiempoUltima, "la última deja tiempo después de la reacción mínima")
+prueba.comprobar(C.MargenLagMaximo <= 0.2, "el margen del lag es limitado")
+prueba.comprobar(C.MargenLagMinimo <= C.MargenLagMaximo, "márgenes en orden")
+
+-- Duración total: aviso + flechas + pausas; con cámara lenta para todos, no
+-- debería pasar de unos 9 s.
+local d0 = duelo({ "ana" })
+prueba.comprobar(d0.termina - d0.inicio < 9, "el duelo no se hace eterno")
+prueba.igual(d0.revela, T0 + AVISO, "las flechas salen al terminar el aviso")
+for i = 2, #d0.flechas do
+	prueba.comprobar(d0.flechas[i].abre > d0.flechas[i - 1].cierra, "las flechas salen de a una (" .. i .. ")")
+end
+
+-- ── Fallar y seguir ──
 do
+	local d = duelo({ "ana" })
+	prueba.igual(responder(d, "ana", 1, false), "fallo", "falla la primera")
+	prueba.igual(responder(d, "ana", 2, true), "acierto", "sigue con la segunda")
+	-- La tercera no la responde (no pasa nada); acierta las demás.
+	for i = 4, C.Flechas do
+		responder(d, "ana", i, true)
+	end
+	prueba.igual(d.participantes["ana"].aciertos, C.Flechas - 2, "fallar y no responder no cortan")
+	prueba.igual(d.participantes["ana"].respuestas[3], nil, "la que no respondió queda vacía")
+end
+
+-- Solo vale la primera respuesta de cada flecha.
+do
+	local d = duelo({ "ana" })
+	prueba.igual(responder(d, "ana", 1, false), "fallo", "primera respuesta: mal")
+	prueba.igual(responder(d, "ana", 1, true), "ya respondio", "corregirse no vale")
+	prueba.igual(d.participantes["ana"].aciertos, 0, "sigue con 0")
+	prueba.igual(responder(d, "ana", 2, true), "acierto", "primera respuesta: bien")
+	prueba.igual(responder(d, "ana", 2, true), "ya respondio", "repetir no suma")
+	prueba.igual(d.participantes["ana"].aciertos, 1, "un solo acierto")
+end
+
+-- La flecha abierta.
+do
+	local d = duelo({ "ana" })
+	prueba.igual(ReglasDuelo.flechaAbierta(d, T0 + 0.5), nil, "en el aviso no hay flecha")
+	prueba.igual(ReglasDuelo.flechaAbierta(d, d.flechas[1].abre + 0.01), 1, "sale la 1")
+	prueba.igual(ReglasDuelo.flechaAbierta(d, d.flechas[1].cierra + C.PausaEntreFlechas / 2), nil, "pausa entre flechas")
+	prueba.igual(ReglasDuelo.flechaAbierta(d, d.flechas[C.Flechas].abre + 0.01), C.Flechas, "sale la última")
+	prueba.igual(ReglasDuelo.flechaAbierta(d, d.termina + 1), nil, "ya terminó")
+	prueba.comprobar(not ReglasDuelo.terminado(d, d.termina, C), "justo al cierre todavía no terminó (margen)")
+	prueba.comprobar(ReglasDuelo.terminado(d, d.termina + C.MargenLagMaximo + 0.01, C), "terminado tras el margen")
+	prueba.comprobar(not ReglasDuelo.flechaCerrada(d, 1, d.flechas[1].cierra, C), "la 1 no está cerrada justo al cierre")
+	prueba.comprobar(ReglasDuelo.flechaCerrada(d, 1, d.flechas[1].cierra + C.MargenLagMaximo + 0.01, C), "la 1 cerrada tras el margen")
+end
+
+-- ── Empates: la velocidad no desempata ──
+do
+	local d = duelo({ "ana", "beto", "caro", "dani", "eli" })
+	-- ana y beto aciertan 6 (ana responde rapidísimo, beto al límite): empate.
+	for i = 1, 6 do
+		responder(d, "ana", i, true, C.ReaccionMinima + 0.01)
+		local flecha = d.flechas[i]
+		ReglasDuelo.responder(d, "beto", i, flecha.simbolo, flecha.cierra, 0, C)
+	end
+	-- caro 4, dani 4, eli 0.
+	for i = 1, 4 do
+		responder(d, "caro", i, true)
+		responder(d, "dani", i, true)
+	end
+	for i = 1, C.Flechas do
+		responder(d, "eli", i, false)
+	end
+	local puestoDe: { [string]: number } = {}
+	for _, fila in ReglasDuelo.puestos(d) do
+		puestoDe[fila.quien] = fila.puesto
+	end
+	prueba.igual(puestoDe["ana"], 1, "ana 1ª")
+	prueba.igual(puestoDe["beto"], 1, "beto también 1º: la velocidad no desempata")
+	prueba.igual(puestoDe["caro"], 3, "después de dos primeros viene el 3º")
+	prueba.igual(puestoDe["dani"], 3, "dani empata el 3º")
+	local premios = ReglasDuelo.premiosEvento(d, 3)
+	prueba.igual(premios["ana"], 1, "ana: premio 1")
+	prueba.igual(premios["beto"], 1, "beto: el mismo premio que ana")
+	prueba.igual(premios["caro"], 3, "caro: premio 3")
+	prueba.igual(premios["dani"], 3, "dani: el mismo premio que caro")
+	prueba.igual(premios["eli"], nil, "cero aciertos: sin premio")
+end
+
+do -- Evento: 1º, 2º y 3º distintos; el 4º no gana nada.
+	local d = duelo({ "ana", "beto", "caro", "dani" })
+	for i = 1, 7 do
+		responder(d, "ana", i, true)
+	end
+	for i = 1, 5 do
+		responder(d, "beto", i, true)
+	end
+	for i = 1, 3 do
+		responder(d, "caro", i, true)
+	end
+	for i = 1, 2 do
+		responder(d, "dani", i, true)
+	end
+	local premios = ReglasDuelo.premiosEvento(d, 3)
+	prueba.igual(premios["ana"], 1, "1º: demencial")
+	prueba.igual(premios["beto"], 2, "2º: fuerte")
+	prueba.igual(premios["caro"], 3, "3º: medio")
+	prueba.igual(premios["dani"], nil, "4º: nada")
+end
+
+do -- Evento: nadie acierta → nadie gana.
+	local d = duelo({ "ana", "beto" })
+	prueba.igual(next(ReglasDuelo.premiosEvento(d, 3)), nil, "con cero aciertos no hay premio")
+end
+
+do -- Pique: ganador, empate y perfecto.
+	local d = duelo({ "ana", "beto" })
+	for i = 1, C.Flechas do
+		responder(d, "ana", i, true)
+	end
+	for i = 1, 3 do
+		responder(d, "beto", i, true)
+	end
+	local ganadores, aciertos, perfecto = ReglasDuelo.ganadoresPique(d)
+	prueba.igual(#ganadores, 1, "pique: un ganador")
+	prueba.igual(ganadores[1], "ana", "pique: gana ana")
+	prueba.igual(aciertos, C.Flechas, "con todas")
+	prueba.igual(perfecto, true, "todas: ¡dejó el pelero!")
+
+	local e = duelo({ "ana", "beto", "caro" })
+	for i = 1, 5 do
+		responder(e, "ana", i, true)
+		responder(e, "beto", i, true)
+	end
+	responder(e, "caro", 1, true)
+	local g2, a2, p2 = ReglasDuelo.ganadoresPique(e)
+	prueba.igual(#g2, 2, "pique empatado: ganan los dos")
+	prueba.igual(a2, 5, "con 5")
+	prueba.igual(p2, false, "no perfecto")
+
+	local g3 = ReglasDuelo.ganadoresPique(duelo({ "ana", "beto" }))
+	prueba.igual(#g3, 0, "pique sin aciertos: nadie gana")
+end
+
+-- ── Desconexión ──
+do
+	local d = duelo({ "ana", "beto" })
+	for i = 1, 6 do
+		responder(d, "beto", i, true)
+	end
+	for i = 1, 3 do
+		responder(d, "ana", i, true)
+	end
+	ReglasDuelo.quitar(d, "beto")
+	prueba.igual(d.cantidad, 1, "queda una")
+	prueba.igual(responder(d, "beto", 7, true), "no participa", "el que se fue no responde más")
+	local ganadores = ReglasDuelo.ganadoresPique(d)
+	prueba.igual(ganadores[1], "ana", "el que se fue no gana: gana la que quedó")
+	prueba.igual(ReglasDuelo.premiosEvento(d, 3)["beto"], nil, "ni premio del evento")
+	ReglasDuelo.quitar(d, "beto")
+	prueba.igual(d.cantidad, 1, "quitar dos veces no descuenta de más")
+	ReglasDuelo.quitar(d, "ana")
+	prueba.igual(#ReglasDuelo.ganadoresPique(d), 0, "si se van todos, nadie gana")
+end
+
+-- ── Lag ──
+do
+	local d = duelo({ "ana" })
+	local f = d.flechas[1]
+	local margen = ReglasDuelo.margen(0.1, C)
+	prueba.igual(margen, 0.1, "margen = el ping del jugador")
+	prueba.igual(ReglasDuelo.margen(2, C), C.MargenLagMaximo, "con un ping enorme, el tope")
+	prueba.igual(ReglasDuelo.margen(nil, C), C.MargenLagMinimo, "sin ping (IA): el mínimo")
+	prueba.igual(ReglasDuelo.margen(0 / 0, C), C.MargenLagMinimo, "ping raro: el mínimo")
+	-- Apretó justo a tiempo, pero el mensaje llegó 0,08 s tarde.
+	prueba.igual(ReglasDuelo.responder(d, "ana", 1, f.simbolo, f.cierra + 0.08, margen, C), "acierto", "llegó tarde por el lag: vale")
+	local f2 = d.flechas[2]
+	prueba.igual(ReglasDuelo.responder(d, "ana", 2, f2.simbolo, f2.cierra + 0.12, margen, C), "tarde", "pasado su margen: no vale")
+	-- Pedir más margen que el tope no sirve.
+	local f3 = d.flechas[3]
+	prueba.igual(
+		ReglasDuelo.responder(d, "ana", 3, f3.simbolo, f3.cierra + C.MargenLagMaximo + 0.01, 5, C),
+		"tarde",
+		"el margen nunca pasa del tope"
+	)
+	-- Respuestas amontonadas por el lag (llegan juntas): cada una va a su
+	-- flecha por el número, así que no se mezclan.
+	local d2 = duelo({ "beto" })
+	local t = d2.flechas[2].abre + 0.2
+	prueba.igual(ReglasDuelo.responder(d2, "beto", 1, d2.flechas[1].simbolo, t, 0, C), "tarde", "la vieja ya no vale")
+	prueba.igual(ReglasDuelo.responder(d2, "beto", 2, d2.flechas[2].simbolo, t, 0, C), "acierto", "pero no arruina la siguiente")
+	prueba.igual(d2.participantes["beto"].respuestas[1], nil, "la tarde no cuenta como fallo")
+end
+
+-- ── Trampas ──
+do
+	local d = duelo({ "ana" })
+	local f = d.flechas[1]
+	prueba.igual(ReglasDuelo.responder(d, "ana", 1, f.simbolo, f.abre - 0.05, 0, C), "temprano", "antes de que salga: no vale")
+	prueba.igual(ReglasDuelo.responder(d, "ana", 1, f.simbolo, f.abre + C.ReaccionMinima / 2, 0, C), "temprano", "reacción imposible: no vale")
+	prueba.igual(d.participantes["ana"].respuestas[1], nil, "la temprana no se guarda (no es fallo)")
+	prueba.igual(ReglasDuelo.responder(d, "ana", 5, d.flechas[5].simbolo, f.abre + 0.3, 0, C), "temprano", "responder una flecha futura: no vale")
+	prueba.igual(ReglasDuelo.responder(d, "ana", 1, nil, f.abre + 0.3, 0, C), "invalida", "sin flecha")
+	prueba.igual(ReglasDuelo.responder(d, "ana", 1, 5, f.abre + 0.3, 0, C), "invalida", "un número en vez de flecha")
+	prueba.igual(ReglasDuelo.responder(d, "ana", 1, "Saltar", f.abre + 0.3, 0, C), "invalida", "flecha inventada")
+	prueba.igual(ReglasDuelo.responder(d, "ana", 0, f.simbolo, f.abre + 0.3, 0, C), "invalida", "flecha 0")
+	prueba.igual(ReglasDuelo.responder(d, "ana", 99, f.simbolo, f.abre + 0.3, 0, C), "invalida", "flecha 99")
+	prueba.igual(ReglasDuelo.responder(d, "ana", 1.5, f.simbolo, f.abre + 0.3, 0, C), "invalida", "flecha 1,5")
+	prueba.igual(ReglasDuelo.responder(d, "ana", "1", f.simbolo, f.abre + 0.3, 0, C), "invalida", "flecha en texto")
+	prueba.igual(ReglasDuelo.responder(d, "nadie", 1, f.simbolo, f.abre + 0.3, 0, C), "no participa", "alguien de afuera")
+	-- Mandar las 4 flechas a la vez para la misma flecha: vale la primera.
+	for _, simbolo in C.Simbolos do
+		ReglasDuelo.responder(d, "ana", 1, simbolo, f.abre + 0.3, 0, C)
+	end
+	prueba.comprobar(d.participantes["ana"].aciertos <= 1, "probar las 4: a lo sumo un acierto")
+	-- Adivinar al azar todo el duelo: en promedio, un cuarto.
+	local total, veces = 0, 400
 	local azar = azarFijo(7)
-	local vistos: { [string]: boolean } = {}
-	for _ = 1, 200 do
+	for _ = 1, veces do
+		local e = duelo({ "x" })
+		for i = 1, C.Flechas do
+			local simbolo = C.Simbolos[math.floor(azar() * #C.Simbolos) + 1]
+			ReglasDuelo.responder(e, "x", i, simbolo, e.flechas[i].abre + 0.2, 0, C)
+		end
+		total += e.participantes["x"].aciertos
+	end
+	local media = total / veces
+	prueba.comprobar(media > C.Flechas * 0.15 and media < C.Flechas * 0.35, string.format("adivinar da un cuarto (%.2f)", media))
+end
+
+-- ── Secuencias ──
+do
+	local azar = azarFijo(3)
+	local cuenta: { [string]: number } = {}
+	for _ = 1, 500 do
 		local s = ReglasDuelo.secuencia(azar, C)
-		prueba.igual(#s, C.LargoCombinacion, "largo de la combinación")
+		prueba.igual(#s, C.Flechas, "largo de la secuencia")
 		for _, simbolo in s do
-			prueba.comprobar(table.find(C.Simbolos, simbolo) ~= nil, "símbolo válido")
-			vistos[simbolo] = true
+			cuenta[simbolo] = (cuenta[simbolo] or 0) + 1
 		end
 	end
 	for _, simbolo in C.Simbolos do
-		prueba.comprobar(vistos[simbolo] == true, "sale alguna vez " .. simbolo)
+		local parte = (cuenta[simbolo] or 0) / (500 * C.Flechas)
+		prueba.comprobar(parte > 0.2 and parte < 0.3, simbolo .. " sale un cuarto de las veces")
 	end
-	-- Aunque el azar devuelva justo 1 (no debería), no se sale de la lista.
-	local s = ReglasDuelo.secuencia(function() return 1 end, C)
-	prueba.igual(s[1], C.Simbolos[#C.Simbolos], "azar = 1 no se sale de la lista")
+	prueba.igual(ReglasDuelo.secuencia(function()
+		return 0.9999999
+	end, C)[1], C.Simbolos[#C.Simbolos], "azar casi 1")
 end
 
--- ── El que acierta todo gana el turbo de sus aciertos ───────────────────────
--- (Con un rival que no acertó nada; un duelo sin rivales se anula: ver
--- "Duelo sin rivales".)
-do
-	local d = duelo("ana")
-	ReglasDuelo.unir(d, "beto", T0)
-	apretar(d, "ana", 0.15, C.LargoCombinacion)
-	local r = ReglasDuelo.resultado(d, C)
-	prueba.igual(r.ganador, "ana", "acierta todo: gana")
-	prueba.igual(r.aciertos, C.LargoCombinacion, "acierta todo: todos los aciertos")
-	prueba.igual(r.extra, C.LargoCombinacion * C.ExtraPorAcierto, "acierta todo: turbo según aciertos")
-end
-
--- ── Quien acierta más acelera más ────────────────────────────────────────────
-do
-	local d = duelo("ana")
-	prueba.comprobar(ReglasDuelo.unir(d, "beto", T0 + 0.1), "beto se une a tiempo")
-	apretar(d, "ana", 0.15, 3)
-	apretar(d, "beto", 0.15, 1)
-	local r = ReglasDuelo.resultado(d, C)
-	prueba.igual(r.ganador, "ana", "más aciertos gana")
-	prueba.igual(r.extra, 3 * C.ExtraPorAcierto, "turbo de 3 aciertos")
-end
-
--- ── Empate: se anula ─────────────────────────────────────────────────────────
-do
-	local d = duelo("ana")
-	ReglasDuelo.unir(d, "beto", T0 + 0.1)
-	ReglasDuelo.unir(d, "caro", T0 + 0.2)
-	apretar(d, "ana", 0.15, 2)
-	apretar(d, "beto", 0.2, 2)
-	apretar(d, "caro", 0.15, 1)
-	local r = ReglasDuelo.resultado(d, C)
-	prueba.igual(r.ganador, nil, "empate arriba: nadie gana")
-	prueba.igual(r.empate, true, "empate arriba: se anula")
-	prueba.igual(r.extra, 0, "empate: sin turbo")
-	-- Empatar más rápido no desempata (el lag no decide).
-end
-do -- Empate en todo: los dos completan.
-	local d = duelo("ana")
-	ReglasDuelo.unir(d, "beto", T0)
-	apretar(d, "ana", 0.12, C.LargoCombinacion)
-	apretar(d, "beto", 0.2, C.LargoCombinacion)
-	prueba.igual(ReglasDuelo.resultado(d, C).empate, true, "los dos completan: empate")
-end
-do -- Nadie acierta: nadie gana, y no es "empate".
-	local d = duelo("ana")
-	ReglasDuelo.unir(d, "beto", T0)
-	apretar(d, "ana", 0.15, 0)
-	apretar(d, "beto", 0.15, 0)
-	local r = ReglasDuelo.resultado(d, C)
-	prueba.igual(r.ganador, nil, "cero aciertos: nadie gana")
-	prueba.igual(r.empate, false, "cero aciertos: no es empate")
-end
-do -- Un empate abajo no importa: gana el de arriba.
-	local d = duelo("ana")
-	ReglasDuelo.unir(d, "beto", T0)
-	ReglasDuelo.unir(d, "caro", T0)
-	apretar(d, "ana", 0.15, 3)
-	apretar(d, "beto", 0.15, 1)
-	apretar(d, "caro", 0.15, 1)
-	prueba.igual(ReglasDuelo.resultado(d, C).ganador, "ana", "empate abajo: gana el de arriba")
-end
-
--- ── Unirse ───────────────────────────────────────────────────────────────────
-do
-	local d = duelo("ana")
-	prueba.comprobar(not ReglasDuelo.unir(d, "ana", T0 + 0.1), "no se une dos veces")
-	prueba.comprobar(not ReglasDuelo.unir(d, "beto", d.cierraUnion + 0.01), "tarde: no se une")
-	prueba.igual(d.cantidad, 1, "sigue uno solo")
-	prueba.igual(ReglasDuelo.tecla(d, "beto", C.Simbolos[1], d.revela + 0.3, C), "no participa", "el que no está no aprieta")
-end
-
--- ── Desconexión ──────────────────────────────────────────────────────────────
-do -- El que iba ganando se va: gana el otro.
-	local d = duelo("ana")
-	ReglasDuelo.unir(d, "beto", T0)
-	apretar(d, "ana", 0.15, 4)
-	apretar(d, "beto", 0.15, 2)
-	ReglasDuelo.quitar(d, "ana")
-	prueba.igual(d.cantidad, 1, "quedó uno")
-	prueba.igual(ReglasDuelo.resultado(d, C).ganador, "beto", "se fue el que ganaba: gana el otro")
-end
-do -- Empatados, uno se va: ya no hay empate.
-	local d = duelo("ana")
-	ReglasDuelo.unir(d, "beto", T0)
-	apretar(d, "ana", 0.15, 2)
-	apretar(d, "beto", 0.15, 2)
-	ReglasDuelo.quitar(d, "beto")
-	prueba.igual(ReglasDuelo.resultado(d, C).ganador, "ana", "empate deshecho por desconexión")
-end
-do -- Se van todos: nadie gana y no se rompe nada.
-	local d = duelo("ana")
-	ReglasDuelo.quitar(d, "ana")
-	ReglasDuelo.quitar(d, "ana")
-	prueba.igual(d.cantidad, 0, "quitar dos veces no resta dos")
-	prueba.igual(ReglasDuelo.resultado(d, C).ganador, nil, "duelo vacío: nadie gana")
-	prueba.igual(ReglasDuelo.tecla(d, "ana", C.Simbolos[1], d.revela + 0.3, C), "no participa", "el que se fue no aprieta")
-end
-
--- ── Duelo sin rivales ────────────────────────────────────────────────────────
-do -- Nadie se unió: aunque acierte todo, no gana (sería un turbo y una misión gratis).
-	local d = duelo("ana")
-	apretar(d, "ana", 0.15, C.LargoCombinacion)
-	local r = ReglasDuelo.resultado(d, C)
-	prueba.igual(r.ganador, nil, "solo: nadie gana")
-	prueba.igual(r.solo, true, "solo: se marca para devolver la estamina")
-	prueba.igual(r.extra, 0, "solo: sin turbo")
-end
-do -- Se unió uno y se fue: el duelo existió, gana el que quedó.
-	local d = duelo("ana")
-	ReglasDuelo.unir(d, "beto", T0)
-	ReglasDuelo.quitar(d, "beto")
-	apretar(d, "ana", 0.15, 3)
-	local r = ReglasDuelo.resultado(d, C)
-	prueba.igual(r.ganador, "ana", "el rival se fue: gana el que quedó")
-	prueba.igual(r.solo, false, "el rival se fue: no cuenta como solo")
-end
-do -- Unirse dos veces no cuenta como dos.
-	local d = duelo("ana")
-	ReglasDuelo.unir(d, "ana", T0)
-	prueba.igual(d.unidos, 1, "unirse dos veces no suma dos")
-end
-
--- ── Lag ──────────────────────────────────────────────────────────────────────
-do -- Las teclas que llegan tarde, dentro del margen, valen.
-	local d = duelo("ana")
-	local ultima = d.termina + C.MargenLag - 0.01
-	local t = ultima - (C.LargoCombinacion - 1) * 0.1
-	for i = 1, C.LargoCombinacion do
-		ReglasDuelo.tecla(d, "ana", d.secuencia[i], t, C)
-		t += 0.1
-	end
-	prueba.igual(d.participantes["ana"].aciertos, C.LargoCombinacion, "con lag, dentro del margen: valen")
-	prueba.comprobar(not ReglasDuelo.terminado(d, d.termina + C.MargenLag - 0.01, C), "no se cierra antes del margen")
-	prueba.comprobar(ReglasDuelo.terminado(d, d.termina + C.MargenLag + 0.01, C), "se cierra después del margen")
-end
-do -- Fuera del margen no valen, pero tampoco son error.
-	local d = duelo("ana")
-	prueba.igual(ReglasDuelo.tecla(d, "ana", d.secuencia[1], d.termina + C.MargenLag + 0.01, C), "tarde", "muy tarde: no vale")
-	prueba.igual(d.participantes["ana"].fallo, false, "tarde no cuenta como error")
-end
-do -- Dos jugadores, uno con lag: el lag no lo hace perder si acierta igual.
-	local d = duelo("ana")
-	ReglasDuelo.unir(d, "beto", T0)
-	apretar(d, "ana", 0.15, C.LargoCombinacion)
-	apretar(d, "beto", 0.15, C.LargoCombinacion, d.revela + C.ReaccionMinima + 0.25)
-	prueba.igual(ReglasDuelo.resultado(d, C).empate, true, "con lag y mismos aciertos: empate (no pierde por lag)")
-end
-
--- ── Trampas ──────────────────────────────────────────────────────────────────
-do -- Mandar teclas antes de ver la combinación no sirve.
-	local d = duelo("ana")
-	prueba.igual(ReglasDuelo.tecla(d, "ana", d.secuencia[1], d.revela - 0.05, C), "temprano", "antes de revelar: no vale")
-	prueba.igual(ReglasDuelo.tecla(d, "ana", d.secuencia[1], d.revela + C.ReaccionMinima / 2, C), "temprano", "reacción imposible: no vale")
-	prueba.igual(d.participantes["ana"].aciertos, 0, "las tempranas no suman")
-	prueba.igual(d.participantes["ana"].fallo, false, "ni cuentan como error")
-end
-do -- Conexión lenta: las teclas llegan todas juntas (amontonadas por el
-	-- lag) aunque se apretaron separadas. Cuentan todas, en orden.
-	local d = duelo("ana")
-	local t = d.revela + C.ReaccionMinima + 0.3
-	for i = 1, C.LargoCombinacion do
-		prueba.igual(ReglasDuelo.tecla(d, "ana", d.secuencia[i], t, C), "acierto", "amontonada " .. i .. ": cuenta")
-	end
-	prueba.igual(d.participantes["ana"].aciertos, C.LargoCombinacion, "todas juntas por el lag: valen todas")
-	prueba.igual(d.participantes["ana"].fallo, false, "y no hay error")
-end
-do -- Dos llegan juntas y la tercera, sola: el orden se respeta.
-	local d = duelo("ana")
-	local t = d.revela + C.ReaccionMinima + 0.2
-	ReglasDuelo.tecla(d, "ana", d.secuencia[1], t, C)
-	ReglasDuelo.tecla(d, "ana", d.secuencia[2], t, C)
-	prueba.igual(ReglasDuelo.tecla(d, "ana", d.secuencia[3], t + 0.3, C), "acierto", "la tercera es la tercera flecha")
-end
-do -- Amontonadas justo al final: las que caerían después del margen no valen.
-	local d = duelo("ana")
-	local t = d.termina + C.MargenLag - C.IntervaloMinimo / 2
-	prueba.igual(ReglasDuelo.tecla(d, "ana", d.secuencia[1], t, C), "acierto", "justo antes del final")
-	prueba.igual(ReglasDuelo.tecla(d, "ana", d.secuencia[2], t, C), "tarde", "la amontonada cae después del final")
-end
-do -- Adivinar a lo loco: al primer error se acaba. La combinación no va en
-	-- el orden de C.Simbolos (con la de duelo(), probarlas en orden sería
-	-- acertar: antes esta prueba pasaba solo porque, por redondeo, algunas
-	-- teclas caían como "demasiado rápidas" y se ignoraban).
-	local d = ReglasDuelo.nuevo("ana", T0, { "Izquierda", "Abajo", "Derecha", "Arriba", "Abajo" }, C)
-	local t = d.revela + C.ReaccionMinima + 0.01
-	for _ = 1, 20 do
-		for _, simbolo in C.Simbolos do
-			ReglasDuelo.tecla(d, "ana", simbolo, t, C)
-			t += C.IntervaloMinimo
+-- ── IA ──
+local mediaDe: { [string]: number } = {}
+for _, nombre in { "Facil", "Normal", "Dificil" } do
+	local ia = C.IA[nombre]
+	prueba.comprobar(ia ~= nil, "hay duelo para la IA " .. nombre)
+	prueba.comprobar(ia.AciertoPrimera >= ia.AciertoUltima, nombre .. ": acierta menos las rápidas")
+	prueba.comprobar(ia.ReaccionMinima >= C.ReaccionMinima, nombre .. ": no reacciona más rápido de lo permitido")
+	prueba.comprobar(ia.ReaccionMinima <= ia.ReaccionMaxima, nombre .. ": reacción en orden")
+	local azar = azarFijo(11)
+	local total, perfectos, veces = 0, 0, 2000
+	for _ = 1, veces do
+		local d = duelo({ "ia" })
+		for _, paso in ReglasDuelo.planIA(tiempos, ia, azar) do
+			local f = d.flechas[paso.indice]
+			local simbolo = if paso.acierta then f.simbolo else equivocada(f.simbolo)
+			local que = ReglasDuelo.responder(d, "ia", paso.indice, simbolo, f.abre + paso.espera, ReglasDuelo.margen(nil, C), C)
+			prueba.comprobar(que == "acierto" or que == "fallo", nombre .. ": la IA responde dentro de las reglas")
+		end
+		local a = d.participantes["ia"].aciertos
+		total += a
+		if a == C.Flechas then
+			perfectos += 1
 		end
 	end
-	prueba.comprobar(d.participantes["ana"].aciertos <= 1, "probar todas: a lo sumo un acierto")
-	prueba.igual(d.participantes["ana"].fallo, true, "probar todas: queda afuera")
+	mediaDe[nombre] = total / veces
+	print(string.format("  %s: %.1f aciertos de %d, perfectos %d%%", nombre, total / veces, C.Flechas, math.floor(perfectos / veces * 100 + 0.5)))
 end
-do -- Datos raros del cliente.
-	local d = duelo("ana")
-	local t = d.revela + 0.3
-	prueba.igual(ReglasDuelo.tecla(d, "ana", nil, t, C), "simbolo invalido", "nil")
-	prueba.igual(ReglasDuelo.tecla(d, "ana", 5, t, C), "simbolo invalido", "número")
-	prueba.igual(ReglasDuelo.tecla(d, "ana", { "Arriba" }, t, C), "simbolo invalido", "tabla")
-	prueba.igual(ReglasDuelo.tecla(d, "ana", "Saltar", t, C), "simbolo invalido", "texto que no es flecha")
-	prueba.igual(d.participantes["ana"].fallo, false, "lo inválido no cuenta como error")
-end
-do -- Después de completar, más teclas no suman.
-	local d = duelo("ana")
-	apretar(d, "ana", 0.12, C.LargoCombinacion)
-	ReglasDuelo.tecla(d, "ana", d.secuencia[1], d.termina, C)
-	prueba.igual(d.participantes["ana"].aciertos, C.LargoCombinacion, "no se pasa del largo")
+prueba.comprobar(mediaDe.Facil < mediaDe.Normal and mediaDe.Normal < mediaDe.Dificil, "más difícil, más aciertos")
+-- La IA difícil es difícil, pero no perfecta: una persona muy buena le puede ganar.
+prueba.comprobar(mediaDe.Dificil > C.Flechas * 0.6 and mediaDe.Dificil < C.Flechas * 0.95, "difícil: fuerte pero no imbatible")
+prueba.comprobar(mediaDe.Facil > C.Flechas * 0.25, "fácil: también acierta algunas")
+
+-- ── Evento: momento y premios ──
+do
+	local E = C.Evento
+	prueba.comprobar(E.DesdeFraccion >= 0.2 and E.HastaFraccion <= 0.8 and E.DesdeFraccion < E.HastaFraccion, "evento en la mitad de la carrera")
+	local azar = azarFijo(5)
+	for _ = 1, 200 do
+		local m = ReglasDuelo.momentoEvento(E.DesdeFraccion, E.HastaFraccion, azar)
+		prueba.comprobar(m >= E.DesdeFraccion and m <= E.HastaFraccion, "momento dentro del rango")
+	end
+	prueba.igual(#E.Premios, 3, "tres premios")
+	for i = 2, #E.Premios do
+		prueba.comprobar(E.Premios[i].VelocidadExtra < E.Premios[i - 1].VelocidadExtra, "cada premio menor que el anterior")
+	end
+	prueba.comprobar(math.abs(E.Aviso - 1.5) < 1e-9, "aviso de 1,5 s")
 end
 
--- ── IA ───────────────────────────────────────────────────────────────────────
+-- ── Premios dentro de lo que acepta el control de velocidad ──
 do
-	for nombre, ia in C.IA do
-		local azar = azarFijo(11)
-		local total, completas = 0, 0
-		for _ = 1, 2000 do
-			local plan = ReglasDuelo.planIA(C.LargoCombinacion, ia.Acierto, ia.TiempoMinimo, ia.TiempoMaximo, azar)
-			local aciertos = 0
-			local anterior = 0
-			for _, p in plan do
-				prueba.comprobar(p.espera - anterior >= C.IntervaloMinimo, nombre .. ": intervalo legal")
-				anterior = p.espera
-				if p.acierta then
-					aciertos += 1
-				end
-			end
-			total += aciertos
-			if aciertos == C.LargoCombinacion then
-				completas += 1
-			end
-		end
-		print(string.format("  %s: %.1f aciertos de media, completa %d%%", nombre, total / 2000, math.floor(completas / 20)))
+	local V = ConfiguracionMulita.ValidacionVelocidad
+	for _, premio in C.Evento.Premios do
+		prueba.comprobar(premio.VelocidadExtra <= V.ExtraMaximoAutorizado, premio.Nombre .. ": dentro del máximo autorizado")
+		prueba.comprobar(premio.Duracion > 0 and premio.Duracion <= 6, premio.Nombre .. ": dura un rato")
 	end
+	local P = C.Pique
+	prueba.comprobar(P.Premio.VelocidadExtra > ConfiguracionMulita.Galope.Debil.VelocidadExtra, "pique: más que un galope débil")
+	prueba.comprobar(P.Premio.VelocidadExtra < C.Evento.Premios[3].VelocidadExtra, "pique: menos que el súper turbo medio")
+	prueba.comprobar(P.MaximoRivales >= 1 and P.MaximoRivales <= 3, "pique: hasta 3 rivales")
+	prueba.comprobar(C.FactorLento > 0 and C.FactorLento < 1, "la cámara lenta frena")
 end
 
 prueba.terminar()

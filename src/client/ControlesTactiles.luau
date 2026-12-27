@@ -28,7 +28,6 @@ local RunService = game:GetService("RunService")
 local UserInputService = game:GetService("UserInputService")
 
 local ConfiguracionControles = require(ReplicatedStorage.Compartido.ConfiguracionControles)
-local ConfiguracionDuelo = require(ReplicatedStorage.Compartido.ConfiguracionDuelo)
 local ConfiguracionInterfaz = require(ReplicatedStorage.Compartido.ConfiguracionInterfaz)
 local EscalaInterfaz = require(script.Parent.EscalaInterfaz)
 
@@ -36,7 +35,7 @@ local Estilo = ConfiguracionControles.Tactil
 
 local ControlesTactiles = {}
 
-export type NombreBoton = "Izquierda" | "Derecha" | "Frenar" | "Galope" | "Poder" | "Reaparecer" | "Duelo"
+export type NombreBoton = "Izquierda" | "Derecha" | "Frenar" | "Galope" | "Poder" | "Reaparecer"
 
 local activos = UserInputService.TouchEnabled and not UserInputService.KeyboardEnabled
 
@@ -68,8 +67,6 @@ local DISPOSICION: { [string]: { izquierda: boolean, columna: number, fila: numb
 	Galope = { izquierda = false, columna = 0, fila = 0, grande = true, texto = "GALOPE" },
 	Frenar = { izquierda = false, columna = 1, fila = 0, grande = false, texto = "FRENAR" },
 	Poder = { izquierda = false, columna = 0, fila = 1, grande = false, texto = "PODER" },
-	-- Duelo de tiempo: arriba de ▶, al lado de VOLVER.
-	Duelo = { izquierda = true, columna = 1, fila = 1, grande = false, texto = "DUELO" },
 }
 
 -- Distancia desde el borde hasta el botón número "n" (0 = el más cercano): los
@@ -131,7 +128,7 @@ local function crearBoton(nombre: string)
 end
 
 -- Los botones que solo se ven en carrera.
-local SOLO_EN_CARRERA: { [string]: boolean } = { Reaparecer = true, Poder = true, Duelo = true }
+local SOLO_EN_CARRERA: { [string]: boolean } = { Reaparecer = true, Poder = true }
 
 -- ¿Algún dedo sigue apoyado en este botón? Olvida los dedos que ya se levantaron.
 local function apretado(boton: Boton): boolean
@@ -182,11 +179,7 @@ if activos then
 	nueva.DisplayOrder = ConfiguracionInterfaz.Capas.Controles
 	EscalaInterfaz.aplicar(nueva)
 	pantalla = nueva
-	for _, nombre in { "Izquierda", "Derecha", "Reaparecer", "Galope", "Frenar", "Poder", "Duelo" } do
-		-- Sin duelos (interruptor apagado), tampoco su botón.
-		if nombre == "Duelo" and not ConfiguracionDuelo.Activado then
-			continue
-		end
+	for _, nombre in { "Izquierda", "Derecha", "Reaparecer", "Galope", "Frenar", "Poder" } do
 		crearBoton(nombre)
 	end
 	nueva.Parent = Players.LocalPlayer:WaitForChild("PlayerGui")

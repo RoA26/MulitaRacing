@@ -16,9 +16,14 @@ local RunService = game:GetService("RunService")
 local UserInputService = game:GetService("UserInputService")
 
 local ConfiguracionControles = require(ReplicatedStorage.Compartido.ConfiguracionControles)
+local ConfiguracionPista = require(ReplicatedStorage.Compartido.ConfiguracionPista)
 local ControlesTactiles = require(script.Parent.ControlesTactiles)
 local ManejoArcade = require(ReplicatedStorage.Compartido.ManejoArcade)
 local MiMulita = require(script.Parent.MiMulita)
+local RutaPista = require(ReplicatedStorage.Compartido.RutaPista)
+
+local EstadoPartida = ReplicatedStorage:WaitForChild("EstadoPartida")
+local Automatico = ConfiguracionControles.DueloAutomatico
 
 local PedirReaparecer = ReplicatedStorage:WaitForChild("Remotos"):WaitForChild("PedirReaparecer") :: RemoteEvent
 
@@ -87,9 +92,46 @@ end
 -- ── Cada cuadro ─────────────────────────────────────────────────────────────
 -- PreSimulation se dispara justo ANTES de que Roblox calcule la física del
 -- cuadro: es el mejor momento para decirle a la mulita qué velocidad tener.
--- El giro del cuadro anterior y el que se mantiene durante un duelo.
-local ultimoGiro = 0
-local giroDuelo: number? = nil
+-- ── Manejo automático durante un duelo de flechas ──
+-- Mientras aprietas flechas no puedes manejar: la mulita sigue sola la línea
+-- central de la pista (la misma que sigue la IA), así no se va contra un muro
+-- ni se cae. Los puntos se leen de ConfiguracionPista (la pista actual la dice
+-- EstadoPartida.Pista) y se guardan para no rearmarlos en cada cuadro.
+local pistaGuardada: string? = nil
+local xs: { number } = {}
+local zs: { number } = {}
+local function lineaCentral(): ({ number }, { number })
+	local nombre = EstadoPartida:GetAttribute("Pista")
+	if nombre ~= pistaGuardada then
+		pistaGuardada = if typeof(nombre) == "string" then nombre else nil
+		xs, zs = {}, {}
+		for _, tema in ConfiguracionPista.Pistas do
+			if tema.Nombre == nombre then
+				for _, punto in tema.Puntos do
+					table.insert(xs, tema.Origen.X + punto.X)
+					table.insert(zs, tema.Origen.Z + punto.Z)
+				end
+			end
+		end
+	end
+	return xs, zs
+end
+
+-- El giro para seguir la pista. Si la mulita está lejos de la línea central
+-- (más que medio camino: va por un atajo, que es un puente recto), sigue
+-- derecho en vez de doblar hacia la pista y caerse del puente.
+local function giroAutomatico(m: BasePart): number
+	local lx, lz = lineaCentral()
+	if #lx < 2 then
+		return 0
+	end
+	local p = m.Position
+	local tx, tz, lateral = RutaPista.objetivo(lx, lz, p.X, p.Z, Automatico.DistanciaAdelante)
+	if lateral > ConfiguracionPista.Ancho / 2 then
+		return 0
+	end
+	return RutaPista.giro(estado.rumbo, RutaPista.angulo(tx - p.X, tz - p.Z), Automatico.GananciaGiro)
+end
 
 local function alSimular(dt: number)
 	local m = mulita
@@ -125,18 +167,10 @@ local function alSimular(dt: number)
 		acelerar = acelerar or (ConfiguracionControles.Tactil.AceleraSola and not frenarTactil)
 	end
 
-	-- En un duelo de tiempo las flechas y WASD sirven para la combinación (lo
-	-- marca el servidor en el atributo EnDuelo). Mientras tanto la mulita
-	-- acelera y mantiene el giro que llevaba al empezar el duelo: si te agarra
-	-- en una curva, sigue doblando en vez de irse derecho contra el muro.
+	-- En un duelo de flechas las flechas y WASD responden el duelo (lo marca
+	-- el servidor en el atributo EnDuelo): la mulita maneja sola.
 	if m:GetAttribute("EnDuelo") == true then
-		if giroDuelo == nil then
-			giroDuelo = ultimoGiro
-		end
-		giro, acelerar, frenar = giroDuelo or 0, true, false
-	else
-		giroDuelo = nil
-		ultimoGiro = giro
+		giro, acelerar, frenar = giroAutomatico(m), true, false
 	end
 
 	local entradas: ManejoArcade.Entradas = {

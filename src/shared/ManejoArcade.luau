@@ -120,7 +120,7 @@ function ManejoArcade.paso(
 	if Mulitas.efectoActivo(mulita, "SuenoHasta") then
 		velocidadMaxima *= ConfiguracionPoderes.Bostezo.FactorVelocidad
 	end
-	-- Duelo de tiempo: cámara lenta para TODOS mientras dura (lo decide el
+	-- Duelo de flechas: cámara lenta para TODOS mientras dura (lo decide el
 	-- servidor en LentoHasta). El tope baja y nadie puede ir más rápido, ni con
 	-- turbo. Ir más lento nunca molesta a la validación de velocidad.
 	local lentoHasta = EstadoPartida:GetAttribute("LentoHasta")

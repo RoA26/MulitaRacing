@@ -22,9 +22,8 @@ local ConfiguracionRed = {
 		-- Tienda: nadie compra o equipa más de un par de veces por segundo.
 		ComprarSkin = table.freeze({ Rafaga = 3, PorSegundo = 1 }),
 		EquiparSkin = table.freeze({ Rafaga = 4, PorSegundo = 2 }),
-		-- Duelo: pedirlo es raro; las teclas de la combinación llegan rápido
-		-- (4 en menos de un segundo), con lugar para algún error.
-		PedirDuelo = table.freeze({ Rafaga = 3, PorSegundo = 2 }),
+		-- Duelo de flechas: una respuesta por flecha (8 en unos 5 s), con lugar
+		-- para quien aprieta varias veces la misma.
 		TeclaDuelo = table.freeze({ Rafaga = 8, PorSegundo = 10 }),
 	}),
 }

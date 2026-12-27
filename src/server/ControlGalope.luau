@@ -276,28 +276,8 @@ function ControlGalope.llenarEstamina(piloto: Piloto)
 	end
 end
 
--- Gasta "cantidad" de estamina si alcanza (lo usa el duelo de tiempo).
--- Devuelve si se pudo.
-function ControlGalope.gastarEstamina(piloto: Piloto, cantidad: number): boolean
-	local estado = estados[piloto]
-	if estado == nil or estado.estamina < cantidad then
-		return false
-	end
-	estado.estamina -= cantidad
-	return true
-end
-
--- Devuelve estamina gastada (un duelo anulado porque nadie se unió), sin
--- pasarse del máximo.
-function ControlGalope.devolverEstamina(piloto: Piloto, cantidad: number)
-	local estado = estados[piloto]
-	if estado == nil then
-		return
-	end
-	estado.estamina = math.min(estado.estamina + math.max(cantidad, 0), Estamina.Maxima)
-end
-
--- Da un turbo de "extra" velocidad por "duracion" segundos (premio del duelo).
+-- Da un turbo de "extra" velocidad por "duracion" segundos (premio de los
+-- duelos).
 -- Usa los mismos atributos que el turbo del galope, así la validación de
 -- velocidad y el seguimiento de la carrera ya lo aceptan. Si ya había un turbo
 -- más fuerte, se queda el más fuerte.
@@ -313,6 +293,18 @@ function ControlGalope.darTurbo(piloto: Piloto, duracion: number, extra: number)
 	estado.turboTerminaEn = math.max(estado.turboTerminaEn, t + duracion)
 	estado.velocidadExtra = extra
 	RegistroVelocidad.anotar(piloto, string.format("turbo del duelo: +%.0f por %.1f s", extra, duracion))
+end
+
+-- Un súper turbo de regalo (premio del evento de duelo): el mismo turbo de
+-- arriba, más la estela arcoíris y los efectos de pantalla del súper turbo
+-- (atributo SuperTurboHasta), como el que se gana con la alfalfa.
+function ControlGalope.darSuperTurbo(piloto: Piloto, duracion: number, extra: number)
+	ControlGalope.darTurbo(piloto, duracion, extra)
+	local mulita = ServicioMulitas.obtener(piloto)
+	if mulita ~= nil then
+		mulita:SetAttribute("SuperTurboHasta", ahora() + duracion)
+		ponerEstela(mulita, duracion)
+	end
 end
 
 -- Llena la estamina y borra galopes a medias. La partida lo usa antes de cada

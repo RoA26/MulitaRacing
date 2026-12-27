@@ -14,6 +14,14 @@ local ConfiguracionControles = {
 		UmbralGatillo = 0.3,
 	}),
 
+	-- ── Manejo automático durante un duelo de flechas ──
+	-- (ver ManejoMulita): a qué distancia adelante mira por la línea central
+	-- (studs) y cuánto gira por cada radián de diferencia (como la IA).
+	DueloAutomatico = table.freeze({
+		DistanciaAdelante = 20,
+		GananciaGiro = 1.5,
+	}),
+
 	-- ── Pantalla táctil ──
 	Tactil = table.freeze({
 		-- En el celular la mulita acelera sola mientras no frenes: con dos dedos

@@ -52,8 +52,10 @@ function Mulitas.efectoActivo(mulita: BasePart, atributo: string): boolean
 end
 
 -- ¿La protege el poncho giratorio? Entonces ningún poder de otro la toca.
+-- También la protege estar en un duelo de flechas (atributo EnDuelo, lo pone
+-- ControlDuelo): mientras aprietas flechas no te pueden pegar.
 function Mulitas.protegida(mulita: BasePart): boolean
-	return Mulitas.efectoActivo(mulita, "ProtegidaHasta")
+	return Mulitas.efectoActivo(mulita, "ProtegidaHasta") or mulita:GetAttribute("EnDuelo") == true
 end
 
 return Mulitas
