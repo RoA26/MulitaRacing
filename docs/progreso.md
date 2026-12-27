@@ -818,3 +818,21 @@ rendimiento en un teléfono de verdad. La lista para Aatenea está en
    tienes que probar tú: mando, celular, otra persona, sonido, el atajo del
    Volcán, las misiones al cambiar el día y las skins nuevas.
 
+## Séptima tanda — atajo del Volcán y 3 carreras por pista (26/12/2026)
+
+### Registro de cambios
+
+(en curso)
+
+## Octava tanda — varios jugadores, primera vez, monedas y memoria (26/12/2026)
+
+### Registro de cambios
+
+1. **Ritmo de monedas** (ConfiguracionTienda, prueba de la tienda): la
+   primera skin (Nieve) baja de 100 a 60 monedas, unas 3 carreras llegando a
+   mitad de tabla. Las demás no cambian: de 5,8 a 14,6 carreras llegando 4º
+   (tabla completa en la decisión 100). Prueba nueva: la primera skin en 3
+   carreras o menos llegando 5º, y no en una sola carrera llegando 1º.
+   No probado en Studio: comprarla con exactamente 60 monedas (usa el mismo
+   código de compra que ya estaba probado).
+

@@ -25,9 +25,11 @@ end
 local rgb = Color3.fromRGB
 
 local Skins: { [string]: Skin } = {
+	-- La primera skin se consigue en unas 3 carreras llegando a mitad de
+	-- tabla (ver la prueba de la tienda): así el primer premio llega pronto.
 	Nieve = {
 		Nombre = "Nieve",
-		Precio = 100,
+		Precio = 60,
 		Colores = colores(rgb(245, 248, 255), rgb(200, 220, 240), rgb(225, 232, 245), rgb(255, 210, 215), rgb(170, 200, 235)),
 	},
 	Menta = {

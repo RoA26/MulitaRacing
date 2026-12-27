@@ -32,6 +32,18 @@ end
 local porCarrera = ReglasTienda.monedasPorCarrera(4, true, 24, Premios)
 prueba.comprobar(masCara / porCarrera <= 15, string.format("la skin más cara pide %.0f carreras", masCara / porCarrera))
 
+-- La primera skin llega pronto: la más barata, en unas 3 carreras llegando
+-- 5º (quien empieza suele terminar en la mitad de abajo), y no en menos de 2
+-- llegando 1º (si no, sería un regalo).
+local masBarata = math.huge
+for _, skin in ConfiguracionTienda.Skins do
+	masBarata = math.min(masBarata, skin.Precio)
+end
+local quinto = ReglasTienda.monedasPorCarrera(5, true, 24, Premios)
+local primero = ReglasTienda.monedasPorCarrera(1, true, 24, Premios)
+prueba.comprobar(masBarata / quinto <= 3, string.format("la primera skin pide %.1f carreras llegando 5º", masBarata / quinto))
+prueba.comprobar(masBarata / primero > 1, "la primera skin no sale con una sola carrera")
+
 -- ── Solo cosméticos ──
 local PERMITIDOS = { Nombre = true, Precio = true, Colores = true }
 local PARTES = { "Cuerpo", "Crin", "Patas", "Hocico", "Manchas" }

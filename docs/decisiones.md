@@ -448,3 +448,17 @@ y cambiarla si no convence.
     también el UserId. Así, si un jugador pide que borren sus datos (derecho
     al olvido, RTBF), Roblox puede hacerlo solo, una vez registrado el formato
     de clave en el Creator Hub (ver docs/para-publicar.md).
+
+## Octava tanda — varios jugadores, primera vez, monedas y memoria
+
+100. **La primera skin cuesta 60 (antes 100).** Con los premios por puesto
+     (50, 40, 32, 26, 22, 18, 15, 12), una persona que empieza y llega a mitad
+     de tabla junta 60 en unas 3 carreras (2,3 llegando 4º, 2,7 llegando 5º,
+     3,3 llegando 6º). Antes eran 4 a 6. No se tocaron los premios ni las
+     demás skins: subir los premios abarataría todo, y la más cara ya está en
+     el límite de 15 carreras. Carreras por skin llegando 4º (26 monedas):
+     Nieve 2,3; Menta, Lavanda y Dulce de leche 5,8; Brasa, Yerba y Sandía
+     7,7; Medianoche, Cebra y Atardecer 9,6; Dorada y Tormenta 11,5; Chicle
+     13,5; Lava 14,6. Las misiones diarias suman unas 2 a 4 carreras más de
+     monedas por día. La prueba de la tienda vigila la primera skin
+     (3 carreras llegando 5º como máximo, y más de una llegando 1º).
