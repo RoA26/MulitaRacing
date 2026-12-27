@@ -748,11 +748,16 @@ rendimiento en un teléfono de verdad. La lista para Aatenea está en
      puente medía 16. El piloto automático se caía por el costado del puente,
      y así podía caerse también quien no tomaba el atajo. Ahora el muro tiene
      solo el hueco del puente, y el puente mide 20.
-   - **No probado: cruzar el puente.** El piloto automático que uso para
-     probar entra al puente pero se pasa de giro y se cae (5 veces en una
-     carrera). Es un piloto torpe (gira de golpe), así que no prueba que una
-     persona no pueda, pero tampoco que pueda. Hay que probarlo a mano
-     (docs/para-publicar.md).
+   - **No probado: cruzar el puente entero.** Con el piloto automático que
+     uso para probar, en 3 carreras del Volcán: siguió de largo y chocó el
+     muro después del hueco (la mulita sigue deslizando mientras dobla), entró
+     en diagonal y se cayó por el costado, y una vez llegó a la mitad del
+     puente antes de caerse; también se trabó contra la punta del muro en la
+     entrada. Al darle una línea de persona (doblar antes, por afuera)
+     mejoró, pero no llegó a cruzar. Es un piloto torpe (gira de golpe y no
+     corrige el derrape), así que esto no prueba que una persona no pueda,
+     pero tampoco que pueda. Hay que probarlo a mano (docs/para-publicar.md);
+     si resulta casi imposible, ensanchar el puente o el hueco.
 4. **Auditoría de todo lo nuevo** (duelo, misiones y récords, poderes, skins,
    Volcán), leído como si fuera código de otra persona. Arreglado (decisiones
    97 a 99):

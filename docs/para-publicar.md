@@ -94,7 +94,12 @@ Marca cada cosa al probarla. Entre paréntesis, por qué no la probé yo.
 - [ ] **El atajo del Volcán, manejando tú.** El piloto automático que usé para
       probar es más torpe que una persona. El puente tiene que dar miedo pero
       poder cruzarse; si casi nadie lo logra, se ensancha
-      (`ConfiguracionPista`, Volcán → `Atajos` → `Ancho`).
+      (`ConfiguracionPista`, Volcán → `Atajos` → `Ancho`). Consejo para
+      intentarlo: ir por el lado de afuera (izquierdo) del brazo que baja,
+      frenar y empezar a doblar antes del hueco, porque la mulita sigue
+      deslizando mientras dobla. Fíjate también si la mulita se traba en las
+      puntas del muro, a la entrada del puente (al piloto automático le
+      pasó una vez).
 - [ ] Una carrera en cada pista con el duelo activado, intentando ganar: ¿la
       IA difícil se puede ganar? ¿La fácil es demasiado fácil?
 - [ ] Las misiones al cambiar el día: a las 0:00 de Argentina y Uruguay (3:00
