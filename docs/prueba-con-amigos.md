@@ -25,7 +25,9 @@ después con 4 a 8. Anota lo que pase (con la hora, si puedes) y pásamelo.
 4. **Votar pista**: los dos votan pistas distintas. Gana la que tocaba por
    turno si una de las dos es esa; si no, la primera en el orden Pradera,
    Cañón, Glaciar, Volcán. Comprueba que se corra la que dice el aviso.
-5. **Carrera**: corran. Usen el galope, los poderes y, si sale, un duelo.
+5. **Carrera**: corran. Usen el galope y los poderes. En la mitad de la
+   carrera llega el evento "LAS PALABRAS NO IMPORTAN" (flechas para todos).
+   Si a alguien le sale el poder "¡Pique!", que lo use cerca del otro.
 6. **Revancha**: en los resultados, los dos aprietan "Revancha en esta
    pista". En el lobby, los dos tienen que aparecer listos y la pista debe
    ser la misma.

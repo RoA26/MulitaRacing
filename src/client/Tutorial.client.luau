@@ -4,8 +4,10 @@
 --   1. En la cuenta regresiva: cómo manejar.
 --   2. Unos segundos después del "¡YA!": cómo se hace el galope.
 --   3. Después del primer galope: la estamina y qué es un perfecto.
---   4. La primera vez que agarras un poder: cómo usarlo.
+--   4. La primera vez que agarras un poder: cómo usarlo (el pique tiene su
+--      propio consejo: hay que usarlo cerca de rivales).
 --   5. Más adelante: cómo reaparecer si te atascas.
+--   6. Después de tu primer duelo de flechas: cómo se gana.
 -- Cada consejo se muestra una sola vez, y al terminar esa carrera no aparecen
 -- más. Los textos dependen de con qué se está jugando (teclado, mando o
 -- pantalla táctil), mirando lo último que se usó.
@@ -28,6 +30,7 @@ local Estilo = ConfiguracionInterfaz.Tutorial
 local jugador = Players.LocalPlayer
 local EstadoPartida = ReplicatedStorage:WaitForChild("EstadoPartida")
 local ResultadoGalope = ReplicatedStorage:WaitForChild("Remotos"):WaitForChild("ResultadoGalope") :: RemoteEvent
+local AvisoDuelo = ReplicatedStorage:WaitForChild("Remotos"):WaitForChild("AvisoDuelo") :: RemoteEvent
 
 local mulita: BasePart? = nil
 MiMulita.alAparecer(function(nueva: BasePart)
@@ -92,6 +95,16 @@ local TEXTOS: { [string]: { [Dispositivo]: string } } = {
 		mando = "¡Agarraste un poder! Aprieta X para usarlo",
 		tactil = "¡Agarraste un poder! Toca PODER para usarlo",
 	},
+	Pique = {
+		teclado = "¡Pique! Aprieta E cerca de rivales: los retas a un duelo de flechas",
+		mando = "¡Pique! Aprieta X cerca de rivales: los retas a un duelo de flechas",
+		tactil = "¡Pique! Toca PODER cerca de rivales: los retas a un duelo de flechas",
+	},
+	Duelo = {
+		teclado = "Duelo: fallar no corta, sigue la próxima flecha. Gana quien acierta más",
+		mando = "Duelo: fallar no corta, sigue la próxima flecha. Gana quien acierta más",
+		tactil = "Duelo: fallar no corta, sigue la próxima flecha. Gana quien acierta más",
+	},
 	Reaparecer = {
 		teclado = "¿Atascado? R te devuelve al último checkpoint",
 		mando = "¿Atascado? Y te devuelve al último checkpoint",
@@ -125,6 +138,18 @@ ResultadoGalope.OnClientEvent:Connect(function(resultado: string)
 	end
 end)
 
+-- Después del primer duelo en que estuviste, cómo se gana.
+AvisoDuelo.OnClientEvent:Connect(function(que: any, datos: any)
+	if que ~= "Resultado" or typeof(datos) ~= "table" or typeof(datos.Tabla) ~= "table" then
+		return
+	end
+	for _, fila in datos.Tabla do
+		if typeof(fila) == "table" and fila.Nombre == jugador.DisplayName then
+			pedir("Duelo")
+		end
+	end
+end)
+
 RunService.RenderStepped:Connect(function()
 	if terminado then
 		return
@@ -146,7 +171,10 @@ RunService.RenderStepped:Connect(function()
 				pedir("Reaparecer")
 			end
 			local m = mulita
-			if m ~= nil and typeof(m:GetAttribute("Poder")) == "string" then
+			local poder = if m ~= nil then m:GetAttribute("Poder") else nil
+			if poder == "Pique" then
+				pedir("Pique")
+			elseif typeof(poder) == "string" then
 				pedir("Poder")
 			end
 		end

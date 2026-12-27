@@ -1220,7 +1220,8 @@ Meta: que corran hasta 8 personas reales; las IA solo llenan lugares vacíos.
 ### Pendiente en cola (anotado por si la sesión se corta)
 Todo lo que falta necesita Studio, y el Play del MCP quedó trabado desde el
 apagón ("Start play hasn't finished yet"); hay que cerrar y abrir Studio.
-- Probar en Studio la sala de espera, la revancha, mirar la carrera y entrar
+- (Studio volvió a funcionar: la sala de espera ya se vio en pantalla.)
+- Probar en Studio la revancha, mirar la carrera y entrar
   en la cuenta (con 1 jugador; con 2, usar "Servidor y clientes").
 - Conexión lenta con el simulador de red de Studio (movimiento, choques,
   poderes, duelo, velocidad).
@@ -1232,3 +1233,39 @@ apagón ("Start play hasn't finished yet"); hay que cerrar y abrir Studio.
   actuales, rendimiento con 8, capturas de frente, lado y cámara de juego;
   resumen de 15 líneas). No se empezó: es casi todo visual y sin Studio no
   se puede mirar ni medir.
+
+## Decimoquinta tanda — duelos de flechas (27/12/2026)
+
+Reemplaza el duelo de tiempo (tecla Q, estamina, ventana para unirse, "el
+primer error corta"). Detalles en docs/decisiones.md (119).
+
+1. **Reglas** (ReglasDuelo): 8 flechas de 0,7 s a 0,35 s, fallar no corta,
+   gana quien acierta más, empates comparten premio, cero aciertos sin
+   premio, margen de lag según el ping (0,05 a 0,15 s), respuestas antes de
+   0,12 s no valen. Pruebas: fallar y seguir, empates, desconexión, lag,
+   trampas, IA por dificultad (Fácil 3,3 · Normal 5,0 · Difícil 6,5 de 8).
+2. **Evento "LAS PALABRAS NO IMPORTAN"**: una vez por carrera, entre el 30 %
+   y el 70 %; premios súper turbo demencial, fuerte y medio.
+3. **Poder "¡Pique!"**: reta a hasta 3 rivales a 60 studs; sin nadie no se
+   gasta; turbo fuerte al ganador; "¡METIÓ EL PIQUE!" o "¡DEJÓ EL PELERO!".
+4. **Durante el duelo**: cámara lenta, la mulita maneja sola (RutaPista),
+   sin golpes, sin castigos de velocidad. Celular: deslizar el dedo.
+5. Tutorial (consejos del pique y del duelo), misión "Gana un duelo", textos.
+
+### Probado en Studio
+- Una carrera por pista (Pradera ×2, Cañón, Glaciar, Volcán) con los dos
+  duelos: un evento por carrera, piques entre IA y con el jugador, empates
+  compartiendo premio, sin errores en la consola y sin informes de
+  velocidad. El piloto de prueba no se cayó durante los duelos.
+- Capturas en PC (flecha, franjas del pique, premio) y en un iPhone 17 Pro
+  simulado (flecha; la capa del dedo se activa y la ayuda dice "Desliza").
+- Ajustes por lo visto: entre duelos 15 s (con 6 s hubo 5 piques en un
+  minuto), el pique sale menos en las cajas, la flecha más arriba (tapaba
+  la mulita), las franjas debajo del panel de posición, el podio del
+  evento en dos líneas.
+
+### Sin probar
+- Deslizar el dedo de verdad (el simulador no manda toques desde aquí).
+- "Efectos reducidos" en pantalla, y el aviso de 1,5 s en captura (la
+  captura llega tarde; el texto sí se comprobó desde el cliente).
+- Con 2 personas reales y con lag real.

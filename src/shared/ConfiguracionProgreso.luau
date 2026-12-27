@@ -11,7 +11,8 @@
 --   Ganar:     terminar 1º
 --   Perfectos: un galope perfecto
 --   Poderes:   usar un poder
---   Duelos:    ganar un duelo de tiempo
+--   Duelos:    ganar un duelo de flechas (un pique, o el 1º puesto del
+--              evento "LAS PALABRAS NO IMPORTAN")
 export type TipoMision = "Carreras" | "Podio" | "Ganar" | "Perfectos" | "Poderes" | "Duelos"
 
 export type Mision = {
@@ -50,8 +51,8 @@ local ConfiguracionProgreso = {
 		mision("Perfectos10", "Haz 10 galopes perfectos", "Perfectos", 10, 50),
 		mision("Perfectos25", "Haz 25 galopes perfectos", "Perfectos", 25, 90),
 		mision("Poderes5", "Usa 5 poderes", "Poderes", 5, 50),
-		mision("Duelos1", "Gana un duelo de tiempo", "Duelos", 1, 60),
-		mision("Duelos3", "Gana 3 duelos de tiempo", "Duelos", 3, 110),
+		mision("Duelos1", "Gana un duelo", "Duelos", 1, 60),
+		mision("Duelos3", "Gana 3 duelos", "Duelos", 3, 110),
 		mision("Pradera2", "Termina 2 carreras en la Pradera", "Carreras", 2, 70, "Pradera"),
 		mision("Canon2", "Termina 2 carreras en el Cañón", "Carreras", 2, 70, "Cañón"),
 		mision("Glaciar2", "Termina 2 carreras en el Glaciar", "Carreras", 2, 70, "Glaciar"),

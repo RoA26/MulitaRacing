@@ -692,3 +692,42 @@ y cambiarla si no convence.
     poco. Ahora se le da a cada tecla un momento "virtual" (la anterior +
     IntervaloMinimo) y se la cuenta. Sigue valiendo ReaccionMinima (nadie
     aprieta antes de ver la combinación) y el primer error termina el duelo.
+
+119. **Duelos de flechas: el evento "LAS PALABRAS NO IMPORTAN" y el poder
+    "¡PIQUE!"** (ReglasDuelo, ControlDuelo, DueloCliente, RutaPista;
+    27/12/2026). Reemplazan al duelo de tiempo (tecla Q, estamina, ventana
+    para unirse y "el primer error corta"), que se borró. La decisión 118
+    (teclas amontonadas) queda sin efecto: ahora cada respuesta dice a qué
+    flecha corresponde, así que no se pueden mezclar.
+    - Flechas de a una, iguales para todos: 8, de 0,7 s a 0,35 s, bajando
+      cada vez el mismo porcentaje, con 0,3 s de pausa. Fallar o no
+      responder no corta. Solo vale la primera respuesta de cada flecha.
+    - Cada flecha se manda recién cuando sale (nadie la sabe antes). Una
+      respuesta antes de 0,12 s no vale (solo un programa reacciona así) y no
+      cuenta como fallo. El lag se compensa con el ping del jugador, entre
+      0,05 y 0,15 s: nadie puede pedir más.
+    - Empates: los puestos se comparten como en cualquier deporte (dos
+      primeros y después un tercero) y los empatados reciben el mismo
+      premio. En el pique ganan todos los que empatan arriba. Con cero
+      aciertos no hay premio.
+    - Mientras dura: cámara lenta para todos (como el duelo viejo), los
+      participantes no reciben golpes (EnDuelo cuenta como protección), su
+      mulita maneja sola por la línea central (en un atajo, lejos de la
+      línea, sigue derecho para no caerse del puente) y el control de
+      velocidad no castiga (ni 2 s después).
+    - Evento: cuando el primero pasa un punto al azar entre el 30 % y el 70 %
+      de la carrera. Si había un pique, espera; si el primero ya pasó el 85 %,
+      se suspende. Premios: súper turbo demencial (+75 por 4 s), fuerte (+60
+      por 3,5 s) y medio (+45 por 3 s), con la estela y los efectos del
+      súper turbo.
+    - Pique: reta a los 3 rivales más cercanos (hasta 60 studs). Si no hay
+      nadie, u otro duelo está en curso, el poder no se gasta. Premio: turbo
+      fuerte (+40 por 2,5 s).
+    - Entre un duelo y otro, 15 s. Con 6 s, en Studio hubo 5 piques en menos
+      de un minuto y media carrera iba en cámara lenta; por eso, además, el
+      pique sale poco en las cajas (4-6 de cada ~100).
+    - La misión "Gana un duelo" cuenta un pique ganado o el 1º puesto del
+      evento.
+    - Celular: una capa transparente encima de todo recibe el dedo mientras
+      dura el duelo; cuenta en cuanto el dedo se movió 30 puntos, sin esperar
+      a que lo levante.

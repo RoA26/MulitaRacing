@@ -91,15 +91,16 @@ Actualizado el 26/12/2026, al terminar la octava tanda.
 Marca cada cosa al probarla. Entre paréntesis, por qué no la probé yo.
 
 ### Con un mando (no hay uno conectado)
-- [ ] Manejar, galopar (A), usar poder (X), reaparecer (Y), pedir duelo (B).
-- [ ] La combinación del duelo con la cruz.
+- [ ] Manejar, galopar (A), usar poder (X), reaparecer (Y).
+- [ ] Responder las flechas del duelo con la cruz.
 - [ ] Los menús con el mando: abrir la tienda, las misiones y Opciones, y
       salir con B. Ojo con A: el galope la toma todo el tiempo. Si A no
       aprieta los botones de los menús, hay que cambiarlo como se hizo con B.
 
 ### En un celular de verdad (en el simulador, el mouse no cuenta como dedo)
 - [ ] Botones táctiles: tamaño y lugar, sin taparse con la cámara.
-- [ ] Botón DUELO y las cuatro flechas del duelo.
+- [ ] Responder las flechas del duelo deslizando el dedo (en cualquier
+      lugar de la pantalla, sin apretar otros botones).
 - [ ] Desplazar la lista de la tienda (14 skins) y el panel de misiones.
 - [ ] Que la pantalla no gire a vertical.
 - [ ] El anillo del velocímetro alrededor de la mulita: que se vea y que no
@@ -108,7 +109,8 @@ Marca cada cosa al probarla. Entre paréntesis, por qué no la probé yo.
       gastan 1 a 3 ms por cuadro; lo que más pesa es dibujar la pista).
 
 ### Con otra persona (con cuentas de verdad y lag de verdad)
-- [ ] Una carrera con 2 o más personas, y un duelo entre ellas.
+- [ ] Una carrera con 2 o más personas: el evento "LAS PALABRAS NO
+      IMPORTAN" y un pique entre ellas.
 - [ ] Que una se vaya en medio de un duelo.
 - [ ] Salir y volver a entrar: las monedas y las skins siguen ahí.
 - [ ] La tabla de mejores tiempos con récords de las dos cuentas.

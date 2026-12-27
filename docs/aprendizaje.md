@@ -1007,3 +1007,18 @@ se puede invitar.
 **UIGridLayout y AutomaticSize**: UIGridLayout acomoda los hijos en una
 grilla de celdas iguales (por ejemplo, los nombres en dos columnas).
 AutomaticSize hace que un marco crezca solo según lo que tiene adentro.
+
+**Player:GetNetworkPing()**: cuánto tarda la conexión de un jugador, en
+segundos. El duelo lo usa para darle un poco de margen a quien tiene mal
+internet (con un tope, para que nadie pueda pedir de más).
+
+**UserInputService.TouchMoved**: avisa cada vez que un dedo se mueve en la
+pantalla, con su posición. Comparando con dónde se apoyó, se sabe hacia
+dónde deslizó.
+
+**Players:GetUserThumbnailAsync**: da la imagen del avatar de un jugador
+(por ejemplo, la cara) para ponerla en un ImageLabel. Tarda un poco (es
+"Async"), por eso se pide en un task.spawn y dentro de pcall.
+
+**RunService:IsStudio()**: true si el juego corre en Studio. Sirve para
+cosas de prueba que no deben existir en el juego publicado.
