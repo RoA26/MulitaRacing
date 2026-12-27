@@ -448,16 +448,16 @@ local function construirUnaPista(tema: Tema, padre: Instance): DatosPista
 	-- empuje lo calcula el manejo con las mismas medidas (VientosPista).
 	for numero, zona in VientosPista.dePista(tema.Nombre) do
 		local columna = crearBloque("Viento" .. numero, zona.mitad * 2, zona.ubicacion, Pista.ColorViento, carpeta)
-		columna.Material = Enum.Material.ForceField
+		columna.Material = Enum.Material.Neon
 		columna.Transparency = Pista.TransparenciaViento
 		columna.CastShadow = false
 		hacerFantasma(columna)
 		local rayitas = Instance.new("ParticleEmitter")
 		rayitas.Name = "Rayitas"
-		rayitas.Color = ColorSequence.new(Color3.new(1, 1, 1))
+		rayitas.Color = ColorSequence.new(Pista.ColorViento)
 		rayitas.LightEmission = 0.4
 		rayitas.Transparency = NumberSequence.new(0.2, 1)
-		rayitas.Size = NumberSequence.new(0.5, 0.1)
+		rayitas.Size = NumberSequence.new(1, 0.3)
 		rayitas.Lifetime = NumberRange.new(0.8, 1.2)
 		rayitas.Speed = NumberRange.new(25, 40)
 		rayitas.Rate = Pista.RayitasViento

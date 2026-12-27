@@ -732,10 +732,11 @@ local ConfiguracionPista = {
 	AlturaBarrera = 14,
 
 	-- Los vientos de los saltos (solo se ven: el empuje está en VientosPista).
-	-- Una columna que brilla (material ForceField) y rayitas que suben.
-	ColorViento = Color3.fromRGB(170, 220, 255),
-	TransparenciaViento = 0.2,
-	RayitasViento = 60,
+	-- Una columna que brilla (Neon casi transparente) y rayitas celestes que
+	-- suben. (Con ForceField casi no se veía contra el cielo claro.)
+	ColorViento = Color3.fromRGB(120, 190, 255),
+	TransparenciaViento = 0.82,
+	RayitasViento = 150,
 	-- Cuánto se pasa el viento del borde del camino, a cada lado (studs).
 	MargenLadoViento = 6,
 	-- El viento lleva suave hacia el centro del camino: busca una velocidad de
