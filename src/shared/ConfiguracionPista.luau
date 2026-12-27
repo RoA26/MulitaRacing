@@ -1,6 +1,6 @@
 --!strict
 -- ConfiguracionPista
--- Las 4 pistas (cada una con su forma y su tema) y lo que comparten: medidas del
+-- Las 5 pistas (cada una con su forma y su tema) y lo que comparten: medidas del
 -- camino, checkpoints, la parrilla de salida y el lobby.
 -- La pista se construye por código (ver ConstruirPista) a partir de estos datos:
 -- así, para cambiar una curva, basta con mover un punto aquí.
@@ -114,6 +114,34 @@ type Atajo = {
 	TramoLlegada: number,
 }
 
+-- Un salto: un hueco en el camino (sin piso ni muros) dentro de un tramo
+-- plano, entre dos fracciones del tramo. Con Desde = 0 el hueco empieza justo
+-- donde termina el tramo anterior: si ese tramo es una rampa, se sale volando.
+-- Encima de cada hueco va un viento (ver Viento) que te lleva hasta el otro
+-- lado. Quien se cae reaparece en el último checkpoint (antes del salto).
+type Salto = {
+	Tramo: number,
+	Desde: number,
+	Hasta: number,
+}
+
+-- Un viento que empuja hacia arriba, en un pedazo de un tramo (entre dos
+-- fracciones), del ancho del camino. Lo aplica el manejo (VientosPista): en el
+-- aire, mientras estás adentro, sube tu velocidad hacia arriba de a poco.
+-- Solo cambia la parte vertical: la validación de velocidad mide lo horizontal.
+type Viento = {
+	Tramo: number,
+	Desde: number,
+	Hasta: number,
+	-- Desde cuánto debajo del camino y hasta cuánto encima llega (studs).
+	Abajo: number,
+	Alto: number,
+	-- Cuánto empuja hacia arriba (studs/s por segundo; la gravedad es ~196) y
+	-- la velocidad de subida máxima (studs/s).
+	Empuje: number,
+	VelocidadSubida: number,
+}
+
 -- Todo lo que cambia de una pista a otra.
 type Tema = {
 	Nombre: string,
@@ -139,6 +167,9 @@ type Tema = {
 	Semilla: number,
 	-- Atajos (solo algunas pistas los tienen).
 	Atajos: { Atajo }?,
+	-- Saltos y vientos (solo el Cielo los tiene).
+	Saltos: { Salto }?,
+	Vientos: { Viento }?,
 }
 
 -- ── Pista 1: Pradera ─────────────────────────────────────────────────────────
@@ -543,6 +574,113 @@ local Volcan: Tema = {
 	}),
 }
 
+-- ── Pista 5: Cielo ───────────────────────────────────────────────────────────
+-- Entre las nubes: rampas gigantes, dos saltos larguísimos con viento hacia
+-- arriba e islas flotantes alrededor. Piezas simples: el diseño final se hará
+-- después. Vista desde arriba:
+--
+--   15 ──────── 14 ── 13 ── 12   ← bajada (14-13) y curva
+--  ╱                          ╲
+-- 16                           11   ← aterrizaje del salto 2
+--  1                           ┊    ← salto 2 (hueco con viento, tramo 10)
+--  │ (largada)                 10   ← rampa chica (9-10)
+--  │                           9
+--  │                           ┃    ← bajada larga (8-9)
+--  2                           8
+--   ╲                         7
+--    3 ── 4 ━━ 5 ┄┄┄┄┄┄┄ 6 ──╯      ← rampa gigante (4-5) y salto 1 (tramo 5)
+local Cielo: Tema = {
+	Nombre = "Cielo",
+	Origen = Vector3.new(-1300, 100, 0),
+	Puntos = table.freeze({
+		Vector3.new(-220, 0, 200), -- 1: recta principal
+		Vector3.new(-220, 0, -180), -- 2
+		Vector3.new(-160, 0, -260), -- 3: curva
+		Vector3.new(-80, 0, -260), -- 4: pie de la rampa gigante
+		Vector3.new(80, 40, -260), -- 5: arriba (40 de alto): empieza el salto 1
+		Vector3.new(300, 40, -260), -- 6: fin del aterrizaje
+		Vector3.new(360, 40, -200), -- 7: curva arriba
+		Vector3.new(360, 40, -100), -- 8: empieza la bajada larga
+		Vector3.new(360, 0, 60), -- 9: abajo: empieza la rampa chica
+		Vector3.new(360, 20, 140), -- 10: arriba (20): empieza el salto 2
+		Vector3.new(360, 20, 320), -- 11: fin del aterrizaje
+		Vector3.new(300, 20, 380), -- 12: curva
+		Vector3.new(200, 20, 380), -- 13: empieza la bajada
+		Vector3.new(120, 0, 380), -- 14: abajo
+		Vector3.new(-160, 0, 380), -- 15: curva
+		Vector3.new(-220, 0, 320), -- 16: curva hacia la recta
+	}),
+	Checkpoints = table.freeze({
+		lugar(1, 0.3), -- línea de salida/meta
+		lugar(2, 0.5),
+		lugar(4, 0.4), -- antes de la rampa: quien cae en el salto 1 vuelve aquí
+		lugar(6, 0.5), -- después del salto 1
+		lugar(7, 0.5),
+		lugar(8, 0.9), -- al pie de la bajada: quien cae en el salto 2 vuelve aquí
+		lugar(11, 0.5), -- después del salto 2
+		lugar(13, 0.5),
+		lugar(15, 0.5),
+	}),
+	CajasPoder = table.freeze({
+		fila(1, 0.6),
+		fila(7, 0.5),
+		fila(12, 0.5),
+		fila(15, 0.5),
+	}),
+	ColorCamino = Color3.fromRGB(235, 238, 248), -- mármol claro
+	MaterialCamino = "Marble",
+	ColorMuro = Color3.fromRGB(150, 190, 255), -- celeste
+	MaterialMuro = "SmoothPlastic",
+	Decoracion = table.freeze({
+		-- Nubecitas sobre los muros (bolas blancas).
+		Tipo = "Arbusto",
+		Separacion = 24,
+		TamanoMinimo = 3,
+		TamanoMaximo = 5,
+		Colores = table.freeze({
+			Color3.fromRGB(255, 255, 255),
+			Color3.fromRGB(235, 242, 255),
+		}),
+		Material = "SmoothPlastic",
+	}),
+	Ambiente = table.freeze({
+		Hora = 13.5,
+		ColorAmbiente = Color3.fromRGB(170, 190, 230),
+		Brillo = 2.6,
+		Atmosfera = table.freeze({
+			Densidad = 0.28,
+			Color = Color3.fromRGB(200, 225, 255),
+			Decaimiento = Color3.fromRGB(150, 185, 245),
+			Neblina = 0.5,
+			Resplandor = 0.6,
+		}),
+		Nubes = table.freeze({ Cobertura = 0.75, Densidad = 0.45, Color = Color3.fromRGB(255, 255, 255) }),
+	}),
+	Paisaje = table.freeze({
+		Tipo = "Islas",
+		Cantidad = 45,
+		-- Abajo, un mar de nubes (solo se ve: nadie llega a tocarlo).
+		ColorSuelo = Color3.fromRGB(250, 252, 255),
+		MaterialSuelo = "SmoothPlastic",
+		Colores = table.freeze({
+			Color3.fromRGB(110, 170, 80),
+			Color3.fromRGB(90, 150, 70),
+		}),
+		Material = "Grass",
+	}),
+	Semilla = 5,
+	Saltos = table.freeze({
+		-- Salto 1: sale volando de la rampa gigante; 121 studs de hueco.
+		table.freeze({ Tramo = 5, Desde = 0, Hasta = 0.55 }),
+		-- Salto 2: sale de la rampa chica; 99 studs de hueco.
+		table.freeze({ Tramo = 10, Desde = 0, Hasta = 0.55 }),
+	}),
+	Vientos = table.freeze({
+		table.freeze({ Tramo = 5, Desde = 0, Hasta = 0.6, Abajo = 30, Alto = 16, Empuje = 240, VelocidadSubida = 14 }),
+		table.freeze({ Tramo = 10, Desde = 0, Hasta = 0.6, Abajo = 30, Alto = 16, Empuje = 240, VelocidadSubida = 14 }),
+	}),
+}
+
 local ConfiguracionPista = {
 	-- Las pistas, en el orden en que se corren (después de la última, vuelve a
 	-- la primera).
@@ -554,6 +692,7 @@ local ConfiguracionPista = {
 		table.freeze(Canon),
 		table.freeze(Glaciar),
 		table.freeze(Volcan),
+		table.freeze(Cielo),
 	}),
 
 	-- Todo se levanta a esta altura (el lobby y las pistas). Así, caerse del borde
@@ -591,6 +730,23 @@ local ConfiguracionPista = {
 	-- de la mulita (ReglasPoderes.prueba lo comprueba) y más baja que los
 	-- checkpoints.
 	AlturaBarrera = 14,
+
+	-- Los vientos de los saltos (solo se ven: el empuje está en VientosPista).
+	-- Una columna que brilla (material ForceField) y rayitas que suben.
+	ColorViento = Color3.fromRGB(170, 220, 255),
+	TransparenciaViento = 0.2,
+	RayitasViento = 60,
+	-- Cuánto se pasa el viento del borde del camino, a cada lado (studs).
+	MargenLadoViento = 6,
+	-- El viento lleva suave hacia el centro del camino: busca una velocidad de
+	-- costado de Fuerza × (studs fuera del centro), y se acerca a ella a esta
+	-- Rapidez (por segundo). Nunca hace más rápida a la mulita.
+	CentradoViento = table.freeze({ Fuerza = 1.2, Rapidez = 2.5 }),
+	-- Y empuja hacia adelante a quien va lento, hasta VelocidadMinima (con
+	-- esta Aceleracion, en studs/s por segundo). Quien llega lento al tope de
+	-- la rampa tardaría el doble en cruzar; así los saltos no separan tanto a
+	-- los corredores. Es menos que la velocidad máxima normal: nunca castiga.
+	ImpulsoViento = table.freeze({ VelocidadMinima = 40, Aceleracion = 35 }),
 
 	-- Franjas de lava a los bordes de los atajos (solo avisan: no chocan).
 	AnchoBordeAtajo = 1.5,

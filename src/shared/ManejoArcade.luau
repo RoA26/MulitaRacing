@@ -21,6 +21,7 @@ local ConfiguracionMulita = require(ReplicatedStorage.Compartido.ConfiguracionMu
 local ConfiguracionPoderes = require(ReplicatedStorage.Compartido.ConfiguracionPoderes)
 local Mulitas = require(ReplicatedStorage.Compartido.Mulitas)
 local Reloj = require(ReplicatedStorage.Compartido.Reloj)
+local VientosPista = require(ReplicatedStorage.Compartido.VientosPista)
 
 local Manejo = ConfiguracionMulita.Manejo
 local Galope = ConfiguracionMulita.Galope
@@ -94,6 +95,11 @@ function ManejoArcade.paso(
 		ManejoArcade.tomarRumboDe(estado, mulita)
 		return
 	end
+
+	-- Viento hacia arriba (los saltos del Cielo): empuja también en el aire y
+	-- con el control quitado. Solo cambia la velocidad vertical; fuera de un
+	-- viento no hace nada.
+	VientosPista.empujar(mulita, dt)
 
 	-- Empujada o lanzada por un poder: por un momento no responde al manejo
 	-- (lo decide el servidor, ver ServicioMulitas.aplicarImpulso).

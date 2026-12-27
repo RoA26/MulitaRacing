@@ -74,6 +74,9 @@ local ConfiguracionSonido = {
 		["Cañón"] = sonido(1840461701, 0.35),
 		Glaciar = sonido(1840267803, 0.35),
 		["Volcán"] = sonido(1846878346, 0.35),
+		-- El Cielo usa por ahora la de la Pradera, un poco más aguda (más
+		-- liviana); cuando haya diseño final se le busca una propia.
+		Cielo = sonido(1846302562, 0.35, 1.08),
 	} :: { [string]: Sonido }),
 	-- Segundos que tarda una música en apagarse y la siguiente en subir.
 	TiempoCambioMusica = 2,

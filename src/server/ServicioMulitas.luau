@@ -16,6 +16,7 @@ local Workspace = game:GetService("Workspace")
 local ConfiguracionMulita = require(ReplicatedStorage.Compartido.ConfiguracionMulita)
 local Mulitas = require(ReplicatedStorage.Compartido.Mulitas)
 local Reloj = require(ReplicatedStorage.Compartido.Reloj)
+local VientosPista = require(ReplicatedStorage.Compartido.VientosPista)
 local LimiteMensajes = require(script.Parent.LimiteMensajes)
 local Autorizaciones = require(script.Parent.Autorizaciones)
 local Pilotos = require(script.Parent.Pilotos)
@@ -272,7 +273,13 @@ local function revisarCaidas(dt: number)
 			continue
 		end
 		local tiempo = (tiempoSobreVacio[piloto] or 0) + dt
-		if tiempo > Aparicion.TiempoMaximoSobreVacio then
+		-- En un viento (los saltos del Cielo) se vuela de verdad un buen rato:
+		-- ahí el límite es más largo. Si alguien se queda flotando quieto,
+		-- igual reaparece.
+		local limite = if VientosPista.dentro(mulita.Position, Aparicion.MargenSobreViento)
+			then Aparicion.TiempoMaximoEnViento
+			else Aparicion.TiempoMaximoSobreVacio
+		if tiempo > limite then
 			warn(string.format("%s: %.1f s sobre el vacío sin caer. Reaparece.", piloto.nombre, tiempo))
 			tiempoSobreVacio[piloto] = nil
 			ServicioMulitas.reaparecer(piloto)

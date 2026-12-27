@@ -51,6 +51,11 @@ for _, pista in ConfiguracionPista.Pistas do
 		prohibidos[atajo.TramoSalida] = true
 		prohibidos[atajo.TramoLlegada] = true
 	end
+	-- Ni en un salto ni en la rampa que lleva a él.
+	for _, salto in (pista :: any).Saltos or {} do
+		prohibidos[salto.Tramo] = true
+		prohibidos[salto.Tramo - 1] = true
+	end
 	tramosDeAtajo[pista.Nombre] = prohibidos
 	prueba.comprobar(#tipo.Tramos >= 4 and #tipo.Tramos <= 12, pista.Nombre .. ": entre 4 y 12 objetos (se ven, y no pesan)")
 	for _, tramo in tipo.Tramos do

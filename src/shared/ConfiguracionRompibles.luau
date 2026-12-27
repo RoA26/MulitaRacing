@@ -90,6 +90,16 @@ local ConfiguracionRompibles = {
 			Material = "Basalt",
 			Tramos = table.freeze({ 2, 4, 6, 9, 11, 13, 15, 19, 20 }),
 		}),
+		-- En el Cielo, ninguno en los saltos ni en las rampas que llevan a
+		-- ellos (4 y 9): un choque ahí te dejaría sin velocidad para saltar.
+		Cielo = tipo({
+			Nombre = "Nube de algodón",
+			Forma = "Ball",
+			Tamano = Vector3.new(3.5, 3.5, 3.5),
+			Color = Color3.fromRGB(255, 235, 245),
+			Material = "SmoothPlastic",
+			Tramos = table.freeze({ 2, 3, 7, 12, 13, 15, 16 }),
+		}),
 	} :: { [string]: TipoRompible }),
 }
 

@@ -316,6 +316,13 @@ local Aparicion = {
 	-- de reaparecer. Una caída real llega a la altura de caída en ~0,5 s; más
 	-- tiempo es alguien que anuló la gravedad para cortar camino por el aire.
 	TiempoMaximoSobreVacio = 2,
+	-- Lo mismo dentro de un viento (los saltos del Cielo): ahí se vuela de
+	-- verdad, más tiempo (a 20 studs/s el salto largo dura ~6 s). Si alguien
+	-- queda flotando quieto, reaparece igual.
+	TiempoMaximoEnViento = 9,
+	-- Cuánto por encima del techo del viento sigue contando como "en el
+	-- viento" (las mulitas flotan justo en el techo, entrando y saliendo).
+	MargenSobreViento = 30,
 
 	-- Largo máximo del rayo que busca pista debajo de la mulita. Más arriba que
 	-- esto sobre la altura de caída no hay nada legítimo: cuenta como vacío.

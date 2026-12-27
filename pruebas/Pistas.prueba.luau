@@ -15,7 +15,7 @@ local C = ConfiguracionPista
 local MATERIALES = {
 	Ground = true, WoodPlanks = true, Grass = true, Sand = true, Slate = true,
 	Glacier = true, Snow = true, Ice = true, SmoothPlastic = true, Rock = true,
-	Sandstone = true, Basalt = true, CrackedLava = true,
+	Sandstone = true, Basalt = true, CrackedLava = true, Marble = true,
 }
 
 type P = { X: number, Y: number, Z: number }
@@ -219,7 +219,50 @@ for _, pista in C.Pistas do
 	prueba.comprobar(A.Nubes.Densidad >= 0 and A.Nubes.Densidad <= 1, nombre .. ": densidad de nubes")
 	-- Paisaje: un tipo conocido, materiales que existen y colores.
 	local Pa = pista.Paisaje
-	prueba.comprobar(Pa.Tipo == "Arboles" or Pa.Tipo == "Mesetas" or Pa.Tipo == "Hielos", nombre .. ": tipo de paisaje desconocido")
+	prueba.comprobar(Pa.Tipo == "Arboles" or Pa.Tipo == "Mesetas" or Pa.Tipo == "Hielos" or Pa.Tipo == "Islas", nombre .. ": tipo de paisaje desconocido")
+
+	-- Saltos: en un tramo plano (se sale volando de la rampa de antes), sin
+	-- checkpoints ni cajas en el tramo, con lugar para aterrizar antes de la
+	-- curva, y con un viento que cubre todo el hueco y alcanza para cruzarlo.
+	local GRAVEDAD = 196.2
+	-- El impulso del viento no lleva más allá de la velocidad máxima normal
+	-- (si no, la validación de velocidad castigaría a quien salta).
+	prueba.comprobar(C.ImpulsoViento.VelocidadMinima < ConfiguracionMulita.Manejo.VelocidadMaxima, "el impulso del viento supera la velocidad máxima")
+	prueba.comprobar(C.CentradoViento.Fuerza > 0 and C.CentradoViento.Rapidez > 0, "centrado del viento")
+	for _, salto in (pista :: any).Saltos or {} do
+		local t = salto.Tramo
+		local a, b = punto(t), punto(t + 1)
+		prueba.comprobar(a.Y == b.Y, string.format("%s: el salto del tramo %d no es plano", nombre, t))
+		prueba.comprobar(salto.Desde >= 0 and salto.Hasta > salto.Desde and salto.Hasta < 1, nombre .. ": fracciones del salto")
+		local hueco = (salto.Hasta - salto.Desde) * largoPlano(a, b)
+		local aterrizaje = (1 - salto.Hasta) * largoPlano(a, b)
+		prueba.comprobar(hueco >= 60, string.format("%s: el salto del tramo %d es corto (%.0f)", nombre, t, hueco))
+		prueba.comprobar(aterrizaje >= 70, string.format("%s: poco lugar para aterrizar en el tramo %d (%.0f)", nombre, t, aterrizaje))
+		-- El tramo de antes sube (es la rampa) y va en la misma dirección.
+		local antes = punto(t - 1)
+		prueba.comprobar(a.Y > antes.Y and giro(antes, a, b) < 1, string.format("%s: el salto del tramo %d no sale de una rampa", nombre, t))
+		for _, lugar in pista.Checkpoints do
+			prueba.comprobar(lugar.Segmento ~= t, string.format("%s: checkpoint dentro del salto del tramo %d", nombre, t))
+		end
+		for _, filaCajas in pista.CajasPoder do
+			prueba.comprobar(filaCajas.Tramo ~= t, string.format("%s: cajas dentro del salto del tramo %d", nombre, t))
+		end
+		local cubierto = false
+		for _, viento in (pista :: any).Vientos or {} do
+			if viento.Tramo == t and viento.Desde <= salto.Desde and viento.Hasta >= salto.Hasta then
+				cubierto = true
+				prueba.comprobar(viento.Empuje > GRAVEDAD, nombre .. ": el viento no vence a la gravedad")
+				prueba.comprobar(viento.VelocidadSubida > 0 and viento.Alto > 0 and viento.Abajo > 0, nombre .. ": medidas del viento")
+				-- El viento no llega hasta la altura de caída: quien cae de
+				-- costado (fuera del viento) reaparece.
+				prueba.comprobar(a.Y - viento.Abajo > -C.AlturaCaida, nombre .. ": el viento llega debajo de la altura de caída")
+				-- Más bajo que la barrera de los muros + los checkpoints: no se
+				-- vuela por encima de nada.
+				prueba.comprobar(viento.Alto < C.AlturaCheckpoint, nombre .. ": el viento sube más alto que los checkpoints")
+			end
+		end
+		prueba.comprobar(cubierto, string.format("%s: el salto del tramo %d no tiene viento que lo cubra", nombre, t))
+	end
 	prueba.comprobar(MATERIALES[Pa.MaterialSuelo] == true and MATERIALES[Pa.Material] == true, nombre .. ": material de paisaje desconocido")
 	prueba.comprobar(#Pa.Colores > 0 and Pa.Cantidad >= 0, nombre .. ": paisaje sin colores")
 

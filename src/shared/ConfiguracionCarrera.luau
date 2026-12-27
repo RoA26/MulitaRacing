@@ -34,12 +34,13 @@ local ConfiguracionCarrera = {
 	-- Cuando llega el primero, los demás tienen estos segundos para terminar.
 	-- Sin esto, un jugador que se va a comer dejaría a todos esperando.
 	TiempoLimiteTrasGanador = 30,
-	-- Pistas con más tiempo que el de arriba, por su nombre (por ejemplo,
-	-- Glaciar = 45). Hoy ninguna lo necesita: el Glaciar tuvo 45 s porque el
-	-- piloto automático de las pruebas llegaba tarde, pero era por un error de
-	-- la prueba (dos manejos a la vez). Bien medido, llega a menos de 7 s de
-	-- la ganadora (decisión 106).
-	TiempoLimitePorPista = table.freeze({} :: { [string]: number }),
+	-- Pistas con más tiempo que el de arriba, por su nombre. (El Glaciar tuvo
+	-- 45 s por un error de la prueba, no de la pista: decisión 106.)
+	-- El Cielo es mucho más larga (≈145 s contra ≈85 s): con 30 s, en las
+	-- pruebas quedaban afuera 3 de 8 corredores que sí iban a terminar.
+	-- 50 s es la misma proporción (un tercio de la carrera) que 30 s en las
+	-- otras pistas.
+	TiempoLimitePorPista = table.freeze({ Cielo = 50 } :: { [string]: number }),
 	-- Por las dudas, ninguna carrera dura más que esto (por ejemplo, si nadie
 	-- llega nunca).
 	TiempoMaximoCarrera = 300,

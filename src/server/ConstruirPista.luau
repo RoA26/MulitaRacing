@@ -12,6 +12,7 @@ local Workspace = game:GetService("Workspace")
 
 local ConfiguracionPoderes = require(ReplicatedStorage.Compartido.ConfiguracionPoderes)
 local Pista = require(ReplicatedStorage.Compartido.ConfiguracionPista)
+local VientosPista = require(ReplicatedStorage.Compartido.VientosPista)
 local PaisajePista = require(script.Parent.PaisajePista)
 
 local ConstruirPista = {}
@@ -259,6 +260,23 @@ local function construirUnaPista(tema: Tema, padre: Instance): DatosPista
 		end
 	end
 
+	-- Saltos: en esos tramos, el camino y los muros tienen un hueco. Por tramo,
+	-- los pedazos que SÍ se construyen (fracciones del tramo).
+	local pedazosDe: { [number]: { { number } } } = {}
+	local saltos = tema.Saltos
+	if saltos then
+		for _, salto in saltos do
+			local lista = {}
+			if salto.Desde > 0 then
+				table.insert(lista, { 0, salto.Desde })
+			end
+			if salto.Hasta < 1 then
+				table.insert(lista, { salto.Hasta, 1 })
+			end
+			pedazosDe[salto.Tramo] = lista
+		end
+	end
+
 	-- Camino.
 	local materialCamino = material(tema.MaterialCamino)
 	for i = 1, cantidad do
@@ -273,13 +291,19 @@ local function construirUnaPista(tema: Tema, padre: Instance): DatosPista
 		local atras = if math.abs(pendiente(i - 1) - pendiente(i)) < 1e-6 then Pista.Solape / 2 else 0
 		local adelante = if math.abs(pendiente(i + 1) - pendiente(i)) < 1e-6 then Pista.Solape / 2 else 0
 		local desde, hasta = a - direccion * atras, b + direccion * adelante
-		local largo = (hasta - desde).Magnitude
-		-- lookAt inclina el tramo si a y b están a distinta altura: así salen
-		-- solas la rampa y la bajada. Lo bajamos medio grosor para que la cara
-		-- de arriba pase justo por los puntos.
-		local ubicacion = CFrame.lookAt((desde + hasta) / 2, hasta) * CFrame.new(0, -Pista.Grosor / 2, 0)
-		local tramo = crearBloque("Tramo" .. i, Vector3.new(Pista.Ancho, Pista.Grosor, largo), ubicacion, tema.ColorCamino, carpeta)
-		tramo.Material = materialCamino
+		-- Un tramo con salto se arma en pedazos (sin el hueco); los demás, entero.
+		local pedazosCamino: { { number } } = pedazosDe[i] or { { 0, 1 } }
+		for _, pedazo in pedazosCamino do
+			local inicio = if pedazo[1] <= 0 then desde else a:Lerp(b, pedazo[1])
+			local fin = if pedazo[2] >= 1 then hasta else a:Lerp(b, pedazo[2])
+			local largo = (fin - inicio).Magnitude
+			-- lookAt inclina el tramo si a y b están a distinta altura: así salen
+			-- solas la rampa y la bajada. Lo bajamos medio grosor para que la cara
+			-- de arriba pase justo por los puntos.
+			local ubicacion = CFrame.lookAt((inicio + fin) / 2, fin) * CFrame.new(0, -Pista.Grosor / 2, 0)
+			local tramo = crearBloque("Tramo" .. i, Vector3.new(Pista.Ancho, Pista.Grosor, largo), ubicacion, tema.ColorCamino, carpeta)
+			tramo.Material = materialCamino
+		end
 
 		-- En una curva plana, un disco tapa el hueco que dejan los dos tramos.
 		-- En los cambios de pendiente no lo ponemos: sobresaldría como un escalón.
@@ -376,7 +400,13 @@ local function construirUnaPista(tema: Tema, padre: Instance): DatosPista
 			local a = puntoDelBorde(i, lado, distancia)
 			local b = puntoDelBorde(i + 1, lado, distancia)
 			local hueco = huecos[i .. ":" .. lado]
-			if hueco then
+			local pedazos = pedazosDe[i]
+			if pedazos then
+				-- Tramo con salto: muro solo donde hay camino.
+				for _, pedazo in pedazos do
+					construirMuro(i, a:Lerp(b, pedazo[1]), a:Lerp(b, pedazo[2]))
+				end
+			elseif hueco then
 				-- Dos pedazos de muro, uno a cada lado del puente.
 				local direccion = (b - a).Unit
 				local donde = (hueco.punto - a):Dot(direccion)
@@ -412,6 +442,30 @@ local function construirUnaPista(tema: Tema, padre: Instance): DatosPista
 				hacerFantasma(franja)
 			end
 		end
+	end
+
+	-- Vientos: lo que se ve (una columna que brilla y rayitas que suben). El
+	-- empuje lo calcula el manejo con las mismas medidas (VientosPista).
+	for numero, zona in VientosPista.dePista(tema.Nombre) do
+		local columna = crearBloque("Viento" .. numero, zona.mitad * 2, zona.ubicacion, Pista.ColorViento, carpeta)
+		columna.Material = Enum.Material.ForceField
+		columna.Transparency = Pista.TransparenciaViento
+		columna.CastShadow = false
+		hacerFantasma(columna)
+		local rayitas = Instance.new("ParticleEmitter")
+		rayitas.Name = "Rayitas"
+		rayitas.Color = ColorSequence.new(Color3.new(1, 1, 1))
+		rayitas.LightEmission = 0.4
+		rayitas.Transparency = NumberSequence.new(0.2, 1)
+		rayitas.Size = NumberSequence.new(0.5, 0.1)
+		rayitas.Lifetime = NumberRange.new(0.8, 1.2)
+		rayitas.Speed = NumberRange.new(25, 40)
+		rayitas.Rate = Pista.RayitasViento
+		rayitas.EmissionDirection = Enum.NormalId.Top
+		rayitas.Shape = Enum.ParticleEmitterShape.Box
+		rayitas.ShapeStyle = Enum.ParticleEmitterShapeStyle.Volume
+		rayitas.Orientation = Enum.ParticleOrientation.VelocityParallel
+		rayitas.Parent = columna
 	end
 
 	-- Checkpoints.

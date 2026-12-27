@@ -176,9 +176,14 @@ local tituloPista = texto("TituloPista", 4, Estilo.AltoNombre, Estilo.TamanoNomb
 tituloPista.Text = "Vota la pista"
 local filasPista = { fila("Pistas1", 5, Estilo.AltoBotonPista), fila("Pistas2", 6, Estilo.AltoBotonPista) }
 local botonesPista: { [string]: TextButton } = {}
+-- Las pistas, repartidas en dos filas: la primera mitad arriba (con 5, dos
+-- arriba y tres abajo). Cada botón ocupa su parte de la fila.
+local mitadPistas = math.floor(#ConfiguracionPista.Pistas / 2)
 for i, pista in ConfiguracionPista.Pistas do
 	local nombre = pista.Nombre
-	local b = boton(nombre, filasPista[if i <= 2 then 1 else 2], i, 0.5, Estilo.AltoBotonPista, Estilo.ColorBoton)
+	local arriba = i <= mitadPistas
+	local enFila = if arriba then mitadPistas else #ConfiguracionPista.Pistas - mitadPistas
+	local b = boton(nombre, filasPista[if arriba then 1 else 2], i, 1 / enFila, Estilo.AltoBotonPista, Estilo.ColorBoton)
 	b.Activated:Connect(function()
 		AccionSala:FireServer("Pista", nombre)
 	end)

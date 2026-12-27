@@ -2,7 +2,7 @@
 -- PaisajePista
 -- El paisaje de abajo de cada pista: un suelo lejos debajo del camino y piezas
 -- grandes alrededor (árboles en la Pradera, mesetas de roca en el Cañón, hielos
--- y pinos nevados en el Glaciar). Es solo para que cada pista tenga su ambiente:
+-- y pinos nevados en el Glaciar, islas flotantes y nubes en el Cielo). Es solo para que cada pista tenga su ambiente:
 -- nada choca, nada lo ven los rayos y nada cambia el manejo.
 -- ¿Por qué un suelo tan abajo? Las pistas flotan a 100 studs para que caerse sea
 -- caer de verdad. El suelo queda por debajo de la altura de caída: una mulita que
@@ -174,6 +174,31 @@ local function pino(base: Vector3, tam: number, padre: Instance)
 	end
 end
 
+-- Isla flotante: un disco de pasto con un cono de roca colgando abajo (una
+-- bola aplastada) y, a veces, un arbolito encima. Flota cerca de la altura del
+-- camino, para que se vea mientras se corre y se salta.
+local function isla(base: Vector3, tam: number, color: Color3, mat: Enum.Material, azar: Random, padre: Instance)
+	local ancho = 34 * tam
+	adorno("Isla", Vector3.new(4, ancho, ancho), CFrame.new(base) * CFrame.Angles(0, 0, math.pi / 2),
+		color, mat, padre, Enum.PartType.Cylinder)
+	adorno("Roca", Vector3.new(ancho * 0.85, ancho * 0.9, ancho * 0.85), CFrame.new(base - Vector3.new(0, ancho * 0.3, 0)),
+		Color3.fromRGB(125, 105, 90), Enum.Material.Rock, padre, Enum.PartType.Ball)
+	if azar:NextNumber() < 0.5 then
+		arbol(base + Vector3.new(0, 2, 0), tam * 0.45, color, mat, azar, padre)
+	end
+end
+
+-- Nube: tres bolas blancas juntas, flotando.
+local function nube(base: Vector3, tam: number, azar: Random, padre: Instance)
+	local blanco = Color3.fromRGB(255, 255, 255)
+	for k = 1, 3 do
+		local d = 30 * tam * (if k == 1 then 1 else azar:NextNumber(0.55, 0.75))
+		local corrida = if k == 1 then Vector3.zero else Vector3.new((k - 2.5) * 2 * d * 0.6, -d * 0.15, azar:NextNumber(-0.3, 0.3) * d)
+		local bola = adorno("Nube", Vector3.new(d * 1.4, d, d), CFrame.new(base + corrida), blanco, Enum.Material.SmoothPlastic, padre, Enum.PartType.Ball)
+		bola.CastShadow = false
+	end
+end
+
 -- Arma el paisaje de una pista. "centro" es la línea central del camino (en el
 -- mundo), para no poner nada debajo.
 function PaisajePista.construir(tema: Tema, centro: { Vector3 }, padre: Instance)
@@ -218,6 +243,15 @@ function PaisajePista.construir(tema: Tema, centro: { Vector3 }, padre: Instance
 				cactus(base, tam, carpeta)
 			else
 				meseta(base, tam, Paisaje.Colores, mat, azar, carpeta)
+			end
+		elseif Paisaje.Tipo == "Islas" then
+			-- Las islas y nubes flotan a la altura del camino (de 30 abajo a
+			-- 70 arriba), no en el suelo.
+			local alto = Vector3.new(base.X, tema.Origen.Y + azar:NextNumber(-30, 70), base.Z)
+			if cual < 0.4 then
+				nube(alto, tam, azar, carpeta)
+			else
+				isla(alto, tam, color, mat, azar, carpeta)
 			end
 		else
 			if cual < 0.45 then
