@@ -1155,6 +1155,9 @@ arrancó sin errores.
    skin "Campeona" y las monedas de estas pruebas.
    No probado: con 2 o más personas (votos distintos, entrar y salir a mitad
    de copa); ver docs/pruebas-studio.md.
+2. **"La carrera empieza en -0"** (InterfazCarrera): en el último instante
+   del lobby el aviso decía "-0" (math.ceil de un número negativo chico da
+   un cero negativo). Ahora dice 0. Visto en una captura del lobby.
 
 ### Pendiente en cola (anotado por si la sesión se corta)
 - Resto de la undécima tanda: punto 1 (Chispa: midiendo; cambios listos sin

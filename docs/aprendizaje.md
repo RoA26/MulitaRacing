@@ -988,3 +988,8 @@ cabeza. El súper turbo lo usa con una onda lenta (seno) para mecerla.
 hay ahí (ni sus atributos) viaja a los jugadores. El registro de velocidad
 guarda ahí sus últimos informes, porque nombran a jugadores y no hace falta
 que todos los vean.
+
+**Cero negativo (`-0`)**: los números de Luau pueden ser "menos cero".
+`math.ceil(-0.3)` da `-0`, que vale lo mismo que `0` en las cuentas
+(`-0 == 0` es true) pero `tostring` lo escribe "-0". Para mostrarlo bien, se
+reemplaza por un `0` escrito a mano.

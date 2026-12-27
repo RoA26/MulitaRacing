@@ -111,7 +111,12 @@ local function actualizar()
 	local inicioCarrera = numero(EstadoPartida, "InicioCarrera")
 	-- Segundos que faltan para el fin de la fase, redondeados hacia arriba
 	-- (si faltan 2,3 segundos se muestra "3", como cualquier cuenta regresiva).
-	local restante = math.max(math.ceil(finFase - ahora), 0)
+	-- Si ya pasó, 0 escrito a mano: math.ceil(-0.3) da "-0" (cero negativo) y
+	-- math.max(-0, 0) lo deja igual, así que la pantalla decía "empieza en -0".
+	local restante = math.ceil(finFase - ahora)
+	if restante <= 0 then
+		restante = 0
+	end
 
 	local corriendo = jugador:GetAttribute("Corriendo") == true
 	local tiempoFinal = jugador:GetAttribute("TiempoFinal")
