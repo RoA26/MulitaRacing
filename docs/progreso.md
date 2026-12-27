@@ -1213,6 +1213,10 @@ Meta: que corran hasta 8 personas reales; las IA solo llenan lugares vacíos.
    mide el tiempo entre dos mensajes del mismo jugador (el retraso parejo se
    anula); los poderes y golpes los decide el servidor.
 
+4. **docs/prueba-con-amigos.md**: guía para probar con 2 personas y luego
+   con 4 a 8 (sala, invitar, listo, votos, revancha, entrar tarde, entrar
+   en la cuenta, salir a media carrera, copa, conexión mala, qué mandar).
+
 ### Pendiente en cola (anotado por si la sesión se corta)
 - Resto de la undécima tanda: punto 2 (10 carreras en el Cañón) y punto 4
   (puente del Volcán, ancho 16 o 20), los dos necesitan Studio.
