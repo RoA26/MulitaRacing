@@ -995,8 +995,8 @@ rendimiento en un teléfono de verdad. La lista para Aatenea está en
    y su velocidad explica 48"). Un registro en el servidor mostró que las 4
    diferencias de más de 10 studs coincidían con un cambio de dueño de la
    física (el golpe de un poder). Ahora la medición empieza de cero en ese
-   cambio (decisión 107). Comprobado en Studio en la carrera de rendimiento
-   del final (punto 7).
+   cambio (decisión 107). Comprobado en Studio: en las 9 carreras de la
+   décima tanda (punto 5), con este arreglo, ningún castigo.
 4. **Pruebas repetidas con el piloto corregido** (sin cambios en las IA):
    - Glaciar, 3 carreras con tu mulita llegando: 80,6 s, 74,9 s y 74,2 s
      (y 73,5 s en una cuarta), a 0,3-6,7 s de la ganadora. Ver punto 2 y
@@ -1012,7 +1012,8 @@ rendimiento en un teléfono de verdad. La lista para Aatenea está en
    - Avisos: 2 castigos al piloto sin trampa, los dos con el código de antes
      del arreglo del punto 3 (uno de la regla nueva en el Glaciar, que llevó
      a ese arreglo, y uno de "golpe de velocidad" de 173 studs/s en el Cañón,
-     que se revisa en el punto 7). Ningún error del juego.
+     que no se volvió a ver en las 9 carreras con el arreglo del punto 3; no
+   quedó confirmado qué lo causó). Ningún error del juego.
 
 ## Décima tanda — velocímetro, súper turbo, bate y objetos rompibles (26/12/2026)
 
@@ -1067,4 +1068,20 @@ rendimiento en un teléfono de verdad. La lista para Aatenea está en
    en el carril de las cajas. Visto en Studio: en 4 carreras se rompieron 86
    (el piloto iba a buscarlos), los pedazos se borran solos, y la cantidad
    de piezas del mundo no crece de carrera en carrera.
+5. **Una carrera por pista con 8 mulitas, y rendimiento** (sin cambios):
+   dos vueltas completas a las 4 pistas con todo lo nuevo (más una Pradera
+   de más), 7 IA y el piloto en tu lugar, con poderes, duelos y súper turbo.
+   - Castigos: ninguno. Errores del juego: ninguno.
+   - Tu mulita terminó en la última vuelta: Pradera 75,3 s (1.º), Cañón
+     82,4 s, Glaciar 75,1 s (2.º) y Volcán 113,8 s (2.º). En las dos
+     Praderas anteriores quedó "No terminó" (llegó más de 30 s después de la
+     ganadora: golpes de poderes y, en la primera, se desviaba a buscar los
+     objetos rompibles).
+   - Servidor, durante la carrera (última vuelta a las pistas): 30 a 38
+     cuadros por segundo, scripts 1,1 a 1,6 ms y física 4,1 a 7,8 ms por
+     cuadro, igual que antes de los cambios (0,9 a 1,5 ms y 4,7 a 5,9 ms).
+     Piezas: unas 4.900 (50 más que antes: los 33 objetos y el anillo), sin
+     crecer de carrera en carrera. Memoria de Studio de 2.050 a 1.600 MB
+     (baja, no sube).
+   No probado: un celular de verdad, ni un servidor de Roblox.
 
