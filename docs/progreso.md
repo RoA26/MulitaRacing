@@ -1302,3 +1302,33 @@ base, con piezas simples. Detalles en docs/decisiones.md (120).
   alto, pero no se vieron en pantalla.
 - El panel del pique no cambió (usa la foto de la cara del jugador, no el
   avatar sentado); no se volvió a capturar en esta tanda.
+
+## Decimoquinta tanda — rendimiento y calidad gráfica
+
+Sin mecánicas nuevas ni cambios de manejo. Detalle y números en
+decisiones.md, entrada 121.
+
+1. **Qué pesa más**: medido por separado (paisaje, pista, otras pistas,
+   carretas, sombras, efectos, partículas, interfaz) con la misma cámara y 8
+   carromulas. El cuello de botella es la CPU; lo que más crece son los
+   carromulas (piezas y animación).
+2. **Recortes**: los carromulas lejanos o fuera de cámara no se animan, las
+   ruedas giran solo de cerca, los detalles chicos no se dibujan de lejos,
+   el polvo fuera de cámara no sale.
+3. **Calidad en Opciones**: Automática, Alta, Media, Baja. Solo cambia el
+   dibujo en tu pantalla.
+4. **Contador de cuadros por segundo** en Opciones, apagado al empezar.
+5. **Antes y después** en las 4 pistas con evento, pique y súper turbo:
+   igual o mejor en Pradera, Cañón y Glaciar; Volcán un poco abajo en Alta
+   (33 contra 36) e igual en Media. Peores cuadros mejores en todas.
+6. **Límites de piezas** por carromula y por pista: decisiones.md, 121.
+7. **Capturas** en docs/capturas/: frente, lado, cámara de juego y parrilla.
+
+### Probado en Studio
+- 5 carreras con el código de antes y 9 con el nuevo (Alta y Media), sin
+  errores en la consola. Las filas de Opciones cambian bien con el mouse.
+
+### Sin probar
+- En un celular de verdad (el contador está para eso) y con 8 jugadores
+  reales (8 avatares).
+- Que la Automática suba de nivel: Studio nunca llega a 50 cuadros/s.

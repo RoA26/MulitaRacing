@@ -771,3 +771,50 @@ y cambiarla si no convence.
       Animar la carreta casi no cuesta; lo que cuesta es dibujar piezas y
       los avatares. Se sacaron detalles (36 → 28 piezas) y las piezas chicas
       no hacen sombra.
+
+121. **Rendimiento: calidad gráfica y límites de piezas** (ConfiguracionGraficos,
+     ReglasCalidad, CalidadGrafica, DetalleCarromulas, VistaCamara; 27/12/2026).
+    - Qué pesa más (medido en Studio, Pradera, cámara de carrera, 8 carromulas
+      quietos y en carrera): el cuello de botella es la CPU (≈23 ms por
+      cuadro preparando el dibujo) y no la placa de video (≈5 ms). Quitando
+      cada cosa por separado, ninguna sola explica el gasto: carretas y
+      conductores ≈3 ms por cuadro en carrera, su animación ≈1,7 ms,
+      paisaje, otras pistas, sombras, efectos de pantalla, partículas e
+      interfaz, cada uno 0–2 ms (dentro del ruido de Studio). Quitando TODO
+      queda en ≈19 ms: la mayor parte es el propio Studio (servidor y cliente
+      en la misma computadora).
+    - Por eso se recortó lo que crece con los carromulas: los de otros que
+      están lejos o fuera de cámara no se animan (ni carreta ni mulita), las
+      ruedas solo giran de cerca, las piezas chicas (diagonal < 1,2 studs y
+      los adornos) no se dibujan de lejos (LocalTransparencyModifier), y el
+      polvo de golpes fuera de cámara no se suelta. Desde la cámara de
+      carrera se ve igual: lo que se apaga está lejos o detrás.
+    - Juntar piezas de verdad (unir en una sola) se probó con 620 piezas
+      movidas a mano en un solo BulkMoveTo: dibujo un poco más barato pero
+      el cuadro un poco más caro. No vale la pena: queda soldado como está.
+    - Calidad en Opciones: Automática (empieza en Alta), Alta, Media y Baja.
+      Media apaga sombras de carromulas, rayos de sol y desenfoque y acorta
+      distancias; Baja apaga todas las sombras, el brillo y las partículas.
+      Nunca esconde muros, árboles, obstáculos, cajas ni corredores: bajar la
+      calidad no deja ver nada que otro no vea (lo controla la prueba
+      ReglasCalidad: los niveles solo tienen campos de dibujo).
+      Automática baja un nivel si va a menos de 27 cuadros/s durante 4 s y
+      sube si va a más de 50 durante 15 s. No baja con 30 fijos: muchos
+      celulares van así y se juegan bien.
+    - Contador de cuadros por segundo en Opciones, apagado al empezar.
+    - Medición antes (commit 1ddad60, sin carretas) y después (Alta), una
+      carrera completa por pista con piloto automático, evento, pique y
+      súper turbo: Pradera 33,4 → 36,0; Cañón 31,6 → 33,4; Glaciar 33,1 →
+      35,0; Volcán 35,9 → 33,2/33,7 (en Media 35,7). Los peores cuadros (el
+      5 % más lento) mejoraron en todas: de 20–23 a 26–29.
+    - **Límites para diseños futuros** (contando BasePart visibles):
+      - Por carromula: mulita (Aspecto) hasta 45 piezas (hoy 35–43),
+        carreta hasta 32 (hoy 28), conductor de IA hasta 15 (hoy 13); el
+        avatar del jugador no se controla (hoy ≈27). En total, hasta 95
+        piezas sin contar el avatar. Como máximo 1 estela o emisor de
+        partículas siempre prendido por carromula. Las piezas chicas y los
+        adornos no hacen sombra.
+      - Por pista: hasta 500 piezas (hoy 420–465), de las que el paisaje
+        hasta 150 (hoy 126–137) y con sombra hasta 400. Árboles y adornos
+        de paisaje sin sombra si quedan a más de 60 studs del camino.
+      - Una pieza nueva que no se ve desde la cámara de carrera no se agrega.

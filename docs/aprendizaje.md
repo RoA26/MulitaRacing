@@ -1040,3 +1040,32 @@ pone para sí misma, en RunService.PreSimulation.
 
 **Beam**: una cinta dibujada entre dos Attachment. Sigue a las dos puntas
 solas: así se hacen las riendas de la mano a la boca de la mulita.
+
+**Cuadros por segundo (fps)**: cuántas imágenes por segundo dibuja la
+computadora. 60 se ve fluido, 30 se juega bien, menos de 25 se nota a
+tirones. Se mide en RunService.RenderStepped: el "dt" de cada cuadro es lo
+que tardó, y 1 / dt son los cuadros por segundo de ese momento.
+
+**Stats.RenderCPUFrameTime y RenderGPUFrameTime**: cuánto tarda la
+computadora en preparar el dibujo (CPU) y en pintarlo (la placa de video,
+GPU). Sirve para saber dónde está el cuello de botella: en Mulita Racing es
+la CPU (muchas piezas que mover y revisar), no la placa de video.
+
+**BasePart.LocalTransparencyModifier**: transparencia extra que vale solo
+en tu pantalla (1 = no se dibuja). La usamos para no dibujar los detalles
+chicos de los carromulas lejanos sin cambiar nada para los demás.
+
+**CastShadow**: si una pieza hace sombra. Las sombras de cosas que se mueven
+se vuelven a calcular en cada cuadro; apagarlas en lo que no se nota ahorra
+trabajo.
+
+**Lighting.GlobalShadows**: prende o apaga todas las sombras del sol de una
+vez (lo usa la calidad Baja).
+
+**Campo de visión de la cámara (Camera.FieldOfView)**: el ángulo vertical
+que ve la cámara. Con él y el tamaño de la pantalla se puede saber si algo
+queda dentro de lo que se ve, para no animar lo que está fuera de cámara.
+
+**Histéresis**: usar dos umbrales distintos para bajar y para subir (y más
+tiempo para subir). Así la calidad automática no salta de un nivel a otro
+cuando el juego anda justo en el borde.
