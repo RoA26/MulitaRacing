@@ -805,4 +805,11 @@ rendimiento en un teléfono de verdad. La lista para Aatenea está en
      cerraron bien con su tiempo límite.
    - No probado: un servidor real de Roblox, un celular y más de un jugador
      de verdad.
+6. **`docs/para-publicar.md`**: lo que falta para publicar (cuestionario de
+   madurez, página del juego, jugadores por servidor, registrar el formato de
+   claves para el derecho al olvido, un solo plugin de Rojo) y lo que conviene
+   cambiar en el código antes de crecer (controles al Input Action System,
+   esperar a que el jugador termine de cargar). Además, la lista de lo que
+   tienes que probar tú: mando, celular, otra persona, sonido, el atajo del
+   Volcán, las misiones al cambiar el día y las skins nuevas.
 
