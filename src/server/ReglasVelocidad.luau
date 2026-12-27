@@ -30,6 +30,9 @@ export type Config = {
 export type Autorizacion = {
 	extra: number,
 	hasta: number,
+	-- true si es la de "empujada por una IA" (ver anotarEmpuje): hay una sola
+	-- por mulita, que se renueva en vez de sumarse.
+	empuje: boolean?,
 }
 
 -- Una posición en un momento. "dato" es lo que el que llama quiera guardar
@@ -61,6 +64,31 @@ function ReglasVelocidad.autorizar(lista: { Autorizacion }, extra: number, durac
 	local extraRecortado = math.clamp(extra, 0, cfg.ExtraMaximoAutorizado)
 	local duracionRecortada = math.clamp(duracion, 0, cfg.DuracionMaximaAutorizacion)
 	table.insert(lista, { extra = extraRecortado, hasta = ahora + duracionRecortada })
+end
+
+-- Empujada por una IA. La IA fija su propia velocidad en cada cuadro, así que
+-- si choca de atrás arrastra a la otra mulita a su velocidad (visto en Studio:
+-- de 45 a 75 con una IA en turbo). Si eso pasa justo antes de una cresta, la
+-- mulita vuela sin poder frenar y la validación castigaba a la víctima del
+-- choque. El que llama la anota en cada cuadro que siguen pegadas, pero aquí se
+-- renueva UNA sola autorización en vez de agregar una por cuadro: sumadas, a 60
+-- cuadros por segundo, permitirían cualquier velocidad.
+function ReglasVelocidad.anotarEmpuje(lista: { Autorizacion }, extra: number, duracion: number, ahora: number, cfg: Config)
+	local extraRecortado = math.clamp(extra, 0, cfg.ExtraMaximoAutorizado)
+	local hasta = ahora + math.clamp(duracion, 0, cfg.DuracionMaximaAutorizacion)
+	for _, autorizacion in lista do
+		if autorizacion.empuje then
+			-- Lo que sigue valiendo de la vieja (puede venir bajando) o la nueva,
+			-- lo que sea más: nunca se suman.
+			local vigente = ReglasVelocidad.extraVigente(autorizacion.extra, autorizacion.hasta, cfg.GraciaTrasAutorizacion, ahora, cfg)
+			autorizacion.extra = math.max(vigente, extraRecortado)
+			autorizacion.hasta = math.max(autorizacion.hasta, hasta)
+			return
+		end
+	end
+	if extraRecortado > 0 then
+		table.insert(lista, { extra = extraRecortado, hasta = hasta, empuje = true })
+	end
 end
 
 -- Cuánto de un extra (turbo o autorización) sigue contando "ahora".

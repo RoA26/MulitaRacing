@@ -19,6 +19,10 @@ local Validacion = ConfiguracionMulita.ValidacionVelocidad
 local DT = 1 / 60
 local GRAVEDAD = 196.2
 
+-- La bajada más empinada que permite la prueba de las pistas (1 de alto cada
+-- 4 de largo), como seno del ángulo. La del Volcán (12 en 60) es algo menos.
+local PENDIENTE_MAXIMA = 0.25 / math.sqrt(1 + 0.25 ^ 2)
+
 local function acercar(valor: number, objetivo: number, paso: number): number
 	if valor < objetivo then
 		return math.min(valor + paso, objetivo)
@@ -163,6 +167,16 @@ do -- Turbo que termina en plena bajada (frena más lento) y bajada larga.
 	sinCastigo(m, "turbo en bajada")
 end
 
+do -- Turbo que termina en la bajada más empinada permitida, y la bajada sigue: ahí una mulita pasada de velocidad frena lo
+	-- más lento posible.
+	local m = nueva()
+	correr(m, 5)
+	turbo(m, Galope.Perfecto.VelocidadExtra, Galope.Perfecto.Duracion)
+	correr(m, Galope.Perfecto.Duracion)
+	correr(m, 10, PENDIENTE_MAXIMA)
+	sinCastigo(m, "turbo en la bajada más empinada")
+end
+
 do -- Súper turbos de distintos tamaños: el servidor los escribe como un turbo.
 	for extra = 20, 140, 20 do
 		local m = nueva()
@@ -292,9 +306,91 @@ do -- Duelo de tiempo: cámara lenta (frena de golpe), y después el turbo del
 	sinCastigo(m, "duelo: cámara lenta y turbo del ganador")
 end
 
+-- Empujada por una IA en turbo justo antes de una cresta (visto en Studio en
+-- la meseta del Volcán): la IA la arrastra a su velocidad y después vuela
+-- más de un segundo sin poder frenar. Simula lo que hace ValidarVelocidad:
+-- anota el empuje en cada cuadro que siguen pegadas.
+local function empujadaYVuela(conEmpuje: boolean): Simulada
+	local m = nueva()
+	correr(m, 5)
+	local velocidadIA = Manejo.VelocidadMaxima + Galope.Perfecto.VelocidadExtra
+	for _ = 1, math.floor(0.4 / DT) do
+		m.rapidez = velocidadIA
+		if conEmpuje then
+			local extra = velocidadIA - Manejo.VelocidadMaxima + Validacion.ExtraChoque
+			ReglasVelocidad.anotarEmpuje(m.autorizaciones, extra, Validacion.DuracionEmpuje, m.t, Validacion)
+		end
+		paso(m, 0, 0)
+	end
+	-- En el aire: sin control, y la bajada le suma un poco.
+	m.rapidez = velocidadIA + 3
+	m.sinControlHasta = m.t + 1.2
+	correr(m, 1.2)
+	correr(m, 5)
+	return m
+end
+
+do
+	sinCastigo(empujadaYVuela(true), "empujada por una IA en turbo antes de una cresta")
+	-- Sin la autorización del empuje, el mismo caso se castigaba: así se sabe
+	-- que la prueba de arriba mira el problema real.
+	prueba.comprobar(empujadaYVuela(false).castigos > 0, "sin autorizar el empuje, la víctima se castigaba")
+end
+
+do -- Un toque de una IA lenta que la lanza (visto en Studio en la largada:
+	-- de 14 a 77 studs/s en un cuadro, la física separando dos mulitas
+	-- encimadas), y después no frena (sin teclas, o en el aire). La IA iba
+	-- despacio, así que solo cubre el extra fijo del choque.
+	local function lanzada(conEmpuje: boolean): Simulada
+		local m = nueva()
+		correr(m, 1)
+		m.rapidez = 14
+		if conEmpuje then
+			ReglasVelocidad.anotarEmpuje(m.autorizaciones, Validacion.ExtraChoque, Validacion.DuracionEmpuje, m.t, Validacion)
+		end
+		m.rapidez = 77
+		m.sinControlHasta = m.t + 1.2
+		correr(m, 1.2)
+		correr(m, 5)
+		return m
+	end
+	sinCastigo(lanzada(true), "lanzada por el toque de una IA lenta")
+	prueba.comprobar(lanzada(false).castigos > 0, "sin autorizar el toque, la lanzada se castigaba")
+end
+
+do -- El empuje se anota en cada cuadro, pero no se suma: sigue valiendo lo
+	-- que va de más la IA, no 60 veces eso.
+	local lista: { ReglasVelocidad.Autorizacion } = {}
+	for i = 1, 60 do
+		ReglasVelocidad.anotarEmpuje(lista, 30, 1, 1000 + i * DT, Validacion)
+	end
+	prueba.igual(#lista, 1, "una sola autorización de empuje")
+	prueba.igual(ReglasVelocidad.extraAutorizado(lista, 1001, Validacion), 30, "el empuje no se suma cuadro a cuadro")
+	-- Y se termina: pasada la duración, la gracia y la bajada, no queda nada.
+	prueba.igual(ReglasVelocidad.extraAutorizado(lista, 1030, Validacion), 0, "el empuje se vence")
+	-- Un golpe de poder al mismo tiempo sí se suma (son cosas distintas).
+	ReglasVelocidad.anotarEmpuje(lista, 30, 1, 2000, Validacion)
+	ReglasVelocidad.autorizar(lista, 20, 1, 2000, Validacion)
+	prueba.igual(ReglasVelocidad.extraAutorizado(lista, 2000.5, Validacion), 50, "empuje y golpe de poder se suman")
+end
+
 -- ── Trampas: sí se castigan ─────────────────────────────────────────────────
 
 local permitidaNormal = ReglasVelocidad.permitida(Manejo.VelocidadMaxima, Validacion)
+
+do -- Pegado a una IA en turbo todo el tiempo (el empuje renovado en cada
+	-- cuadro) no sirve para hacer trampa: a 150 studs/s igual se castiga.
+	local m = nueva()
+	correr(m, 3)
+	local deMas = Galope.Perfecto.VelocidadExtra
+	m.rapidez = 150
+	m.sinControlHasta = math.huge
+	for _ = 1, math.floor(3 / DT) do
+		ReglasVelocidad.anotarEmpuje(m.autorizaciones, deMas + Validacion.ExtraChoque, Validacion.DuracionEmpuje, m.t, Validacion)
+		paso(m, 0, 0)
+	end
+	prueba.comprobar(m.castigos > 0, "pegado a una IA, igual se castiga ir a 150")
+end
 
 do -- Golpe de velocidad enorme sostenido: castigo enseguida (en TiempoExtremo).
 	local m = nueva()

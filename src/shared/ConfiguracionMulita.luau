@@ -211,6 +211,19 @@ local ValidacionVelocidad = {
 	-- Segundos que se suman a la autorización de un empujón, además de lo que
 	-- dura: margen por si la mulita tarda en recuperar el agarre.
 	MargenTrasImpulso = 0.5,
+	-- Empujada por una IA: una IA cuyo centro está a menos de estos studs de
+	-- la mulita del jugador la está tocando (la caja mide 3 × 4 × 6), y si va
+	-- más rápido que la máxima, la puede arrastrar a su velocidad.
+	DistanciaEmpuje = 8,
+	-- Segundos que dura esa autorización desde el último cuadro en que se
+	-- tocaron (después cuenta GraciaTrasAutorizacion y baja de a poco). Cubre
+	-- el vuelo de una cresta: empujada justo antes, no puede frenar en el aire.
+	DuracionEmpuje = 1,
+	-- Studs/s que se autorizan siempre que una IA la toca, aunque la IA vaya
+	-- despacio: el choque mismo puede lanzarla (visto en Studio en la largada:
+	-- de 14 a 77 con una IA que recién arrancaba). Se suman a lo que la IA va
+	-- de más.
+	ExtraChoque = 20,
 }
 
 -- ── Súper turbo ─────────────────────────────────────────────────────────────

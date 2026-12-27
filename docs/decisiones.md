@@ -492,3 +492,17 @@ y cambiarla si no convence.
      U), porque se reaparece en el checkpoint de la entrada de la U y hay que
      volver a pasar. El puente sigue sin checkpoints adentro, así que no sirve
      para saltarse ninguno.
+
+104. **El toque de una IA autoriza velocidad extra al jugador** (ValidarVelocidad,
+     ReglasVelocidad.anotarEmpuje). En 12 carreras seguidas hubo 3 castigos
+     de velocidad al jugador sin trampa, todos en el Volcán: una IA en turbo
+     lo empujaba en la meseta, la mulita salía volando por la cresta a 75-81
+     studs/s y en el aire no podía frenar. Otro, en la largada de la Pradera:
+     una IA que recién arrancaba lo tocó un cuadro y lo lanzó de 14 a 77. La
+     IA fija su propia velocidad en cada cuadro, así que arrastra o lanza a
+     quien toca. Ahora, mientras una IA está a menos de 8 studs, se autoriza lo
+     que la IA va de más que la máxima, más 20 por el choque mismo, durante 1
+     s desde el último toque (más la gracia de siempre). Solo cuentan las IA:
+     su velocidad la calcula el servidor. Es una sola autorización que se
+     renueva, no una por cuadro, y la prueba comprueba que pegado a una IA ir
+     a 150 se sigue castigando.

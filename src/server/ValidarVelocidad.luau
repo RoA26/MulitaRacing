@@ -8,7 +8,7 @@
 --
 -- Lo permitido incluye todo movimiento legítimo que decide el servidor: turbo y
 -- súper turbo (atributos de la mulita) y empujones o lanzamientos de poderes
--- (Autorizaciones). Las reapariciones anclan la mulita y la medición empieza de
+-- (Autorizaciones), y que una IA la empuje. Las reapariciones anclan la mulita y la medición empieza de
 -- cero; las IA no se revisan (su física la calcula el servidor).
 --
 -- Castigo: la mulita vuelve a donde estaba al principio de la ventana (antes de
@@ -42,6 +42,26 @@ type Estado = {
 
 local estados: { [Piloto]: Estado? } = {}
 
+-- ¿La está tocando una IA? Una IA pegada la puede arrastrar a su velocidad o
+-- lanzarla al chocar (ver ReglasVelocidad.anotarEmpuje), y eso no es trampa. Solo cuentan las IA: su velocidad la calcula el servidor, así que es
+-- confiable. La de otro jugador no: dos tramposos podrían "empujarse".
+local function revisarEmpujes(piloto: Piloto, mulita: BasePart)
+	for _, otro in Pilotos.lista() do
+		if not Pilotos.esIA(otro) then
+			continue
+		end
+		local otra = ServicioMulitas.obtener(otro)
+		if otra == nil or (otra.Position - mulita.Position).Magnitude > Validacion.DistanciaEmpuje then
+			continue
+		end
+		-- Lo que la IA va de más (la arrastra a su velocidad), más un extra fijo
+		-- por el choque mismo, que puede lanzarla aunque la IA vaya despacio.
+		local v = otra.AssemblyLinearVelocity
+		local deMas = math.max(Vector3.new(v.X, 0, v.Z).Magnitude - ConfiguracionMulita.Manejo.VelocidadMaxima, 0)
+		Autorizaciones.autorizarEmpuje(piloto, deMas + Validacion.ExtraChoque, Validacion.DuracionEmpuje)
+	end
+end
+
 -- Devuelve la mulita a la posición más vieja que recordamos.
 local function castigar(piloto: Piloto, estado: Estado, motivo: string, ahora: number)
 	local primera = estado.reglas.muestras[1]
@@ -74,6 +94,7 @@ local function revisar(piloto: Piloto, dt: number)
 	estados[piloto] = estado
 
 	local ahora = Reloj.ahora()
+	revisarEmpujes(piloto, mulita)
 	local permitida = ReglasVelocidad.permitida(Autorizaciones.velocidadSinMargen(piloto, mulita), Validacion)
 	local posicion = mulita.Position
 	local velocidad = mulita.AssemblyLinearVelocity

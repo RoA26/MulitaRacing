@@ -37,6 +37,13 @@ function Autorizaciones.autorizar(piloto: Piloto, extra: number, duracion: numbe
 	ReglasVelocidad.autorizar(listaDe(piloto), extra, duracion, Reloj.ahora(), Validacion)
 end
 
+-- "A este piloto lo está tocando una IA: puede ir 'extra' studs/s más rápido."
+-- Se llama en cada cuadro que siguen pegadas: renueva una sola
+-- autorización (ver ReglasVelocidad.anotarEmpuje).
+function Autorizaciones.autorizarEmpuje(piloto: Piloto, extra: number, duracion: number)
+	ReglasVelocidad.anotarEmpuje(listaDe(piloto), extra, duracion, Reloj.ahora(), Validacion)
+end
+
 -- La mayor velocidad legítima de esta mulita ahora, sin margen: máxima normal +
 -- turbo (de los atributos que escribe el servidor) + autorizaciones.
 function Autorizaciones.velocidadSinMargen(piloto: Piloto, mulita: BasePart): number

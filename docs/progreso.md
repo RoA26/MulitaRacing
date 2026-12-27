@@ -847,6 +847,31 @@ rendimiento en un teléfono de verdad. La lista para Aatenea está en
    a 28 studs/s en el puente; una persona más rápida puede caerse más (o
    ganar algo más de tiempo).
 
+3. **3 carreras en cada pista, con duelo y poderes** (ValidarVelocidad,
+   ReglasVelocidad, Autorizaciones, ConfiguracionMulita): 12 carreras
+   seguidas (Pradera, Cañón, Glaciar y Volcán, 3 veces cada una), con el
+   puente viejo, más 3 en el Volcán con el puente nuevo.
+   - Tiempos del piloto automático: Pradera 101,6 / 81,0 / 71,5 s (en la
+     primera arrancó tarde); Cañón 72,1 / 66,0 / 75,6; Glaciar 74,8 / 73,2 /
+     72,9; Volcán 123,4 / 113,7 / 124,5, y con el puente nuevo 115,1 / 116,2
+     / 120,8. Ganadores de la IA: 71,8 a 81,3 s en las tres primeras pistas y
+     106,5 a 112,6 en el Volcán.
+   - Caídas: solo las del jugador en el puente (2 a propósito y 2 sin
+     querer). Las IA no cayeron nunca.
+   - Errores en la consola: ninguno. Duelos: 55 terminados (ganados, empates
+     y "solo" anulados).
+   - Castigos: 4 injustos, todos por choques con una IA (decisión 104): 3 en
+     la cresta del Volcán y 1 en la largada de la Pradera. Arreglado: el
+     toque de una IA autoriza velocidad extra. Con el arreglo, una vuelta
+     completa a las 4 pistas tuvo 0 castigos y 0 errores.
+   - Las carreras terminan cuando llegan todos los jugadores, sin esperar a
+     las IA (decisión 24): por eso muchas IA salen "No terminó". No es un
+     error.
+   No probado: el arreglo con jugadores que empujan a otros jugadores (solo
+   cuentan las IA, a propósito), y si alguien sin trampa recibe un castigo
+   por un choque entre dos personas. El castigo "recorrió a 67 (máximo 66)"
+   de la prueba con varios jugadores quedó sin explicar.
+
 ## Octava tanda — varios jugadores, primera vez, monedas y memoria (26/12/2026)
 
 ### Registro de cambios
@@ -891,6 +916,24 @@ rendimiento en un teléfono de verdad. La lista para Aatenea está en
    que la pantalla queda fija en horizontal (decisión 102).
    No probado en Studio: la orientación fija. Rojo no la aplicó en vivo (los
    cambios del archivo de proyecto se aplican al conectar Rojo); `rojo build`
-   sí la incluye. Tampoco se vieron los botones táctiles: en el simulador,
-   los clics del mouse no cuentan como toques.
+   sí la incluye.
+4. **Recorrido de alguien que entra por primera vez** (sin cambios de código
+   aparte de los puntos 1 y 3): lobby, tutorial, primera carrera, pantalla de
+   resultados, tienda y misiones, en pantalla de computadora y en el iPhone
+   6 Plus simulado.
+   - Lobby: dice cuánto falta y en qué pista se corre, y muestra las 4
+     mulitas, la tienda y las misiones. Se entiende. El cartel de madera se
+     lee poco con la luz del Volcán (anotado en para-publicar).
+   - Tutorial: los consejos salen uno a la vez arriba, cortos y según el
+     control que se usa ("¡Agarraste un poder! Aprieta E para usarlo").
+   - Resultados: podio, tiempos y "+22 mon." resaltado en la fila propia.
+   - Tienda y misiones en el celular: todo se lee; precios en verde, la skin
+     puesta en dorado, misiones con su progreso y premio.
+   - Botones táctiles en el celular simulado: entran todos sin taparse entre
+     sí ni con el velocímetro.
+   - Nada pedía simplificarse más allá de la primera skin más barata (punto
+     1) y la pantalla horizontal (punto 3).
+   No probado: comprar tocando de verdad (en el simulador, el mouse no cuenta
+   como dedo; la compra usa el mismo código ya probado antes) y el tutorial
+   con mando.
 
