@@ -1,17 +1,22 @@
 --!strict
 -- Opciones
 -- El botón "Opciones" de arriba a la derecha. Al tocarlo se abre un panel chico
--- con tres filas; cada fila es un botón que cambia su opción al tocarla:
+-- con filas; cada fila es un botón que cambia su opción al tocarla:
 --   - Efectos: completos / reducidos (PreferenciasEfectos);
 --   - Sonido: 100 % → 60 % → 30 % → apagado (PreferenciasSonido);
---   - Música: 100 % → 50 % → apagada.
+--   - Música: 100 % → 50 % → apagada;
+--   - Calidad: Automática → Alta → Media → Baja (CalidadGrafica);
+--   - Cuadros por segundo: un contador chico al lado del botón, apagado al
+--     empezar (sirve para ver si el juego va fluido en un celular).
 -- Antes había un botón suelto solo para los efectos; juntar todo en un panel
 -- evita llenar de botones la pantalla del celular.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
+local ConfiguracionGraficos = require(ReplicatedStorage.Compartido.ConfiguracionGraficos)
 local ConfiguracionInterfaz = require(ReplicatedStorage.Compartido.ConfiguracionInterfaz)
+local CalidadGrafica = require(script.Parent.CalidadGrafica)
 local EscalaInterfaz = require(script.Parent.EscalaInterfaz)
 local PreferenciasEfectos = require(script.Parent.PreferenciasEfectos)
 local PreferenciasSonido = require(script.Parent.PreferenciasSonido)
@@ -69,22 +74,58 @@ end
 local filaEfectos = fila("Efectos", PreferenciasEfectos.alternar)
 local filaSonido = fila("Sonido", PreferenciasSonido.siguienteEfectos)
 local filaMusica = fila("Musica", PreferenciasSonido.siguienteMusica)
+local filaCalidad = fila("Calidad", CalidadGrafica.siguiente)
+
+-- Contador de cuadros por segundo: a la izquierda del botón Opciones.
+local contador = crearBoton(
+	"Contador",
+	Estilo.ColorBoton,
+	Estilo.TransparenciaBoton,
+	UDim2.new(1, -(Estilo.MargenBoton + Estilo.AnchoBoton + Estilo.Separacion), 0, Estilo.MargenBoton),
+	pantalla
+)
+contador.Size = UDim2.fromOffset(Estilo.AltoBoton * 2.4, Estilo.AltoBoton)
+-- Es solo un cartel: que no se pueda tocar.
+contador.Active = false
+contador.AutoButtonColor = false
+contador.Visible = false
+local actualizar: () -> ()
+local filaContador = fila("ContadorFps", function()
+	contador.Visible = not contador.Visible
+	actualizar()
+end)
+task.spawn(function()
+	while true do
+		if contador.Visible then
+			contador.Text = tostring(math.round(CalidadGrafica.fps())) .. " fps"
+		end
+		task.wait(ConfiguracionGraficos.ContadorFps.Cada)
+	end
+end)
 
 local function porcentaje(valor: number): string
 	return if valor <= 0 then "apagado" else tostring(math.round(valor * 100)) .. " %"
 end
 
-local function actualizar()
+function actualizar()
 	filaEfectos.Text = if PreferenciasEfectos.reducidos() then "Efectos: reducidos" else "Efectos: completos"
 	filaSonido.Text = "Sonido: " .. porcentaje(PreferenciasSonido.efectos())
 	local musica = PreferenciasSonido.musica()
 	filaMusica.Text = "Música: " .. (if musica <= 0 then "apagada" else porcentaje(musica))
+	local elegida = CalidadGrafica.elegida()
+	-- En automática muestra también en qué nivel va ahora (corto, para que
+	-- entre en la fila).
+	filaCalidad.Text = if elegida == "Automatica"
+		then "Calidad: Auto · " .. CalidadGrafica.nombre()
+		else "Calidad: " .. elegida
+	filaContador.Text = if contador.Visible then "Cuadros/s: visible" else "Cuadros/s: oculto"
 end
 actualizar()
 PreferenciasEfectos.alCambiar(function()
 	actualizar()
 end)
 PreferenciasSonido.alCambiar(actualizar)
+CalidadGrafica.alCambiar(actualizar)
 
 principal.Activated:Connect(function()
 	local abrir = not filas[1].Visible
