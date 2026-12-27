@@ -4,6 +4,22 @@ Esta es la lista de lo que hay que probar en Studio y qué mirar en cada caso.
 Arriba está el estado de la última tanda: qué se probó de verdad y qué falta
 que pruebes tú.
 
+## Copa (duodécima tanda, 27/12/2026)
+
+### Probado de verdad en Studio (1 jugador con piloto automático y 7 IA)
+| Qué | Resultado |
+|---|---|
+| Votar "Copa" con el botón del lobby | El botón se marca y cuenta "Copa (1)"; la carrera siguiente empieza la copa. |
+| Copa completa, 4 pistas seguidas | Dos copas enteras: puntos 10-8-6-5-4-3-2-1, tabla en el lobby entre carreras (con "+puntos"), subtítulo "Copa: carrera N de 4" en los resultados y podio final con puntos y premios. Sin errores ni castigos. |
+| Premios | Ganó una IA: el jugador cobró +140 (2º) y nadie se llevó la skin. Ganó el jugador: +200 y la skin "Campeona" quedó en sus datos. |
+| IA que seguían corriendo | Al cortarse la carrera porque el jugador llegó, suman por el puesto en que iban (antes sacaban 0). |
+
+### Lo que tienes que probar tú (necesita 2 o más personas)
+- Que los dos voten distinto: con empate se corre una carrera suelta.
+- Que uno entre a mitad de copa: aparece en la tabla con 0 y corre la siguiente.
+- Que uno salga a mitad de copa: en la tabla queda "(se fue)" con sus puntos y no cobra premio; si salen todos, la copa se cancela.
+- Que el ganador vea la skin "Campeona" en la tienda (botón "Poner"); a los demás les dice "Gana una copa" y no se puede comprar.
+
 ## Estado (cuarta tanda, 26/12/2026)
 
 Tanda de aspecto visual: mulitas nuevas, paisaje y ambiente por pista, arco de

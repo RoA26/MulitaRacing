@@ -283,6 +283,22 @@ function ServicioDatos.sumarMonedas(jugador: Player, monedas: number)
 	end
 end
 
+-- Regala una skin (el premio de la copa; lo decide el servidor). Si los datos
+-- del jugador todavía no cargaron, no se puede: se avisa en la consola (pasa
+-- solo si DataStore falló todo el rato; el jugador ganó la copa jugando unos
+-- 8 minutos, así que sus datos casi seguro ya están).
+function ServicioDatos.regalarSkin(jugador: Player, id: string)
+	local registro = registros[jugador]
+	if registro == nil then
+		warn(string.format("%s ganó la skin %s, pero sus datos no cargaron: no se le pudo dar.", jugador.Name, id))
+		return
+	end
+	local nuevos = ReglasTienda.regalar(registro.datos, id, Config)
+	if nuevos ~= nil then
+		cambiar(jugador, registro, nuevos)
+	end
+end
+
 -- Un tiempo de carrera terminada (medido por el servidor). Si es récord
 -- personal, se guarda, se avisa al jugador y va a la tabla de mejores tiempos.
 function ServicioDatos.registrarTiempo(jugador: Player, pista: string, tiempo: number)

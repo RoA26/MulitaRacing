@@ -22,6 +22,7 @@ local ServicioDatos = require(Servidor.ServicioDatos)
 local ValidarVelocidad = require(Servidor.ValidarVelocidad)
 local RegistroVelocidad = require(Servidor.RegistroVelocidad)
 local Partida = require(Servidor.Partida)
+local ServicioCopa = require(Servidor.ServicioCopa)
 local Pilotos = require(Servidor.Pilotos)
 
 -- 1. Las pistas y el lobby primero: todo lo demás necesita saber dónde están
@@ -45,12 +46,13 @@ ControlPoderes.iniciar(mundo)
 ServicioRompibles.iniciar(mundo)
 ControlDuelo.iniciar()
 ServicioTiempos.iniciar()
+ServicioCopa.iniciar()
 
 -- Los remotos que van solo del servidor al cliente: lo que manden los clientes
 -- por ahí se descarta.
 local LimiteMensajes = require(Servidor.LimiteMensajes)
 local Remotos = game:GetService("ReplicatedStorage"):WaitForChild("Remotos")
-for _, nombre in { "ResultadoGalope", "ResultadosCarrera", "ResultadoTienda", "AvisoEfecto", "AvisoDuelo", "AvisoProgreso" } do
+for _, nombre in { "ResultadoGalope", "ResultadosCarrera", "ResultadosCopa", "ResultadoTienda", "AvisoEfecto", "AvisoDuelo", "AvisoProgreso" } do
 	LimiteMensajes.ignorar(Remotos:WaitForChild(nombre) :: RemoteEvent)
 end
 

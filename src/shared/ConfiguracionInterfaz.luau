@@ -230,6 +230,29 @@ local ConfiguracionInterfaz = {
 		GrosorBorde = 3,
 	}),
 
+	-- Copa, en el lobby, abajo a la derecha: la votación (carrera o copa) o,
+	-- con una copa en curso, la tabla de puntos.
+	Copa = table.freeze({
+		Margen = 20,
+		Ancho = 300,
+		AltoBoton = 44,
+		AltoFila = 26,
+		Separacion = 6,
+		TamanoTitulo = 20,
+		TamanoTexto = 20,
+		-- Filas que entran en la tabla (con más, se ven las primeras).
+		MaximoFilas = 8,
+		ColorFondo = Color3.fromRGB(20, 20, 20),
+		TransparenciaFondo = 0.35,
+		ColorBoton = Color3.fromRGB(45, 50, 70),
+		ColorElegido = Color3.fromRGB(255, 220, 80),
+		ColorPuntosNuevos = Color3.fromRGB(140, 230, 140),
+		ColorAusente = Color3.fromRGB(150, 150, 150),
+		-- Tu fila se marca con este color de fondo.
+		ColorFilaMia = Color3.fromRGB(255, 215, 90),
+		TransparenciaFilaMia = 0.65,
+	}),
+
 	-- Monedas (arriba a la derecha, debajo del botón de efectos) y tienda.
 	Tienda = table.freeze({
 		-- Distancia desde arriba del contador de monedas y del botón "Tienda".

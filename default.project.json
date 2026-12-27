@@ -50,6 +50,12 @@
         "ResultadosCarrera": {
           "$className": "RemoteEvent"
         },
+        "VotarModo": {
+          "$className": "RemoteEvent"
+        },
+        "ResultadosCopa": {
+          "$className": "RemoteEvent"
+        },
         "PedirReaparecer": {
           "$className": "RemoteEvent"
         },

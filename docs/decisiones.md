@@ -636,3 +636,29 @@ y cambiarla si no convence.
      distintas a las mulitas (parda, tordilla…): cambiaría el manejo de los
      jugadores y el control de velocidad; la personalidad es solo de la IA.
      Medido con todas en difícil: 7 carreras, 5 ganadoras distintas.
+115. **Copa** (ServicioCopa, ReglasCopa, ConfiguracionCopa, PanelCopa,
+     PantallaFinal). Decisiones tomadas sin preguntar:
+     - Se elige en el lobby por votos ("Carrera suelta" o "Copa"); gana la
+       copa solo con más votos (empate = carrera suelta). Se dejó la
+       votación como pieza aparte para que la sala de espera de la tanda
+       siguiente la reutilice.
+     - Son 4 carreras seguidas en el orden en que rotan las pistas,
+       empezando por la que tocaba (no salta a la Pradera de golpe).
+     - Puntos 10-8-6-5-4-3-2-1; no terminar en el tiempo límite = 0. Si la
+       carrera se corta porque todos los jugadores llegaron, las IA que
+       seguían suman por su puesto (visto en Studio: sin esto, 6 IA sacaban
+       0 en casi todas las carreras).
+     - Desempate: puntos, después victorias, segundos puestos…, después el
+       puesto en la última carrera, y al final el nombre (nunca al azar).
+     - Las IA son las mismas toda la copa; si entra un jugador descansan las
+       últimas (sus puntos quedan), si sale se agrega una con nombre nuevo.
+     - Quien entra a mitad empieza con 0. Quien sale conserva sus puntos en
+       la tabla ("se fue") pero no cobra premios; si vuelve, cuenta de
+       nuevo. Sin jugadores, la copa se cancela.
+     - Premio al final: 200/140/100/80/60/50/40/30 monedas por puesto en la
+       tabla (además de las de cada carrera) y la skin exclusiva "Campeona"
+       para el ganador si es un jugador presente. Si gana una IA, nadie se
+       la lleva. La skin tiene precio 0 y el campo Exclusiva: la tienda no
+       la vende (lo rechaza el servidor) y muestra "Gana una copa".
+     - El podio final reutiliza la pantalla de resultados (con puntos en
+       vez de tiempos), en lugar de hacer otra.

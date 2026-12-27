@@ -14,8 +14,12 @@ export type Colores = {
 
 export type Skin = {
 	Nombre: string,
+	-- Monedas. Las exclusivas tienen precio 0: no se venden.
 	Precio: number,
 	Colores: Colores,
+	-- Solo las exclusivas: cómo se consigue (se muestra en la tienda en vez
+	-- del precio). Una exclusiva no se puede comprar.
+	Exclusiva: string?,
 }
 
 local function colores(cuerpo: Color3, crin: Color3, patas: Color3, hocico: Color3, manchas: Color3): Colores
@@ -98,6 +102,15 @@ local Skins: { [string]: Skin } = {
 		Precio = 380,
 		Colores = colores(rgb(45, 30, 30), rgb(255, 110, 20), rgb(30, 20, 20), rgb(120, 60, 40), rgb(255, 160, 40)),
 	},
+	-- Exclusiva: el premio de ganar una copa (ConfiguracionCopa.SkinGanador).
+	-- Crema con crin violeta y cascos dorados: distinta de la Dorada, que se
+	-- compra.
+	Copa = {
+		Nombre = "Campeona",
+		Precio = 0,
+		Colores = colores(rgb(250, 235, 185), rgb(150, 45, 200), rgb(225, 175, 40), rgb(255, 250, 235), rgb(150, 45, 200)),
+		Exclusiva = "Gana una copa",
+	},
 }
 for id, skin in Skins do
 	Skins[id] = table.freeze(skin)
@@ -120,6 +133,7 @@ local ConfiguracionTienda = {
 		"Tormenta",
 		"Chicle",
 		"Lava",
+		"Copa",
 	}),
 	Skins = table.freeze(Skins),
 

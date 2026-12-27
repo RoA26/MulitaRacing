@@ -23,6 +23,7 @@ local ControlPoderes = require(script.Parent.ControlPoderes)
 local EleccionMulitas = require(script.Parent.EleccionMulitas)
 local Pilotos = require(script.Parent.Pilotos)
 local ReglasEstamina = require(script.Parent.ReglasEstamina)
+local ReglasCopa = require(script.Parent.ReglasCopa)
 local ReglasIA = require(script.Parent.ReglasIA)
 local ServicioMulitas = require(script.Parent.ServicioMulitas)
 
@@ -212,23 +213,28 @@ local function manejar(piloto: Piloto, estado: EstadoIA, dt: number)
 	ManejoArcade.paso(estado.manejo, mulita, orientador, entradas, dt, estado.parametrosRayo)
 end
 
--- Crea "cantidad" pilotos de IA (cada uno con su mulita) y los devuelve.
-function ControladorIA.crear(cantidad: number): { Piloto }
+-- Los nombres de las IA en un orden al azar. Partida pide uno nuevo en cada
+-- carrera suelta: así ningún nombre tiene siempre la misma dificultad y el
+-- mismo lugar en la parrilla. (En una copa, las IA quedan fijas: ver
+-- ReglasCopa.alineacionPara.)
+function ControladorIA.nombresMezclados(): { string }
+	return ReglasIA.mezclar(ConfiguracionIA.Nombres, aleatorio)
+end
+
+-- Crea un piloto de IA por cada entrada de la alineación (nombre y
+-- dificultad), cada uno con su mulita, y los devuelve en el mismo orden.
+function ControladorIA.crear(alineacion: { ReglasCopa.EntradaIA }): { Piloto }
 	local nuevos: { Piloto } = {}
-	local dificultades = ConfiguracionIA.DificultadesRelleno
-	-- Los nombres, en otro orden en cada carrera: así ningún nombre tiene
-	-- siempre la misma dificultad y el mismo lugar en la parrilla.
-	local nombres = ReglasIA.mezclar(ConfiguracionIA.Nombres, aleatorio)
-	for numero = 1, cantidad do
+	for _, entrada in alineacion do
 		creadas += 1
-		local nombreDificultad = dificultades[((numero - 1) % #dificultades) + 1]
+		local nombreDificultad = entrada.dificultad
 		local dificultad = ConfiguracionIA.Dificultades[nombreDificultad]
 		if dificultad == nil then
 			warn("ConfiguracionIA: dificultad desconocida " .. tostring(nombreDificultad) .. "; uso Normal")
 			nombreDificultad = "Normal"
 			dificultad = ConfiguracionIA.Dificultades.Normal
 		end
-		local nombreCorto = nombres[((numero - 1) % #nombres) + 1]
+		local nombreCorto = entrada.nombre
 		local nombre = nombreCorto .. " (IA)"
 		-- Su personalidad (por el nombre) cambia un poco la dificultad.
 		dificultad = ReglasIA.conPersonalidad(dificultad, ConfiguracionIA.Personalidades[nombreCorto])

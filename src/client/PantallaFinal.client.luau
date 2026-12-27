@@ -1,8 +1,10 @@
 --!strict
 -- PantallaFinal
 -- Al terminar la carrera, muestra el podio (1º, 2º y 3º) y la tabla con los
--- tiempos de todos. Se esconde cuando la partida vuelve al lobby.
--- Los resultados los manda el servidor (ResultadosCarrera); aquí solo se dibujan.
+-- tiempos de todos. Al terminar una copa, lo mismo con los puntos de la copa
+-- y los premios. Se esconde cuando la partida vuelve al lobby.
+-- Los resultados los manda el servidor (ResultadosCarrera y ResultadosCopa);
+-- aquí solo se dibujan.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -17,6 +19,18 @@ local EscalaInterfaz = require(script.Parent.EscalaInterfaz)
 local Estilo = ConfiguracionInterfaz.PantallaFinal
 local EstadoPartida = ReplicatedStorage:WaitForChild("EstadoPartida")
 local ResultadosCarrera = ReplicatedStorage:WaitForChild("Remotos"):WaitForChild("ResultadosCarrera") :: RemoteEvent
+local ResultadosCopa = ReplicatedStorage:WaitForChild("Remotos"):WaitForChild("ResultadosCopa") :: RemoteEvent
+local ConfiguracionCopa = require(ReplicatedStorage.Compartido.ConfiguracionCopa)
+local ConfiguracionTienda = require(ReplicatedStorage.Compartido.ConfiguracionTienda)
+
+-- Una fila lista para dibujar: lo mismo para una carrera (Valor = tiempo) que
+-- para la copa (Valor = puntos).
+type Fila = {
+	Nombre: string,
+	Posicion: number,
+	Valor: string,
+	Premio: string,
+}
 
 local pantalla = Instance.new("ScreenGui")
 -- En pantallas bajas (celular) se achica entera: ver EscalaInterfaz.
@@ -37,9 +51,12 @@ local function crearTexto(texto: string, tamanoLetra: number, padre: Instance): 
 	return ElementosInterfaz.crearTexto("Texto", texto, tamanoLetra, padre)
 end
 
-local function textoTiempo(resultado: TiposCarrera.Resultado): string
-	local tiempo = resultado.Tiempo
+local function textoTiempo(tiempo: number?): string
 	return if tiempo ~= nil then Formato.tiempo(tiempo) else "No terminó"
+end
+
+local function textoMonedas(monedas: number?): string
+	return if monedas ~= nil then "+" .. monedas .. " mon." else ""
 end
 
 -- Lo que llega por un RemoteEvent no tiene tipo ("any"): Luau no puede saber qué
@@ -82,7 +99,7 @@ local function celda(texto: string, x: number, ancho: number, alineacion: Enum.T
 	return etiqueta
 end
 
-local function mostrar(resultados: { TiposCarrera.Resultado })
+local function mostrar(tituloTexto: string, subtituloTexto: string, resultados: { Fila }, pie: string?)
 	-- Borramos lo de la carrera anterior, menos la escala del celular (UIScale),
 	-- que se puso una sola vez al crear la capa.
 	for _, hijo in pantalla:GetChildren() do
@@ -112,12 +129,11 @@ local function mostrar(resultados: { TiposCarrera.Resultado })
 	borde.Thickness = 2
 	borde.Parent = panel
 
-	local titulo = crearTexto("Resultados", Estilo.TamanoTitulo, panel)
+	local titulo = crearTexto(tituloTexto, Estilo.TamanoTitulo, panel)
 	titulo.Position = UDim2.fromOffset(0, Estilo.Relleno)
 	titulo.Size = UDim2.new(1, 0, 0, Estilo.AltoTitulo)
 	titulo.Font = Enum.Font.GothamBlack
-	local pista = EstadoPartida:GetAttribute("Pista")
-	local subtitulo = crearTexto(if typeof(pista) == "string" then "Pista: " .. pista else "", Estilo.TamanoSubtitulo, panel)
+	local subtitulo = crearTexto(subtituloTexto, Estilo.TamanoSubtitulo, panel)
 	subtitulo.Position = UDim2.fromOffset(0, Estilo.Relleno + Estilo.AltoTitulo)
 	subtitulo.Size = UDim2.new(1, 0, 0, Estilo.AltoSubtitulo)
 	subtitulo.TextColor3 = Estilo.ColorSubtitulo
@@ -146,7 +162,7 @@ local function mostrar(resultados: { TiposCarrera.Resultado })
 		redondear(bloque, 10)
 
 		local textoBloque = crearTexto(
-			Formato.ordinal(columna.posicion) .. "\n" .. textoTiempo(resultado),
+			Formato.ordinal(columna.posicion) .. "\n" .. resultado.Valor,
 			Estilo.TamanoTextoPodio,
 			bloque
 		)
@@ -193,23 +209,86 @@ local function mostrar(resultados: { TiposCarrera.Resultado })
 		x += C.Puesto + C.Margen
 		celda(resultado.Nombre, x, anchoNombre, Enum.TextXAlignment.Left, fila)
 		x += anchoNombre + C.Margen
-		celda(textoTiempo(resultado), x, C.Tiempo, Enum.TextXAlignment.Right, fila)
+		celda(resultado.Valor, x, C.Tiempo, Enum.TextXAlignment.Right, fila)
 		x += C.Tiempo + C.Margen
-		local monedas = if resultado.Monedas ~= nil then "+" .. resultado.Monedas .. " mon." else ""
-		local textoMonedas = celda(monedas, x, C.Monedas, Enum.TextXAlignment.Right, fila)
-		textoMonedas.TextColor3 = Estilo.ColorMonedas
+		local premio = celda(resultado.Premio, x, C.Monedas, Enum.TextXAlignment.Right, fila)
+		premio.TextColor3 = Estilo.ColorMonedas
+	end
+
+	-- Una línea más debajo de la tabla (por ejemplo, quién se lleva la skin).
+	local altoPie = 0
+	if pie ~= nil then
+		altoPie = Estilo.AltoFila
+		local textoPie = crearTexto(pie, Estilo.TamanoTextoTabla, panel)
+		textoPie.Position = UDim2.new(0, Estilo.Relleno, 0, base + Estilo.SeparacionTabla + #resultados * (Estilo.AltoFila + 2) + 4)
+		textoPie.Size = UDim2.new(1, -2 * Estilo.Relleno, 0, Estilo.AltoFila)
+		textoPie.TextColor3 = Estilo.ColorMonedas
+		textoPie.TextWrapped = true
 	end
 
 	-- La tarjeta termina justo debajo de la última fila (con menos corredores,
 	-- queda más baja).
-	local alto = base + Estilo.SeparacionTabla + #resultados * (Estilo.AltoFila + 2) + Estilo.Relleno
+	local alto = base + Estilo.SeparacionTabla + #resultados * (Estilo.AltoFila + 2) + altoPie + Estilo.Relleno
 	panel.Size = UDim2.fromOffset(Estilo.AnchoPanel, math.min(alto, Estilo.AltoPanel))
 
 	pantalla.Enabled = true
 end
 
+-- Si la carrera es de una copa, el subtítulo lo dice (atributo "Copa", en
+-- JSON; ver ServicioCopa).
+local function textoCopa(): string
+	local texto = EstadoPartida:GetAttribute("Copa")
+	if typeof(texto) ~= "string" then
+		return ""
+	end
+	local bien, copa = pcall(function()
+		return game:GetService("HttpService"):JSONDecode(texto)
+	end)
+	if not bien or typeof(copa) ~= "table" or typeof(copa.Hechas) ~= "number" or typeof(copa.Total) ~= "number" then
+		return ""
+	end
+	return string.format(" · Copa: carrera %d de %d", copa.Hechas, copa.Total)
+end
+
 ResultadosCarrera.OnClientEvent:Connect(function(datos: any)
-	mostrar(leerResultados(datos))
+	-- Se espera un momento: el servidor suma los puntos de la copa justo
+	-- después de mandar los resultados.
+	task.wait(0.2)
+	local filas: { Fila } = {}
+	for _, r in leerResultados(datos) do
+		table.insert(filas, { Nombre = r.Nombre, Posicion = r.Posicion, Valor = textoTiempo(r.Tiempo), Premio = textoMonedas(r.Monedas) })
+	end
+	local pista = EstadoPartida:GetAttribute("Pista")
+	mostrar("Resultados", (if typeof(pista) == "string" then "Pista: " .. pista else "") .. textoCopa(), filas)
+end)
+
+-- El final de la copa: la tabla con los puntos y los premios. Igual que con
+-- los resultados, cada fila se revisa antes de usarla.
+ResultadosCopa.OnClientEvent:Connect(function(datos: any)
+	if typeof(datos) ~= "table" then
+		return
+	end
+	local filas: { Fila } = {}
+	local pie: string? = nil
+	for _, f in datos do
+		if typeof(f) ~= "table" or typeof(f.Nombre) ~= "string" or typeof(f.Posicion) ~= "number" or typeof(f.Puntos) ~= "number" then
+			continue
+		end
+		local nombre = if f.Presente == false then f.Nombre .. " (se fue)" else f.Nombre
+		local monedas = if typeof(f.Monedas) == "number" then f.Monedas else nil
+		table.insert(filas, { Nombre = nombre, Posicion = f.Posicion, Valor = f.Puntos .. " pts", Premio = textoMonedas(monedas) })
+		if typeof(f.Skin) == "string" then
+			local skin = ConfiguracionTienda.Skins[f.Skin]
+			pie = string.format("%s gana la copa y se lleva la skin %s", f.Nombre, if skin ~= nil then skin.Nombre else f.Skin)
+		end
+	end
+	table.sort(filas, function(a: Fila, b: Fila): boolean
+		return a.Posicion < b.Posicion
+	end)
+	if pie == nil and filas[1] ~= nil then
+		pie = filas[1].Nombre .. " gana la copa"
+	end
+	mostrar("¡Copa terminada!", string.format("%d carreras · puntos totales", ConfiguracionCopa.Carreras), filas, pie)
 end)
 
 -- GetAttributeChangedSignal avisa cada vez que cambia UN atributo concreto.

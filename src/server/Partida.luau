@@ -5,6 +5,8 @@
 --   2. Cuenta regresiva: las mulitas, congeladas en la parrilla, esperan el 3-2-1.
 --   3. Carrera: hasta que todos terminen (o se acabe el tiempo).
 --   4. Fin: resultados en pantalla, y de vuelta al lobby.
+-- Una copa (ServicioCopa) son varias de estas vueltas seguidas, con puntos:
+-- se decide al terminar el lobby, por votación.
 -- Todo lo decide el servidor. Los clientes solo leen la fase en
 -- ReplicatedStorage.EstadoPartida (atributos "Fase" y "FinFase") y dibujan.
 
@@ -12,6 +14,7 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local ConfiguracionCarrera = require(ReplicatedStorage.Compartido.ConfiguracionCarrera)
+local ConfiguracionCopa = require(ReplicatedStorage.Compartido.ConfiguracionCopa)
 local ConfiguracionIA = require(ReplicatedStorage.Compartido.ConfiguracionIA)
 local ConfiguracionPista = require(ReplicatedStorage.Compartido.ConfiguracionPista)
 local ConfiguracionTienda = require(ReplicatedStorage.Compartido.ConfiguracionTienda)
@@ -23,7 +26,9 @@ local ControladorIA = require(script.Parent.ControladorIA)
 local ControlGalope = require(script.Parent.ControlGalope)
 local SeguimientoCarrera = require(script.Parent.SeguimientoCarrera)
 local Pilotos = require(script.Parent.Pilotos)
+local ReglasCopa = require(script.Parent.ReglasCopa)
 local ReglasParticipantes = require(script.Parent.ReglasParticipantes)
+local ServicioCopa = require(script.Parent.ServicioCopa)
 local ReglasTienda = require(script.Parent.ReglasTienda)
 local ServicioDatos = require(script.Parent.ServicioDatos)
 local EventosProgreso = require(script.Parent.EventosProgreso)
@@ -127,7 +132,9 @@ local function esperarEnLobby()
 			finCuenta = nil
 		else
 			-- Hay suficientes: si la cuenta no había empezado, empieza ahora.
-			local fin = finCuenta or (t + ConfiguracionCarrera.TiempoLobby)
+			-- Entre dos carreras de una copa, más corta: los jugadores ya están.
+			local espera = if ServicioCopa.enCurso() then ConfiguracionCopa.TiempoLobbyEntreCarreras else ConfiguracionCarrera.TiempoLobby
+			local fin = finCuenta or (t + espera)
 			-- Si se llenó, se acorta.
 			if cantidad >= ConfiguracionCarrera.MaximoJugadores then
 				fin = math.min(fin, t + ConfiguracionCarrera.TiempoLobbyLleno)
@@ -163,10 +170,17 @@ local function prepararLargada(): { Piloto }
 
 	-- Los lugares vacíos se llenan con IA (solo si corre al menos un jugador).
 	-- Primero se les dice qué pista seguir: empiezan a manejar apenas existen.
+	-- En una copa, las IA son las mismas en todas sus carreras (así su fila de
+	-- la tabla sigue siendo suya); en una carrera suelta, nombres al azar.
 	ControladorIA.definirPista(datos)
 	if #lista > 0 then
-		local faltan = math.min(ConfiguracionIA.LlenarHasta, cupo) - #lista
-		for _, ia in ControladorIA.crear(math.max(faltan, 0)) do
+		local faltan = math.max(math.min(ConfiguracionIA.LlenarHasta, cupo) - #lista, 0)
+		local nombres = ControladorIA.nombresMezclados()
+		local dificultades = ConfiguracionIA.DificultadesRelleno
+		local alineacion = if ServicioCopa.decidir()
+			then ServicioCopa.alineacion(faltan, nombres, dificultades)
+			else ReglasCopa.alineacionNueva(faltan, nombres, dificultades)
+		for _, ia in ControladorIA.crear(alineacion) do
 			table.insert(lista, ia)
 		end
 	end
@@ -210,7 +224,10 @@ local function publicarProgreso()
 	end
 end
 
-local function correr()
+-- Corre la carrera. Devuelve true si se cortó porque todos los jugadores ya
+-- terminaron (las IA que seguían corriendo no llegaron a la meta, pero no
+-- por lentas: ver terminarCarrera).
+local function correr(): boolean
 	local inicio = ahora()
 	EstadoPartida:SetAttribute("InicioCarrera", inicio)
 	-- Le pasamos "participantes" y no la lista que armó prepararLargada: si alguien
@@ -262,8 +279,11 @@ local function correr()
 
 		local seAcaboElLimite = finPorGanador ~= nil and t >= finPorGanador
 		local seAcaboElMaximo = t - inicio >= ConfiguracionCarrera.TiempoMaximoCarrera
-		if not quedanJugadores or jugadoresTerminaron or seAcaboElLimite or seAcaboElMaximo then
-			return
+		if quedanJugadores and jugadoresTerminaron and not seAcaboElLimite and not seAcaboElMaximo then
+			return true
+		end
+		if not quedanJugadores or seAcaboElLimite or seAcaboElMaximo then
+			return false
 		end
 	end
 end
@@ -330,16 +350,36 @@ local function devolverAlLobby()
 	ControladorIA.quitarTodas()
 end
 
-local function terminarCarrera()
+local function terminarCarrera(cortadaPorJugadores: boolean)
 	ponerFase(Nombres.Fases.Fin, ahora() + ConfiguracionCarrera.TiempoPantallaFinal)
 	-- A TODOS los clientes, también a quienes miraban desde el lobby.
 	ultimosResultados = armarResultadosYPagar()
 	ResultadosCarrera:FireAllClients(ultimosResultados)
+	-- Si es una carrera de copa, se suman sus puntos (con el orden que midió
+	-- el servidor, el mismo de los resultados). Si la carrera se cortó porque
+	-- los jugadores ya habían llegado, las IA que seguían corriendo suman por
+	-- el puesto en que iban: si no, sacaban 0 sin culpa (visto en Studio: en
+	-- 3 de 4 carreras de una copa, 6 IA quedaron "No terminó"). El 0 queda
+	-- para quien no llegó en el tiempo límite.
+	local copaTerminada = false
+	if ServicioCopa.enCurso() then
+		local orden = {}
+		for _, corredor in SeguimientoCarrera.ordenados() do
+			table.insert(orden, { piloto = corredor.piloto, terminado = corredor.terminado or cortadaPorJugadores })
+		end
+		copaTerminada = ServicioCopa.sumarCarrera(orden)
+	end
 	-- Congelamos a todos mientras se ven los resultados.
 	for piloto in participantes do
 		ServicioMulitas.congelar(piloto, true)
 	end
 	task.wait(ConfiguracionCarrera.TiempoPantallaFinal)
+	-- La última carrera de la copa: premios y podio de la copa.
+	if copaTerminada then
+		ponerFase(Nombres.Fases.Fin, ahora() + ConfiguracionCopa.TiempoPodio)
+		ServicioCopa.terminar()
+		task.wait(ConfiguracionCopa.TiempoPodio)
+	end
 	devolverAlLobby()
 end
 
@@ -362,8 +402,8 @@ local function jugarUnaPartida()
 	local lista = prepararLargada()
 	if #lista > 0 then
 		hacerCuentaRegresiva()
-		correr()
-		terminarCarrera()
+		local cortada = correr()
+		terminarCarrera(cortada)
 		-- La próxima carrera, en la pista siguiente. (Si no hubo carrera, se
 		-- queda la misma.)
 		elegirPista(numeroPista + 1)

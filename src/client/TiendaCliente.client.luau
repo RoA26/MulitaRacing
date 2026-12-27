@@ -175,9 +175,10 @@ for indice, id in ConfiguracionTienda.Orden do
 		local tiene = typeof(compradas) == "string" and table.find(string.split(compradas, ","), id) ~= nil
 		if tiene then
 			EquiparSkin:FireServer(id)
-		else
+		elseif skin.Exclusiva == nil then
 			ComprarSkin:FireServer(id)
 		end
+		-- Una exclusiva que no tienes: el botón solo dice cómo se gana.
 	end)
 end
 
@@ -221,8 +222,10 @@ local function actualizar()
 			b.Text = "Poner"
 			b.BackgroundColor3 = Estilo.ColorBoton
 		else
-			b.Text = "Comprar " .. ConfiguracionTienda.Skins[id].Precio
-			b.BackgroundColor3 = Estilo.ColorBotonComprar
+			local skin = ConfiguracionTienda.Skins[id]
+			local exclusiva = skin.Exclusiva
+			b.Text = if exclusiva ~= nil then exclusiva else "Comprar " .. skin.Precio
+			b.BackgroundColor3 = if exclusiva ~= nil then Estilo.ColorBoton else Estilo.ColorBotonComprar
 		end
 	end
 	botonSinSkin.Text = if equipada == nil then "Puesta" else "Poner"

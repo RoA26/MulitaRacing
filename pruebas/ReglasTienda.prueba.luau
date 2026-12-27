@@ -27,7 +27,9 @@ prueba.igual(ReglasTienda.monedasPorCarrera(8, false, 0, Premios), 0, "quieto en
 -- llegando a mitad de tabla.
 local masCara = 0
 for _, skin in ConfiguracionTienda.Skins do
-	masCara = math.max(masCara, skin.Precio)
+	if skin.Exclusiva == nil then
+		masCara = math.max(masCara, skin.Precio)
+	end
 end
 local porCarrera = ReglasTienda.monedasPorCarrera(4, true, 24, Premios)
 prueba.comprobar(masCara / porCarrera <= 15, string.format("la skin más cara pide %.0f carreras", masCara / porCarrera))
@@ -37,7 +39,9 @@ prueba.comprobar(masCara / porCarrera <= 15, string.format("la skin más cara pi
 -- llegando 1º (si no, sería un regalo).
 local masBarata = math.huge
 for _, skin in ConfiguracionTienda.Skins do
-	masBarata = math.min(masBarata, skin.Precio)
+	if skin.Exclusiva == nil then
+		masBarata = math.min(masBarata, skin.Precio)
+	end
 end
 local quinto = ReglasTienda.monedasPorCarrera(5, true, 24, Premios)
 local primero = ReglasTienda.monedasPorCarrera(1, true, 24, Premios)
@@ -45,7 +49,7 @@ prueba.comprobar(masBarata / quinto <= 3, string.format("la primera skin pide %.
 prueba.comprobar(masBarata / primero > 1, "la primera skin no sale con una sola carrera")
 
 -- ── Solo cosméticos ──
-local PERMITIDOS = { Nombre = true, Precio = true, Colores = true }
+local PERMITIDOS = { Nombre = true, Precio = true, Colores = true, Exclusiva = true }
 local PARTES = { "Cuerpo", "Crin", "Patas", "Hocico", "Manchas" }
 for _, id in ConfiguracionTienda.Orden do
 	local skin = C.Skins[id]
@@ -56,7 +60,26 @@ for _, id in ConfiguracionTienda.Orden do
 	for _, parte in PARTES do
 		prueba.comprobar(skin.Colores[parte] ~= nil, id .. ": falta el color " .. parte)
 	end
-	prueba.comprobar(skin.Precio > 0 and skin.Precio == math.floor(skin.Precio), id .. ": precio")
+	if skin.Exclusiva ~= nil then
+		prueba.comprobar(skin.Precio == 0, id .. ": una exclusiva no tiene precio")
+		prueba.comprobar(typeof(skin.Exclusiva) == "string" and #skin.Exclusiva > 0, id .. ": dice cómo se consigue")
+	else
+		prueba.comprobar(skin.Precio > 0 and skin.Precio == math.floor(skin.Precio), id .. ": precio")
+	end
+end
+-- Una exclusiva no se compra ni con monedas de sobra; se regala una sola vez.
+do
+	local rico = ReglasTienda.sumar(ReglasTienda.nuevos(C), 100000, C)
+	local comprado, motivo = ReglasTienda.comprar(rico, "Copa", C)
+	prueba.igual(comprado, nil, "la skin de la copa no se compra")
+	prueba.igual(motivo, "Gana una copa", "dice cómo se consigue")
+	local regalado = ReglasTienda.regalar(rico, "Copa", C)
+	prueba.comprobar(regalado ~= nil and regalado.Skins.Copa == true, "se regala")
+	prueba.igual(regalado and regalado.Monedas, rico.Monedas, "regalar no cobra")
+	prueba.igual(regalado and ReglasTienda.regalar(regalado, "Copa", C), nil, "no se regala dos veces")
+	prueba.igual(ReglasTienda.regalar(rico, "NoExiste", C), nil, "una skin que no existe no se regala")
+	local equipado = regalado and ReglasTienda.equipar(regalado, "Copa")
+	prueba.comprobar(equipado ~= nil and equipado.SkinEquipada == "Copa", "la ganada se puede poner")
 end
 local cantidadSkins = 0
 for _ in C.Skins do

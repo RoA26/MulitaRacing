@@ -1132,12 +1132,34 @@ arrancó sin errores.
      personalidades cambian hasta un 50 % un solo número; ver la copa con
      dificultades mezcladas, más abajo).
 
+## Duodécima tanda — modo copa (27/12/2026)
+
+### Registro de cambios
+
+1. **Copa: 4 pistas seguidas con puntos, tabla y podio** (ServicioCopa,
+   ReglasCopa, ConfiguracionCopa, PanelCopa, PantallaFinal, Partida,
+   ControladorIA, tienda; decisión 115). Se vota en el lobby; la carrera
+   suelta sigue. El servidor lleva los puntos, resuelve empates, quien sale
+   y quien entra a mitad. Premio: monedas por puesto final y la skin
+   exclusiva "Campeona" al ganador (sin Robux). Pruebas nuevas en
+   `ReglasCopa.prueba.luau` (80) y en `ReglasTienda.prueba.luau` (la skin
+   exclusiva no se compra, se regala una vez y se puede poner).
+   Visto en Studio: dos copas completas con 8 mulitas (el jugador con el
+   piloto automático, con poderes y duelos), sin errores ni castigos. En la
+   primera ganó una IA (Tero, 34 pts) y el jugador cobró +140 como 2º; en
+   la segunda ganó el jugador (34 pts): +200 y la skin guardada. La primera
+   mostró que las IA sacaban 0 cuando la carrera se cortaba al llegar el
+   jugador; se corrigió y la segunda ya repartió bien. Capturas: votación,
+   resultados con "Copa: carrera 3 de 4", tabla del lobby y podio final.
+   OJO: en Studio el jugador es tu cuenta real, así que tu cuenta tiene la
+   skin "Campeona" y las monedas de estas pruebas.
+   No probado: con 2 o más personas (votos distintos, entrar y salir a mitad
+   de copa); ver docs/pruebas-studio.md.
+
 ### Pendiente en cola (anotado por si la sesión se corta)
 - Resto de la undécima tanda: punto 1 (Chispa: midiendo; cambios listos sin
   commit: nombres mezclados por carrera y personalidades) y punto 4 (puente
   del Volcán, ancho 16 o 20).
-- Duodécima tanda: modo copa (4 pistas seguidas, puntos, tabla, podio,
-  monedas y skin exclusiva, tests, una copa completa con 8 mulitas).
 - Decimotercera tanda (llegó el 27/12): sala de espera con cuenta, botón
   "listo", votación de pista y lista de quién corre; entrar tarde = mirar y
   correr la siguiente; salir sin romper carrera, copa ni guardado; invitar

@@ -148,8 +148,12 @@ local function actualizar()
 		-- Qué pista toca (la elige el servidor: atributo "Pista").
 		local pista = EstadoPartida:GetAttribute("Pista")
 		local nombrePista = if typeof(pista) == "string" then " · Pista: " .. pista else ""
+		-- Con una copa en curso, cuál de sus carreras viene (lo escribe
+		-- ServicioCopa en "Copa", en JSON; aquí basta con saber si hay).
+		local enCopa = typeof(EstadoPartida:GetAttribute("Copa")) == "string"
+		local queEmpieza = if enCopa then "La próxima carrera de la copa empieza en " else "La carrera empieza en "
 		textoAviso.Text = (if finFase > 0
-			then "La carrera empieza en " .. tostring(restante)
+			then queEmpieza .. tostring(restante)
 			else "Esperando jugadores…") .. nombrePista
 	elseif fase == Nombres.Fases.Carrera and not corriendo then
 		textoAviso.Text = "Carrera en curso: espera la próxima en el lobby"

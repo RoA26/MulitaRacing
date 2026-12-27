@@ -33,7 +33,7 @@ export type ConfigPremios = {
 
 -- Lo que necesitan estas reglas de ConfiguracionTienda.
 export type Config = {
-	Skins: { [string]: { Precio: number } },
+	Skins: { [string]: { Precio: number, Exclusiva: string? } },
 	MaximoMonedas: number,
 	VersionDatos: number,
 	EsperaInicial: number,
@@ -118,6 +118,10 @@ function ReglasTienda.comprar(datos: Datos, id: string, cfg: Config): (Datos?, s
 	if datos.Skins[id] then
 		return nil, "Ya la tienes"
 	end
+	if skin.Exclusiva ~= nil then
+		-- Lo que diga el cliente no importa: esta se gana, no se compra.
+		return nil, skin.Exclusiva
+	end
 	if datos.Monedas < skin.Precio then
 		return nil, "Te faltan monedas"
 	end
@@ -125,6 +129,17 @@ function ReglasTienda.comprar(datos: Datos, id: string, cfg: Config): (Datos?, s
 	nuevos.Monedas -= skin.Precio
 	nuevos.Skins[id] = true
 	return nuevos, nil
+end
+
+-- Regala una skin (el premio de la copa). Devuelve los datos nuevos, o nil si
+-- la skin no existe o ya la tenía. Lo decide solo el servidor.
+function ReglasTienda.regalar(datos: Datos, id: string, cfg: Config): Datos?
+	if cfg.Skins[id] == nil or datos.Skins[id] then
+		return nil
+	end
+	local nuevos = copiar(datos)
+	nuevos.Skins[id] = true
+	return nuevos
 end
 
 -- Se pone una skin que ya tiene (nil = sacarse la skin).
