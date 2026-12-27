@@ -1218,16 +1218,17 @@ Meta: que corran hasta 8 personas reales; las IA solo llenan lugares vacíos.
    en la cuenta, salir a media carrera, copa, conexión mala, qué mandar).
 
 ### Pendiente en cola (anotado por si la sesión se corta)
-- Resto de la undécima tanda: punto 2 (10 carreras en el Cañón) y punto 4
-  (puente del Volcán, ancho 16 o 20), los dos necesitan Studio.
-- Decimotercera tanda (llegó el 27/12): sala de espera con cuenta, botón
-  "listo", votación de pista y lista de quién corre; entrar tarde = mirar y
-  correr la siguiente; salir sin romper carrera, copa ni guardado; invitar
-  amigos (funciones oficiales) y revancha; conexión lenta sin castigos
-  injustos; tests de entradas, salidas, empates y puestos llenos;
-  docs/prueba-con-amigos.md; resumen final de 15 líneas.
+Todo lo que falta necesita Studio, y el Play del MCP quedó trabado desde el
+apagón ("Start play hasn't finished yet"); hay que cerrar y abrir Studio.
+- Probar en Studio la sala de espera, la revancha, mirar la carrera y entrar
+  en la cuenta (con 1 jugador; con 2, usar "Servidor y clientes").
+- Conexión lenta con el simulador de red de Studio (movimiento, choques,
+  poderes, duelo, velocidad).
+- Undécima tanda: punto 2 (10 carreras en el Cañón) y punto 4 (puente del
+  Volcán, ancho 16 o 20).
 - Decimocuarta tanda (llegó el 27/12): "carromula" (mula + carreta con
   partes con nombre, avatar sentado, vaivén solo visual, cámara/anillo/
   salida/podio/tienda al nuevo tamaño, skins por partes sin romper las
   actuales, rendimiento con 8, capturas de frente, lado y cámara de juego;
-  resumen de 15 líneas).
+  resumen de 15 líneas). No se empezó: es casi todo visual y sin Studio no
+  se puede mirar ni medir.
