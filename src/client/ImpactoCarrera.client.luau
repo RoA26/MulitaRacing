@@ -5,7 +5,8 @@
 --   - en el aire levantan o bajan la nariz, y al aterrizar se hunden y
 --     levantan polvo;
 --   - al usar rebuzno o herradura se encabritan (golpear);
---   - al recibir un golpe se tambalean y sueltan polvo y estrellitas.
+--   - al recibir un golpe se tambalean y sueltan polvo y estrellitas;
+--   - la carreta del carromula se mece y sus ruedas giran (VaivenCarreta).
 -- Si le pasa algo fuerte a TU mulita (golpe, choque contra un muro,
 -- aterrizaje), la cámara tiembla un poco (SacudidaCamara).
 -- Con "efectos reducidos": movimientos más chicos, sin temblor ni partículas.
@@ -26,6 +27,7 @@ local ConfiguracionMulitas = require(ReplicatedStorage.Compartido.ConfiguracionM
 local Mulitas = require(ReplicatedStorage.Compartido.Mulitas)
 local PreferenciasEfectos = require(script.Parent.PreferenciasEfectos)
 local SacudidaCamara = require(script.Parent.SacudidaCamara)
+local VaivenCarreta = require(script.Parent.VaivenCarreta)
 
 local C = ConfiguracionImpacto
 local AvisoEfecto = ReplicatedStorage:WaitForChild("Remotos"):WaitForChild("AvisoEfecto") :: RemoteEvent
@@ -160,6 +162,7 @@ local function animar(mulita: BasePart, dt: number, ahora: number)
 		soldadura.C0 = CFrame.identity
 		estado.inclinacion = 0
 		estado.rumboAnterior = nil
+		VaivenCarreta.animar(mulita, { giro = 0, inclinacion = 0, tambaleo = 0, cabeceo = 0, enAire = false, escala = escala }, dt)
 		return
 	end
 
@@ -246,6 +249,15 @@ local function animar(mulita: BasePart, dt: number, ahora: number)
 	)
 	local alrededorCascos = CFrame.new(0, alturaCascos, 0) * giroTotal * CFrame.new(0, -alturaCascos, 0)
 	soldadura.C0 = CFrame.new(0, altura * escala, 0) * alrededorCascos
+
+	VaivenCarreta.animar(mulita, {
+		giro = giro,
+		inclinacion = estado.inclinacion,
+		tambaleo = tambaleo,
+		cabeceo = cabeceo,
+		enAire = estado.enAire,
+		escala = escala,
+	}, dt)
 end
 
 RunService.RenderStepped:Connect(function(dt: number)
