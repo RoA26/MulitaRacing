@@ -936,4 +936,16 @@ rendimiento en un teléfono de verdad. La lista para Aatenea está en
    No probado: comprar tocando de verdad (en el simulador, el mouse no cuenta
    como dedo; la compra usa el mismo código ya probado antes) y el tutorial
    con mando.
+5. **Memoria y rendimiento tras 10 carreras seguidas** (sin cambios): se
+   midieron 12 carreras seguidas en una misma sesión de Play, con 8 mulitas.
+   - Servidor: memoria total de 2104 MB en la primera carrera a 1021 MB en la
+     última (baja, no sube); memoria de instancias fija en 112,5-113 MB;
+     cantidad de instancias fija (4843 a 4860 según la pista).
+   - Cliente: 34 a 40 cuadros por segundo, peor cuadro de 71 a 224 ms; la
+     interfaz pasa de 348 a 416 piezas en la primera carrera (se crean los
+     carteles la primera vez) y después queda fija en 416.
+   - Errores: ninguno. No hubo nada que arreglar: nada se acumula.
+   No probado: más de 12 carreras, ni la memoria en un celular.
+6. **Lista para publicar** (docs/para-publicar.md): separada en lo que ya
+   está, lo que tiene que hacer Aatenea y lo que tiene que probar a mano.
 

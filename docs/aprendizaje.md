@@ -945,3 +945,12 @@ servidor de la prueba, `AddPlayers(n)` suma jugadores a mitad de partida y
 `EndTest()` la termina; desde un jugador, `LeaveTest()` lo hace salir. Los
 jugadores simulados se llaman Player1, Player2… y tienen ids negativos (-1,
 -2…), así que el código que guarda datos tiene que saber que no son personas.
+
+**Simulador de dispositivos (Device Simulator)**: en Studio, la pestaña Test →
+Device muestra el juego con el tamaño de pantalla de un celular o una tablet,
+de costado o vertical. Sirve para ver si los textos se leen y si algo queda
+tapado. Ojo: los clics del mouse no cuentan como toques del dedo.
+
+**StarterGui.ScreenOrientation**: dice cómo puede girar la pantalla en un
+celular. `LandscapeSensor` = siempre acostada, hacia cualquiera de los dos
+lados; `Sensor` = sigue al celular, también vertical.
