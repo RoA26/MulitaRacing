@@ -954,3 +954,9 @@ tapado. Ojo: los clics del mouse no cuentan como toques del dedo.
 **StarterGui.ScreenOrientation**: dice cómo puede girar la pantalla en un
 celular. `LandscapeSensor` = siempre acostada, hacia cualquiera de los dos
 lados; `Sensor` = sigue al celular, también vertical.
+
+
+**`GetNetworkOwner()`**: dice qué jugador calcula hoy la física de una pieza
+(nil = el servidor). Cuando cambia, por un momento llegan posiciones viejas
+del dueño anterior, así que la validación de velocidad empieza a medir de
+cero.

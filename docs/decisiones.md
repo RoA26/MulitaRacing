@@ -539,3 +539,14 @@ y cambiarla si no convence.
      (6,7 s detrás de la ganadora), 74,9 s (0,3 s detrás) y 74,2 s (4,9 s
      detrás). Con 30 s sobra margen. El mecanismo por pista queda, vacío, por
      si una pista futura lo necesita.
+
+107. **La medición de velocidad empieza de cero cuando cambia quién calcula
+     la física de la mulita** (ValidarVelocidad). Con la regla de la decisión
+     105 hubo un castigo sin trampa en el Glaciar ("se movió 73 studs y su
+     velocidad explica 48"). Medido en Studio: las 4 veces que lo recorrido
+     superó por más de 10 studs a lo que explicaba la velocidad, en esa ventana
+     había un cambio de dueño de la física (un poder la golpea y el servidor
+     la toma un momento). En ese cambio llegan posiciones viejas del jugador
+     junto con la velocidad nueva del servidor. Mientras el servidor es el
+     dueño el jugador no puede mover la pieza, así que empezar de cero ahí no
+     abre ninguna puerta.

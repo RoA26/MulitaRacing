@@ -990,4 +990,11 @@ rendimiento en un teléfono de verdad. La lista para Aatenea está en
      piloto corregido.
    - **Tiempos tuyos anotados en las tandas 3 a 6** (por ejemplo "Glaciar
      110,8 s" o "No terminó"): no valen, eran del piloto con doble manejo.
+3. **Castigo sin trampa con la regla nueva** (ValidarVelocidad): en el
+   Glaciar, la regla de la decisión 105 castigó al piloto ("se movió 73 studs
+   y su velocidad explica 48"). Un registro en el servidor mostró que las 4
+   diferencias de más de 10 studs coincidían con un cambio de dueño de la
+   física (el golpe de un poder). Ahora la medición empieza de cero en ese
+   cambio (decisión 107). Comprobado en Studio en la carrera de rendimiento
+   del final (punto 7).
 

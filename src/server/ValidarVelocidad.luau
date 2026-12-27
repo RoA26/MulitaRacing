@@ -36,6 +36,9 @@ type Estado = {
 	-- La pieza que estamos midiendo. Si cambia (la mulita se recreó), empezamos
 	-- de cero: el salto de la vieja a la nueva no es un movimiento real.
 	mulita: BasePart,
+	-- Quién calculaba su física en el cuadro anterior (el jugador, o nil = el
+	-- servidor, durante el golpe de un poder).
+	dueno: Player?,
 	-- Las muestras guardan el CFrame, para poder devolver la mulita ahí.
 	reglas: ReglasVelocidad.Estado<CFrame>,
 }
@@ -87,10 +90,17 @@ local function revisar(piloto: Piloto, dt: number)
 	end
 
 	-- Seguimos con lo que había, salvo que sea la primera vez o una mulita nueva.
+	-- También se empieza de cero cuando cambia quién calcula su física: al
+	-- golpearla un poder, el servidor la toma un momento (ver
+	-- ServicioMulitas.aplicarImpulso), y en ese cambio llegan posiciones
+	-- viejas del jugador junto con la velocidad nueva del servidor (visto en
+	-- Studio: hasta 25 studs de diferencia, un castigo sin trampa). No abre
+	-- un hueco: mientras el dueño es el servidor, el jugador no la puede mover.
+	local dueno = mulita:GetNetworkOwner()
 	local anterior = estados[piloto]
-	local estado: Estado = if anterior ~= nil and anterior.mulita == mulita
+	local estado: Estado = if anterior ~= nil and anterior.mulita == mulita and anterior.dueno == dueno
 		then anterior
-		else { mulita = mulita, reglas = ReglasVelocidad.nuevoEstado() }
+		else { mulita = mulita, dueno = dueno, reglas = ReglasVelocidad.nuevoEstado() }
 	estados[piloto] = estado
 
 	local ahora = Reloj.ahora()
