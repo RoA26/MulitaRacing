@@ -49,7 +49,8 @@ prueba.comprobar(masBarata / quinto <= 3, string.format("la primera skin pide %.
 prueba.comprobar(masBarata / primero > 1, "la primera skin no sale con una sola carrera")
 
 -- ── Solo cosméticos ──
-local PERMITIDOS = { Nombre = true, Precio = true, Colores = true, Exclusiva = true }
+-- Partes: estilos de partes de la carreta (solo aspecto; ver EstilosCarreta).
+local PERMITIDOS = { Nombre = true, Precio = true, Colores = true, Exclusiva = true, Partes = true }
 local PARTES = { "Cuerpo", "Crin", "Patas", "Hocico", "Manchas" }
 for _, id in ConfiguracionTienda.Orden do
 	local skin = C.Skins[id]

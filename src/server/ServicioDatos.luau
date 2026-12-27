@@ -345,13 +345,16 @@ local function alProgreso(jugador: Player, tipo: string, cantidad: number, pista
 	end
 end
 
--- Colores de la skin puesta, o nil (los de la mulita).
-local function coloresDe(piloto: Piloto)
+-- La skin puesta (sus colores y las partes de la carreta que cambia), o nil.
+local function skinDe(piloto: Piloto): EleccionMulitas.Aspecto?
 	local jugador = piloto.jugador
 	local registro = if jugador ~= nil then registros[jugador] else nil
 	local id = if registro ~= nil then registro.datos.SkinEquipada else nil
 	local skin = if id ~= nil then ConfiguracionTienda.Skins[id] else nil
-	return if skin ~= nil then skin.Colores else nil
+	if skin == nil then
+		return nil
+	end
+	return { Colores = skin.Colores, Partes = skin.Partes }
 end
 
 -- ── Remotos de la tienda ────────────────────────────────────────────────────
@@ -402,7 +405,7 @@ end
 
 -- Arranca. Se llama una sola vez, desde Principal (antes de Pilotos.iniciar).
 function ServicioDatos.iniciar()
-	EleccionMulitas.definirColores(coloresDe)
+	EleccionMulitas.definirSkin(skinDe)
 	EventosProgreso.escuchar(alProgreso)
 
 	Players.PlayerAdded:Connect(function(jugador: Player)

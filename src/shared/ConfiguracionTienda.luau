@@ -1,7 +1,7 @@
 --!strict
 -- ConfiguracionTienda
 -- Monedas, premios y skins. Solo cosméticos: las skins cambian los COLORES de la
--- mulita y nada más. Nada se compra con Robux, no hay cajas sorpresa y nada da
+-- mulita y, si quieren, el estilo de partes de la carreta (Partes), y nada más. Nada se compra con Robux, no hay cajas sorpresa y nada da
 -- ventaja en la carrera (la prueba lo comprueba).
 
 export type Colores = {
@@ -17,6 +17,11 @@ export type Skin = {
 	-- Monedas. Las exclusivas tienen precio 0: no se venden.
 	Precio: number,
 	Colores: Colores,
+	-- Skins por partes: el estilo de cada parte de la carreta que cambia, por
+	-- ejemplo { Ruedas = "Dorada" } (los estilos están en
+	-- ConfiguracionCarreta). Las partes que no nombra quedan como siempre.
+	-- Nunca cambia el tamaño ni los choques: la carreta no choca.
+	Partes: { [string]: string }?,
 	-- Solo las exclusivas: cómo se consigue (se muestra en la tienda en vez
 	-- del precio). Una exclusiva no se puede comprar.
 	Exclusiva: string?,
@@ -60,6 +65,8 @@ local Skins: { [string]: Skin } = {
 		Nombre = "Dorada",
 		Precio = 300,
 		Colores = colores(rgb(225, 180, 60), rgb(255, 235, 150), rgb(180, 135, 40), rgb(255, 240, 200), rgb(255, 235, 150)),
+		-- La primera skin por partes: también dora el centro de las ruedas.
+		Partes = table.freeze({ Ruedas = "Dorada" }),
 	},
 	-- Las 8 de la quinta tanda: también solo con monedas del juego.
 	DulceDeLeche = {

@@ -21,10 +21,26 @@ local EleccionMulitas = {}
 
 local modeloDe: { [Piloto]: string? } = {}
 
--- Función que da los colores de la skin de un piloto (fase 7: la tienda). nil =
--- los colores propios del modelo.
-local coloresDe: (Piloto) -> ConfiguracionMulitas.Colores? = function(_piloto: Piloto)
+-- Lo que una skin cambia: los colores de la mulita y el estilo de cada parte
+-- de la carreta. Cualquiera de los dos puede faltar (= lo de siempre).
+export type Aspecto = {
+	Colores: ConfiguracionMulitas.Colores?,
+	Partes: { [string]: string }?,
+}
+
+-- Función que da la skin de un piloto (la tienda). nil = sin skin.
+local skinDe: (Piloto) -> Aspecto? = function(_piloto: Piloto)
 	return nil
+end
+
+local function vestir(piloto: Piloto, mulita: BasePart)
+	local skin = skinDe(piloto)
+	AparienciaMulita.vestir(
+		mulita,
+		EleccionMulitas.modelo(piloto),
+		if skin ~= nil then skin.Colores else nil,
+		if skin ~= nil then skin.Partes else nil
+	)
 end
 
 function EleccionMulitas.modelo(piloto: Piloto): string
@@ -35,7 +51,7 @@ end
 function EleccionMulitas.revestir(piloto: Piloto)
 	local mulita = ServicioMulitas.obtener(piloto)
 	if mulita ~= nil then
-		AparienciaMulita.vestir(mulita, EleccionMulitas.modelo(piloto), coloresDe(piloto))
+		vestir(piloto, mulita)
 	end
 end
 
@@ -49,16 +65,14 @@ function EleccionMulitas.elegir(piloto: Piloto, nombre: string): boolean
 	return true
 end
 
--- La tienda (fase 7) dice de qué color va cada piloto.
-function EleccionMulitas.definirColores(funcion: (Piloto) -> ConfiguracionMulitas.Colores?)
-	coloresDe = funcion
+-- La tienda dice qué skin lleva cada piloto.
+function EleccionMulitas.definirSkin(funcion: (Piloto) -> Aspecto?)
+	skinDe = funcion
 end
 
 function EleccionMulitas.iniciar()
 	-- Cada mulita nueva (al aparecer o reaparecer) sale vestida.
-	ServicioMulitas.alCrearMulita(function(piloto: Piloto, mulita: BasePart)
-		AparienciaMulita.vestir(mulita, EleccionMulitas.modelo(piloto), coloresDe(piloto))
-	end)
+	ServicioMulitas.alCrearMulita(vestir)
 	Pilotos.alQuitar(function(piloto: Piloto)
 		modeloDe[piloto] = nil
 	end)
