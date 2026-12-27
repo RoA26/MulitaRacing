@@ -21,6 +21,7 @@ local Nombres = require(ReplicatedStorage.Compartido.Nombres)
 local Mulitas = require(ReplicatedStorage.Compartido.Mulitas)
 local Reloj = require(ReplicatedStorage.Compartido.Reloj)
 local ConstruirPista = require(script.Parent.ConstruirPista)
+local ControlDuelo = require(script.Parent.ControlDuelo)
 local ControlGalope = require(script.Parent.ControlGalope)
 local LimiteMensajes = require(script.Parent.LimiteMensajes)
 local EventosProgreso = require(script.Parent.EventosProgreso)
@@ -420,6 +421,11 @@ function ControlPoderes.usar(piloto: Piloto)
 	local posicion = posicionDe[piloto]
 	if posicion == nil then
 		-- Ya terminó (o no corre): no puede usar poderes.
+		return
+	end
+	-- El pique empieza un duelo de flechas; si no hay rivales cerca (u otro
+	-- duelo está en curso), no pasa nada y el poder queda guardado.
+	if poder == "Pique" and not ControlDuelo.retar(piloto) then
 		return
 	end
 	poderDe[piloto] = nil

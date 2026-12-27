@@ -1,6 +1,6 @@
 --!strict
 -- ConfiguracionPoderes
--- Las cajas de poderes de la pista y los 8 poderes. Todo lo ajustable está aquí.
+-- Las cajas de poderes de la pista y los 9 poderes. Todo lo ajustable está aquí.
 -- Los poderes son ideas propias del juego (nada de personajes ni marcas ajenas).
 -- El servidor decide qué poder toca, a quién golpea y con cuánta fuerza
 -- (ControlPoderes); los clientes solo muestran.
@@ -38,9 +38,11 @@ local Pesos = {
 	-- alrededor), más atrás.
 	-- El bate sale poco adelante (el primero no tiene a quién pegarle) y más
 	-- en el medio, donde siempre hay alguien justo adelante.
-	Adelante = table.freeze({ Rebuzno = 35, Herradura = 20, Globo = 20, Pulgas = 5, Alfalfa = 5, Bostezo = 5, Poncho = 10, Bate = 5 }),
-	Medio = table.freeze({ Rebuzno = 20, Herradura = 25, Globo = 15, Pulgas = 15, Alfalfa = 10, Bostezo = 10, Poncho = 5, Bate = 15 }),
-	Atras = table.freeze({ Rebuzno = 10, Herradura = 20, Globo = 10, Pulgas = 20, Alfalfa = 20, Bostezo = 15, Poncho = 5, Bate = 10 }),
+	-- El pique sale más en el medio, donde casi siempre hay rivales cerca.
+	-- Poco: cada pique pone toda la carrera en cámara lenta un rato.
+	Adelante = table.freeze({ Rebuzno = 35, Herradura = 20, Globo = 20, Pulgas = 5, Alfalfa = 5, Bostezo = 5, Poncho = 10, Bate = 5, Pique = 4 }),
+	Medio = table.freeze({ Rebuzno = 20, Herradura = 25, Globo = 15, Pulgas = 15, Alfalfa = 10, Bostezo = 10, Poncho = 5, Bate = 15, Pique = 6 }),
+	Atras = table.freeze({ Rebuzno = 10, Herradura = 20, Globo = 10, Pulgas = 20, Alfalfa = 20, Bostezo = 15, Poncho = 5, Bate = 10, Pique = 5 }),
 }
 
 -- ── Los poderes ──────────────────────────────────────────────────────────────
@@ -173,11 +175,19 @@ local Bate = {
 	DuracionCartel = 1.2,
 }
 
+-- ¡Pique!: reta a hasta 3 rivales cercanos a un duelo de flechas (los
+-- números del duelo están en ConfiguracionDuelo.Pique). Si no hay nadie cerca,
+-- no se gasta.
+local Pique = {
+	Nombre = "¡Pique!",
+	Color = Color3.fromRGB(255, 120, 60),
+}
+
 local ConfiguracionPoderes = {
 	-- Interruptor general: false = no hay cajas ni poderes.
 	Activados = true,
 	-- Orden en que se muestran (y se prueban).
-	Lista = table.freeze({ "Rebuzno", "Herradura", "Pulgas", "Globo", "Alfalfa", "Bostezo", "Poncho", "Bate" }),
+	Lista = table.freeze({ "Rebuzno", "Herradura", "Pulgas", "Globo", "Alfalfa", "Bostezo", "Poncho", "Bate", "Pique" }),
 	Cajas = table.freeze(Cajas),
 	Pesos = table.freeze(Pesos),
 	Rebuzno = table.freeze(Rebuzno),
@@ -188,6 +198,7 @@ local ConfiguracionPoderes = {
 	Bostezo = table.freeze(Bostezo),
 	Poncho = table.freeze(Poncho),
 	Bate = table.freeze(Bate),
+	Pique = table.freeze(Pique),
 }
 
 return table.freeze(ConfiguracionPoderes)

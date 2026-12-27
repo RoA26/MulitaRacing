@@ -51,6 +51,8 @@ local ConfiguracionSonido = {
 		Poncho = sonido(9126284289, 0.8, 1.4),
 		-- El bate: el golpe de siempre, más lento y grave ("¡plonk!").
 		Bate = sonido(9118167346, 1, 0.7),
+		-- El pique: el rebuzno, más agudo y rápido (un desafío).
+		Pique = sonido(9118862163, 1, 1.3),
 	} :: { [string]: Sonido }),
 
 	-- ── Cascos ──
