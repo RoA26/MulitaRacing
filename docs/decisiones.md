@@ -599,3 +599,14 @@ y cambiarla si no convence.
      servidor; el golpe pasa por aplicarImpulso, que autoriza la velocidad
      extra antes de moverla (nadie recibe castigo), y el poncho protege. Sale
      poco para los de adelante y más para los del medio.
+
+112. **Objetos rompibles: de adorno, sin choque** (ServicioRompibles,
+     PedazosRompibles, ConfiguracionRompibles). Un tipo por pista: fardos de
+     pasto, vasijas de barro, muñecos de nieve y rocas de piedra pómez, de 8
+     a 9 por pista, cerca del muro (a 17 studs del centro; las cajas de poder
+     van a 12 o menos). No chocan ni frenan, y no dan premio: no dan ventaja
+     ni la quitan, y no sirven para trabarse. El servidor mide la distancia
+     en cada cuadro, igual que con las cajas (Touched lo podría falsear el
+     cliente), y avisa; cada cliente dibuja 7 pedazos sin física que se
+     desvanecen en 0,9 s. Vuelven a aparecer a los 8 s y al terminar la
+     carrera. Ninguno en la parrilla ni en los tramos del puente del Volcán.

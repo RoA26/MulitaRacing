@@ -121,7 +121,8 @@ end
 
 -- ── Avisos del servidor ──────────────────────────────────────────────────────
 AvisoEfecto.OnClientEvent:Connect(function(tipo: any, mulita: any, poder: any)
-	if typeof(mulita) ~= "Instance" or not mulita:IsA("BasePart") then
+	-- Los objetos que se rompen no son mulitas: de eso se ocupa PedazosRompibles.
+	if tipo == "Rompible" or typeof(mulita) ~= "Instance" or not mulita:IsA("BasePart") then
 		return
 	end
 	local estado = estadoDe(mulita)

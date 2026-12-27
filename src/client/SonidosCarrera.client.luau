@@ -4,6 +4,7 @@
 --   - los cascos de tu mulita (más rápidos cuanto más rápido vas);
 --   - el resultado de tu galope (perfecto, débil o perdido);
 --   - los poderes y los golpes de todos (más bajos si pasan lejos);
+--   - los objetos del escenario que se rompen;
 --   - la cuenta regresiva, el "¡YA!" y la meta;
 --   - la música de cada pista, que se deforma durante tu súper turbo.
 -- Solo suena: no cambia nada del juego. El servidor avisa de poderes y golpes
@@ -169,6 +170,9 @@ AvisoEfecto.OnClientEvent:Connect(function(tipo: any, mulita: any, poder: any)
 		end
 	elseif tipo == "Golpe" then
 		sonar(efectos.Golpe, ConfiguracionSonido.Efectos.Golpe.Volumen, factor)
+	elseif tipo == "Rompible" then
+		-- Aquí "mulita" es el objeto que se rompió (un fardo, una vasija…).
+		sonar(efectos.Rompible, ConfiguracionSonido.Efectos.Rompible.Volumen, factor)
 	end
 end)
 

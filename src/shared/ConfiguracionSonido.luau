@@ -32,6 +32,8 @@ local ConfiguracionSonido = {
 		Ya = sonido(9126132982, 0.9, 1.5),
 		-- Cruzar la meta.
 		Meta = sonido(9126134441, 0.9),
+		-- Un objeto del escenario que se rompe: el golpe, agudo y corto.
+		Rompible = sonido(9118167346, 0.6, 1.7),
 		-- Arranca tu súper turbo: el brillo de la alfalfa, más agudo.
 		SuperTurbo = sonido(9113248001, 1, 1.5),
 	} :: { [string]: Sonido }),

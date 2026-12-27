@@ -1056,4 +1056,15 @@ rendimiento en un teléfono de verdad. La lista para Aatenea está en
    No probado: que el golpeado sea un jugador (en esas carreras el bate
    siempre le tocó a una IA; un jugador pasa por el mismo aplicarImpulso que
    la herradura, que sí se vio muchas veces sin castigo).
+4. **Objetos que se rompen** (ServicioRompibles, ReglasRompibles,
+   PedazosRompibles, ConfiguracionRompibles; sonido): fardos de pasto
+   (Pradera), vasijas de barro (Cañón), muñecos de nieve (Glaciar) y rocas
+   de piedra pómez (Volcán), 33 en total, cerca de los muros. No chocan ni
+   dan premio; el servidor decide cuándo se rompen, cada cliente dibuja los
+   pedazos (sin física) y vuelven a los 8 s (decisión 112). Pruebas nuevas
+   en `ReglasRompibles.prueba.luau`: dónde va cada uno, cuándo se rompe, que
+   ninguno quede en la parrilla, en el puente del Volcán, fuera del camino o
+   en el carril de las cajas. Visto en Studio: en 4 carreras se rompieron 86
+   (el piloto iba a buscarlos), los pedazos se borran solos, y la cantidad
+   de piezas del mundo no crece de carrera en carrera.
 
