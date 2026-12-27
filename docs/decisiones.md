@@ -550,3 +550,15 @@ y cambiarla si no convence.
      junto con la velocidad nueva del servidor. Mientras el servidor es el
      dueño el jugador no puede mover la pieza, así que empezar de cero ahí no
      abre ninguna puerta.
+
+108. **(Revisa la 93) Las dificultades de la IA quedan como están.** La 93 no
+     salió de una medición falsa: los tiempos de las IA no dependen de cómo
+     maneja tu mulita, y en aquellas pruebas tu mulita casi nunca llegaba, así
+     que no cortaba la carrera. Repetido con el piloto corregido (14 carreras
+     completas, 3 o 4 por pista), promedio difícil / normal / fácil: Pradera
+     83,5 / 83,8 / 86,9 s; Cañón 77,8 / 82,5 / 83,1; Glaciar 75,8 / 82,8 /
+     82,6; Volcán 113,6 / 116,4 / 120,5. El orden se cumple (la normal y la
+     fácil empatan en el Glaciar). Pero la muestra chica de la 93 (3 carreras
+     después del cambio) era optimista: la difícil gana 10 de 14, casi
+     siempre Chispa (8 de 14). No se tocó nada, porque no se pidió: queda
+     anotado por si se quiere más parejo.

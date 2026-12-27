@@ -997,4 +997,20 @@ rendimiento en un teléfono de verdad. La lista para Aatenea está en
    física (el golpe de un poder). Ahora la medición empieza de cero en ese
    cambio (decisión 107). Comprobado en Studio en la carrera de rendimiento
    del final (punto 7).
+4. **Pruebas repetidas con el piloto corregido** (sin cambios en las IA):
+   - Glaciar, 3 carreras con tu mulita llegando: 80,6 s, 74,9 s y 74,2 s
+     (y 73,5 s en una cuarta), a 0,3-6,7 s de la ganadora. Ver punto 2 y
+     decisión 106.
+   - Dificultades, 14 carreras completas (3 o 4 por pista; en esas, el
+     piloto frena antes de la meta para no cortar la carrera). Promedio
+     difícil / normal / fácil: Pradera 83,5 / 83,8 / 86,9 s; Cañón 77,8 /
+     82,5 / 83,1; Glaciar 75,8 / 82,8 / 82,6; Volcán 113,6 / 116,4 / 120,5.
+     Gana la difícil 10 de 14 (Chispa, 8), la normal 3 y la fácil 1. Las IA
+     no se cambiaron (decisión 108).
+   - Tu mulita con el piloto corregido queda entre las IA: Pradera 76-96 s,
+     Cañón 71-89 s, Volcán 114-115 s.
+   - Avisos: 2 castigos al piloto sin trampa, los dos con el código de antes
+     del arreglo del punto 3 (uno de la regla nueva en el Glaciar, que llevó
+     a ese arreglo, y uno de "golpe de velocidad" de 173 studs/s en el Cañón,
+     que se revisa en el punto 7). Ningún error del juego.
 
