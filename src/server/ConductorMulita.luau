@@ -1,0 +1,224 @@
+--!strict
+-- ConductorMulita
+-- Pone un conductor sentado en la carreta de cada carromula:
+--   - jugadores: SU avatar de Roblox (ropa, accesorios, cara), escalado a un
+--     mismo alto para que cualquier avatar (chico, grande, ancho) quepa en el
+--     asiento y no tape la vista;
+--   - IA (o si el avatar no carga): un conductor simple hecho de piezas, con
+--     sombrero.
+-- El conductor no pesa, no choca y los rayos no lo ven: la física sigue
+-- siendo la de la caja de la mulita. La pose sentada la pone cada computadora
+-- (ver ConductoresSentados), porque las poses de las articulaciones no viajan
+-- por la red.
+
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local ConfiguracionCarreta = require(ReplicatedStorage.Compartido.ConfiguracionCarreta)
+local ArmarCarreta = require(script.Parent.ArmarCarreta)
+local Pilotos = require(script.Parent.Pilotos)
+local ServicioMulitas = require(script.Parent.ServicioMulitas)
+
+type Piloto = Pilotos.Piloto
+
+local Conductor = ConfiguracionCarreta.Conductor
+
+local ConductorMulita = {}
+
+-- Un avatar armado por jugador (UserId), listo para copiar: pedirlo a Roblox
+-- tarda, y la mulita se vuelve a crear al caerse del mapa.
+local avataresListos: { [number]: Model? } = {}
+-- Pedidos en curso, para no pedir dos veces el mismo avatar a la vez.
+local pidiendo: { [number]: boolean } = {}
+
+-- Deja una pieza sin peso, sin choque y sin que la vean los rayos.
+local function soloAspecto(p: BasePart)
+	p.Anchored = false
+	p.Massless = true
+	p.CanCollide = false
+	p.CanQuery = false
+	p.CanTouch = false
+	-- La caja de la mulita debe seguir siendo la pieza principal del conjunto.
+	p.RootPriority = -127
+end
+
+-- ── Avatar del jugador ───────────────────────────────────────────────────────
+
+-- Arma el avatar del jugador a partir de su descripción (ropa, cuerpo,
+-- accesorios). Devuelve nil si Roblox no lo pudo dar (sin internet, jugador
+-- de prueba de Studio…).
+local function armarAvatar(userId: number): Model?
+	local ok, modelo = pcall(function()
+		local descripcion = Players:GetHumanoidDescriptionFromUserIdAsync(userId)
+		return Players:CreateHumanoidModelFromDescription(descripcion, Enum.HumanoidRigType.R15)
+	end)
+	if not ok or modelo == nil then
+		warn("No se pudo cargar el avatar para el conductor: " .. tostring(modelo))
+		return nil
+	end
+	local avatar = modelo :: Model
+	local humanoide = avatar:FindFirstChildOfClass("Humanoid")
+	local raiz = avatar:FindFirstChild("HumanoidRootPart")
+	local cabeza = avatar:FindFirstChild("Head")
+	local pie = avatar:FindFirstChild("LeftFoot")
+	local torso = avatar:FindFirstChild("LowerTorso")
+	local muslo = avatar:FindFirstChild("LeftUpperLeg")
+	if humanoide == nil or raiz == nil or not raiz:IsA("BasePart") or cabeza == nil or not cabeza:IsA("BasePart")
+		or pie == nil or not pie:IsA("BasePart") or torso == nil or not torso:IsA("BasePart")
+		or muslo == nil or not muslo:IsA("BasePart") then
+		avatar:Destroy()
+		return nil
+	end
+
+	-- Que el Humanoid no haga nada: no maneja, no se cae, no muestra nombre
+	-- ni vida. Queda solo para que se vea la ropa.
+	humanoide.EvaluateStateMachine = false
+	humanoide.DisplayDistanceType = Enum.HumanoidDisplayDistanceType.None
+	humanoide.HealthDisplayType = Enum.HumanoidHealthDisplayType.AlwaysOff
+	humanoide.RequiresNeck = false
+	humanoide.BreakJointsOnDeath = false
+	-- Sin animador ni scripts: la pose la pone ConductoresSentados.
+	for _, cosa in avatar:GetDescendants() do
+		if cosa:IsA("Animator") or cosa:IsA("LuaSourceContainer") then
+			cosa:Destroy()
+		end
+	end
+
+	-- Escala: alto de los pies a la cabeza (sin sombreros) llevado a AltoAvatar.
+	local alto = (cabeza.Position.Y + cabeza.Size.Y / 2) - (pie.Position.Y - pie.Size.Y / 2)
+	if alto > 0 then
+		avatar:ScaleTo(avatar:GetScale() * Conductor.AltoAvatar / alto)
+	end
+	for _, cosa in avatar:GetDescendants() do
+		if cosa:IsA("BasePart") then
+			soloAspecto(cosa)
+		end
+	end
+	avatar.PrimaryPart = raiz
+	-- Cuánto sube la pieza principal desde la tabla del asiento: de las
+	-- caderas (abajo del torso) a la raíz, más medio muslo (el muslo queda
+	-- acostado sobre la tabla).
+	local caderas = torso.Position.Y - torso.Size.Y / 2
+	avatar:SetAttribute("AlturaSentado", raiz.Position.Y - caderas + muslo.Size.Z / 2)
+	avatar:SetAttribute("Avatar", true)
+	avatar.Name = "Conductor"
+	return avatar
+end
+
+-- ── Conductor simple (IA) ────────────────────────────────────────────────────
+
+-- Ya armado sentado: torso, cabeza con sombrero, brazos hacia adelante, muslos
+-- sobre el asiento y piernas colgando. Las manos se llaman como las de un
+-- avatar (LeftHand, RightHand) para atar las riendas igual.
+local function conductorSimple(numero: number): Model
+	local modelo = Instance.new("Model")
+	modelo.Name = "Conductor"
+	local camisa = Conductor.CamisasIA[(numero - 1) % #Conductor.CamisasIA + 1]
+	local piel = Conductor.PielIA
+	local pantalon = Color3.fromRGB(50, 60, 90)
+
+	local raiz = Instance.new("Part")
+	raiz.Name = "Raiz"
+	raiz.Size = Vector3.new(0.2, 0.2, 0.2)
+	raiz.Transparency = 1
+	raiz.CFrame = CFrame.new()
+	soloAspecto(raiz)
+	raiz.Parent = modelo
+	modelo.PrimaryPart = raiz
+
+	-- La raíz está a la altura de las caderas.
+	local function parte(nombre: string, tamano: Vector3, cf: CFrame, color: Color3, forma: Enum.PartType?)
+		local p = Instance.new("Part")
+		p.Name = nombre
+		p.Size = tamano
+		p.Shape = forma or Enum.PartType.Block
+		p.Color = color
+		p.Material = Enum.Material.SmoothPlastic
+		p.CFrame = cf
+		p.CastShadow = tamano.Magnitude > ConfiguracionCarreta.TamanoSombra
+		soloAspecto(p)
+		local union = Instance.new("WeldConstraint")
+		union.Part0 = raiz
+		union.Part1 = p
+		union.Parent = p
+		p.Parent = modelo
+	end
+	local alto = Conductor.AltoAvatar / 4.4
+	parte("Torso", Vector3.new(1.2, 1.4, 0.7) * alto, CFrame.new(0, 0.75 * alto, 0), camisa)
+	parte("Head", Vector3.new(1, 1, 1) * alto, CFrame.new(0, 1.95 * alto, 0), piel, Enum.PartType.Ball)
+	parte("Ala", Vector3.new(0.12, 1.9, 1.9) * alto, CFrame.new(0, 2.35 * alto, 0) * CFrame.Angles(0, 0, math.rad(90)), Conductor.SombreroIA, Enum.PartType.Cylinder)
+	parte("Copa", Vector3.new(0.55, 1, 1) * alto, CFrame.new(0, 2.6 * alto, 0) * CFrame.Angles(0, 0, math.rad(90)), Conductor.SombreroIA, Enum.PartType.Cylinder)
+	for _, lado in { -1, 1 } do
+		local x = 0.75 * lado * alto
+		-- Brazo hacia adelante y abajo, con la mano al final.
+		parte("Brazo", Vector3.new(0.35, 0.35, 1.1) * alto, CFrame.new(x, 1.0 * alto, -0.45 * alto) * CFrame.Angles(math.rad(-25), 0, 0), camisa)
+		parte(if lado < 0 then "LeftHand" else "RightHand", Vector3.new(0.35, 0.35, 0.35) * alto,
+			CFrame.new(x * 0.85, 0.75 * alto, -1.0 * alto), piel, Enum.PartType.Ball)
+		-- Muslo acostado sobre el asiento y pierna colgando.
+		local xp = 0.3 * lado * alto
+		parte("Muslo", Vector3.new(0.45, 0.45, 1.1) * alto, CFrame.new(xp, 0, -0.45 * alto), pantalon)
+		parte("Pierna", Vector3.new(0.4, 1.1, 0.4) * alto, CFrame.new(xp, -0.5 * alto, -0.95 * alto), pantalon)
+	end
+	-- La raíz está en las caderas, a la altura del centro del muslo.
+	modelo:SetAttribute("AlturaSentado", 0.45 / 2 * alto)
+	return modelo
+end
+
+-- ── Poner el conductor ───────────────────────────────────────────────────────
+
+local function poner(mulita: BasePart, conductor: Model)
+	local viejo = mulita:FindFirstChild("Conductor")
+	if viejo ~= nil then
+		viejo:Destroy()
+	end
+	conductor.Parent = mulita
+	ArmarCarreta.sentar(mulita)
+end
+
+local function alCrearMulita(piloto: Piloto, mulita: BasePart)
+	local jugador = piloto.jugador
+	if jugador == nil then
+		-- "IA_3" → 3: cada IA tiene siempre la misma camisa.
+		local numero = tonumber(string.match(piloto.id, "%d+")) or 1
+		poner(mulita, conductorSimple(numero))
+		return
+	end
+	local userId = jugador.UserId
+	local listo = avataresListos[userId]
+	if listo ~= nil then
+		poner(mulita, listo:Clone())
+		return
+	end
+	-- Mientras llega el avatar, uno simple (así nunca va vacío).
+	poner(mulita, conductorSimple(1))
+	if pidiendo[userId] then
+		return
+	end
+	pidiendo[userId] = true
+	task.spawn(function()
+		local avatar = if userId > 0 then armarAvatar(userId) else nil
+		pidiendo[userId] = nil
+		if avatar == nil then
+			return
+		end
+		avataresListos[userId] = avatar
+		-- La mulita actual del jugador (pudo cambiar mientras esperábamos).
+		local actual = ServicioMulitas.obtener(piloto)
+		if actual ~= nil and Pilotos.existe(piloto) then
+			poner(actual, avatar:Clone())
+		end
+	end)
+end
+
+function ConductorMulita.iniciar()
+	ServicioMulitas.alCrearMulita(alCrearMulita)
+	Players.PlayerRemoving:Connect(function(jugador: Player)
+		local listo = avataresListos[jugador.UserId]
+		if listo ~= nil then
+			listo:Destroy()
+			avataresListos[jugador.UserId] = nil
+		end
+	end)
+end
+
+return ConductorMulita
