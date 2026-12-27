@@ -37,6 +37,17 @@ Actualizado el 26/12/2026, al terminar la octava tanda.
 
 ### En Studio, antes de publicar
 
+0. **VOLVER A ENCENDER EL CASTIGO DE VELOCIDAD.** Para las primeras pruebas
+   con personas quedó en modo "solo registrar": si alguien va demasiado
+   rápido, el servidor escribe un informe pero NO lo castiga (así un castigo
+   sin trampa no le arruina la carrera a nadie). Antes de abrir el juego al
+   público, en `src/shared/ConfiguracionMulita.luau` (ValidacionVelocidad)
+   cambia `Modo = "SoloRegistrar"` por `Modo = "Castigar"`. Si no, un
+   tramposo puede ir tan rápido como quiera. Antes de cambiarlo, lee los
+   informes de las pruebas: en la consola del servidor salen como avisos
+   amarillos que empiezan con `[Velocidad]`, y los últimos 20 se leen en
+   Studio con `print(game.ServerStorage:GetAttribute("UltimosInformesVelocidad"))`
+   en la línea de comandos del servidor.
 1. **Reconectar Rojo una vez** para que tome el cambio del archivo de
    proyecto: la pantalla fija en horizontal. Después fíjate en StarterGui →
    ScreenOrientation: debe decir `LandscapeSensor`.

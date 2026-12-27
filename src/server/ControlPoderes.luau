@@ -25,6 +25,7 @@ local ControlGalope = require(script.Parent.ControlGalope)
 local LimiteMensajes = require(script.Parent.LimiteMensajes)
 local EventosProgreso = require(script.Parent.EventosProgreso)
 local Pilotos = require(script.Parent.Pilotos)
+local RegistroVelocidad = require(script.Parent.RegistroVelocidad)
 local ReglasPoderes = require(script.Parent.ReglasPoderes)
 local SeguimientoCarrera = require(script.Parent.SeguimientoCarrera)
 local ServicioMulitas = require(script.Parent.ServicioMulitas)
@@ -426,6 +427,7 @@ function ControlPoderes.usar(piloto: Piloto)
 	AvisoEfecto:FireAllClients("Poder", mulita, poder)
 	-- Misiones diarias ("usa 5 poderes").
 	EventosProgreso.avisar(piloto.jugador, "Poderes")
+	RegistroVelocidad.anotar(piloto, "usó " .. poder)
 
 	if poder == "Rebuzno" then
 		rebuzno(piloto, mulita, lista)

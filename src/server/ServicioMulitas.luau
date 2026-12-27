@@ -19,6 +19,7 @@ local Reloj = require(ReplicatedStorage.Compartido.Reloj)
 local LimiteMensajes = require(script.Parent.LimiteMensajes)
 local Autorizaciones = require(script.Parent.Autorizaciones)
 local Pilotos = require(script.Parent.Pilotos)
+local RegistroVelocidad = require(script.Parent.RegistroVelocidad)
 
 -- Avisos de efectos (golpes, poderes) para el sonido y la imagen de los clientes.
 local AvisoEfecto = ReplicatedStorage:WaitForChild("Remotos"):WaitForChild("AvisoEfecto") :: RemoteEvent
@@ -117,6 +118,8 @@ function ServicioMulitas.colocar(piloto: Piloto, destino: CFrame)
 	if mulita == nil then
 		return
 	end
+	-- Misma clave que la reaparición (que llama a colocar): una sola línea.
+	RegistroVelocidad.anotar(piloto, "teletransporte", "lugar")
 	mulita.Anchored = true
 	mulita.AssemblyLinearVelocity = Vector3.zero
 	mulita.AssemblyAngularVelocity = Vector3.zero
@@ -166,6 +169,16 @@ function ServicioMulitas.aplicarImpulso(piloto: Piloto, velocidad: Vector3, dura
 	-- Se autoriza el largo completo del empujón (no solo lo horizontal) porque
 	-- el seguimiento de la carrera mide el avance en 3D.
 	Autorizaciones.autorizar(piloto, velocidad.Magnitude, duracion + ConfiguracionMulita.ValidacionVelocidad.MargenTrasImpulso)
+	RegistroVelocidad.anotar(
+		piloto,
+		string.format(
+			"%s de %.0f studs/s (%.0f hacia arriba) por %.1f s",
+			if esGolpe == false then "salto propio" else "golpe",
+			velocidad.Magnitude,
+			velocidad.Y,
+			duracion
+		)
+	)
 
 	local hasta = Reloj.ahora() + duracion
 	local anteriorHasta = mulita:GetAttribute("SinControlHasta")
@@ -197,6 +210,7 @@ end
 
 -- Lleva al piloto a su punto de reaparición.
 function ServicioMulitas.reaparecer(piloto: Piloto)
+	RegistroVelocidad.anotar(piloto, "reaparición", "lugar")
 	if mulitaDe[piloto] == nil then
 		crearMulita(piloto)
 	else

@@ -983,3 +983,8 @@ copia del sonido que se atrasa y se adelanta, y suena como "girando" (`Mix`,
 **Inclinar la cámara (`CFrame.Angles(0, 0, ángulo)`)**: multiplicar el CFrame
 de la cámara por un giro sobre Z la inclina de costado, como al ladear la
 cabeza. El súper turbo lo usa con una onda lenta (seno) para mecerla.
+
+**ServerStorage**: un lugar del juego que solo ve el servidor; nada de lo que
+hay ahí (ni sus atributos) viaja a los jugadores. El registro de velocidad
+guarda ahí sus últimos informes, porque nombran a jugadores y no hace falta
+que todos los vean.

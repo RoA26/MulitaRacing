@@ -26,6 +26,7 @@ local Reloj = require(ReplicatedStorage.Compartido.Reloj)
 local LimiteMensajes = require(script.Parent.LimiteMensajes)
 local EventosProgreso = require(script.Parent.EventosProgreso)
 local Pilotos = require(script.Parent.Pilotos)
+local RegistroVelocidad = require(script.Parent.RegistroVelocidad)
 local ReglasEstamina = require(script.Parent.ReglasEstamina)
 local ReglasGalope = require(script.Parent.ReglasGalope)
 local ReglasSuperTurbo = require(script.Parent.ReglasSuperTurbo)
@@ -203,6 +204,10 @@ function ControlGalope.confirmar(piloto: Piloto)
 	-- validación de velocidad y el seguimiento de la carrera ya lo aceptan.
 	estado.turboTerminaEn = t + duracion
 	estado.velocidadExtra = extra
+	RegistroVelocidad.anotar(
+		piloto,
+		string.format("%s: +%.0f por %.1f s", if dispara then "súper turbo" else "galope " .. resultado, extra, duracion)
+	)
 	-- La espera se cuenta desde que TERMINA el turbo, para no poder encadenarlos.
 	estado.esperaHasta = estado.turboTerminaEn + Galope.EsperaEntreGalopes
 	avisar(piloto, resultado)
@@ -307,6 +312,7 @@ function ControlGalope.darTurbo(piloto: Piloto, duracion: number, extra: number)
 	end
 	estado.turboTerminaEn = math.max(estado.turboTerminaEn, t + duracion)
 	estado.velocidadExtra = extra
+	RegistroVelocidad.anotar(piloto, string.format("turbo del duelo: +%.0f por %.1f s", extra, duracion))
 end
 
 -- Llena la estamina y borra galopes a medias. La partida lo usa antes de cada

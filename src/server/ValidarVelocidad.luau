@@ -13,7 +13,8 @@
 --
 -- Castigo: la mulita vuelve a donde estaba al principio de la ventana (antes de
 -- la trampa). Frenarla no alcanzaba: la distancia ganada quedaba ganada.
--- Con CastigoActivado = false solo se avisa en el Output.
+-- Siempre se escribe un informe (RegistroVelocidad) con lo que le pasó antes;
+-- con Modo = "SoloRegistrar" se escribe el informe y no se castiga.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -21,7 +22,10 @@ local RunService = game:GetService("RunService")
 local ConfiguracionMulita = require(ReplicatedStorage.Compartido.ConfiguracionMulita)
 local Reloj = require(ReplicatedStorage.Compartido.Reloj)
 local Autorizaciones = require(script.Parent.Autorizaciones)
+local Mulitas = require(ReplicatedStorage.Compartido.Mulitas)
 local Pilotos = require(script.Parent.Pilotos)
+local RegistroVelocidad = require(script.Parent.RegistroVelocidad)
+local ReglasRegistro = require(script.Parent.ReglasRegistro)
 local ReglasVelocidad = require(script.Parent.ReglasVelocidad)
 local ServicioMulitas = require(script.Parent.ServicioMulitas)
 
@@ -60,25 +64,63 @@ local function revisarEmpujes(piloto: Piloto, mulita: BasePart)
 		-- Lo que la IA va de más (la arrastra a su velocidad), más un extra fijo
 		-- por el choque mismo, que puede lanzarla aunque la IA vaya despacio.
 		local v = otra.AssemblyLinearVelocity
+		-- Para el informe (con clave: se repite en cada cuadro que siguen pegadas).
+		RegistroVelocidad.anotar(
+			piloto,
+			string.format("toque de %s (a %.0f studs/s)", otro.nombre, Vector3.new(v.X, 0, v.Z).Magnitude),
+			"ia " .. otro.nombre
+		)
 		local deMas = math.max(Vector3.new(v.X, 0, v.Z).Magnitude - ConfiguracionMulita.Manejo.VelocidadMaxima, 0)
 		Autorizaciones.autorizarEmpuje(piloto, deMas + Validacion.ExtraChoque, Validacion.DuracionEmpuje)
 	end
 end
 
--- Devuelve la mulita a la posición más vieja que recordamos.
-local function castigar(piloto: Piloto, estado: Estado, motivo: string, ahora: number)
+-- Lo que pasaba en ese momento, en palabras, para el informe.
+local function estadoEnTexto(mulita: BasePart, dueno: Player?, ahora: number): { string }
+	local estado: { string } = {}
+	local turbo, extra = Mulitas.turboActivo(mulita)
+	if turbo then
+		table.insert(estado, string.format("turbo +%.0f", extra))
+	end
+	if Mulitas.efectoActivo(mulita, "SuperTurboHasta") then
+		table.insert(estado, "súper turbo")
+	end
+	local sinControl = mulita:GetAttribute("SinControlHasta")
+	if typeof(sinControl) == "number" and ahora < sinControl then
+		table.insert(estado, "sin control (empujón)")
+	end
+	if dueno == nil then
+		table.insert(estado, "física del servidor")
+	end
+	if Mulitas.protegida(mulita) then
+		table.insert(estado, "poncho")
+	end
+	return estado
+end
+
+-- Algo no cuadró: se escribe el informe y, salvo en el modo "solo
+-- registrar", la mulita vuelve a la posición más vieja que recordamos.
+local function castigar(piloto: Piloto, estado: Estado, motivo: string, ahora: number, permitida: number)
 	local primera = estado.reglas.muestras[1]
-	-- Olvidamos las muestras: se empieza a medir de nuevo (si no, con el castigo
-	-- apagado avisaría en cada cuadro).
+	-- Olvidamos las muestras: se empieza a medir de nuevo (si no, en el modo
+	-- "solo registrar" avisaría en cada cuadro).
 	estados[piloto] = nil
-	if not Validacion.CastigoActivado then
-		-- warn escribe un aviso en el Output de Studio.
-		warn(string.format("%s: %s. (Castigo apagado: no se hace nada.)", piloto.nombre, motivo))
+	local castiga = ReglasRegistro.debeCastigar(Validacion.Modo)
+	RegistroVelocidad.informar(
+		piloto,
+		estado.mulita,
+		motivo,
+		permitida,
+		castiga,
+		estadoEnTexto(estado.mulita, estado.dueno, ahora)
+	)
+	if not castiga then
 		return
 	end
-	warn(string.format("%s: %s. Vuelve %.1f s atrás.", piloto.nombre, motivo, ahora - primera.tiempo))
+	warn(string.format("%s vuelve %.1f s atrás.", piloto.nombre, ahora - primera.tiempo))
 	-- colocar la deja anclada un momento y con velocidad 0.
 	ServicioMulitas.colocar(piloto, primera.dato)
+	RegistroVelocidad.anotar(piloto, "castigada: vuelve atrás")
 end
 
 local function revisar(piloto: Piloto, dt: number)
@@ -121,7 +163,7 @@ local function revisar(piloto: Piloto, dt: number)
 		Validacion
 	)
 	if motivo ~= nil then
-		castigar(piloto, estado, motivo, ahora)
+		castigar(piloto, estado, motivo, ahora, permitida)
 	end
 end
 

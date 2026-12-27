@@ -198,7 +198,7 @@ círculo y construcción con Rojo).
   súper turbo, los empujones y saltos de los poderes (autorizaciones), las
   reapariciones y la IA. `pruebas/ReglasVelocidad.prueba.luau` simula cientos de
   golpes distintos y comprueba que nadie es castigado. También comprueba que las
-  trampas sí se castigan. El interruptor `CastigoActivado` está en la configuración.
+  trampas sí se castigan. El interruptor (hoy `Modo`, "Castigar" o "SoloRegistrar") está en la configuración.
 - **Monedas**: solo se suman en `ServicioDatos.sumarMonedas`, que llama la partida
   al terminar una carrera. Ningún remoto da monedas. Lo guardado se limpia con
   `ReglasTienda.normalizar` antes de usarlo.

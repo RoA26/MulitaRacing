@@ -610,3 +610,18 @@ y cambiarla si no convence.
      cliente), y avisa; cada cliente dibuja 7 pedazos sin física que se
      desvanecen en 0,9 s. Vuelven a aparecer a los 8 s y al terminar la
      carrera. Ninguno en la parrilla ni en los tramos del puente del Volcán.
+113. **Registro de la validación de velocidad y modo "solo registrar"**
+     (RegistroVelocidad, ReglasRegistro, ValidarVelocidad). Cada jugador tiene
+     una memoria corta (los últimos 12 sucesos, hasta 10 s atrás): golpes y
+     saltos propios (con su velocidad), poderes usados, galopes y turbos,
+     reapariciones, teletransportes y toques de IA (estos, como mucho uno cada
+     0,5 s por IA, porque se repiten en cada cuadro). Cuando algo no cuadra se
+     escribe en la consola del servidor UNA línea con pista, posición,
+     velocidad horizontal y vertical, límite, estado (turbo, súper turbo, sin
+     control, física del servidor, poncho) y esos sucesos. Los últimos 20
+     informes quedan en el atributo `UltimosInformesVelocidad` de
+     ServerStorage (no viaja a los clientes). El interruptor
+     `CastigoActivado` pasó a `Modo`: "Castigar" o "SoloRegistrar"; queda en
+     "SoloRegistrar" para las primeras pruebas con personas, como se pidió.
+     Un texto mal escrito cuenta como "Castigar" (más seguro). Las IA no se
+     anotan: no se validan.

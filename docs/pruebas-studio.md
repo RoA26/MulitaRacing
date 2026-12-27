@@ -306,9 +306,11 @@ dentro de un tramo. Hay que confirmar que todo sigue funcionando.
   No debe salir ningún aviso "golpe de velocidad", "velocidad de…" ni "recorrió a…"
   al recibir golpes de las IA ni al usar el globo. Si sale, anotar qué poder fue.
 - Al volver al lobby no tienes poder y las cajas están todas.
-- **Interruptor**: poner `CastigoActivado = false` en ConfiguracionMulita
-  (ValidacionVelocidad) y comprobar que, si salta la validación, solo avisa
-  "(Castigo apagado: no se hace nada.)". Volver a ponerlo en true.
+- **Modo de la validación**: con `Modo = "SoloRegistrar"` en ConfiguracionMulita
+  (ValidacionVelocidad), si salta la validación solo sale un aviso amarillo
+  "[Velocidad] SOSPECHA (solo registrar) …" y la mulita sigue. Con
+  `Modo = "Castigar"` dice "CASTIGADO" y la mulita vuelve atrás. Antes de
+  publicar tiene que quedar en "Castigar" (ver docs/para-publicar.md).
 
 ### Con 3 jugadores
 - Golpear a otro jugador con rebuzno y herradura: en SU pantalla la mulita sale

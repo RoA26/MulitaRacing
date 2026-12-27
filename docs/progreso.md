@@ -1085,3 +1085,29 @@ rendimiento en un teléfono de verdad. La lista para Aatenea está en
      (baja, no sube).
    No probado: un celular de verdad, ni un servidor de Roblox.
 
+
+## Undécima tanda — mulas parejas y castigos del Cañón (27/12/2026)
+
+La PC se apagó a mitad de esta tanda. Al volver (27/12): nada dañado;
+quedaban sin commit `RegistroVelocidad`, `ReglasRegistro` y el cambio de
+`CastigoActivado` a `Modo` en ConfiguracionMulita, sin enganchar (por eso
+`comprobar.sh` fallaba). Se terminaron, no se descartó nada. Studio y Rojo
+volvieron a conectar (una sola copia de Rojo, sin duplicados) y el Play
+arrancó sin errores.
+
+### Registro de cambios
+
+1. **Registro de la validación de velocidad y modo "solo registrar"**
+   (puntos 2 y 3; RegistroVelocidad, ReglasRegistro, ValidarVelocidad,
+   ServicioMulitas, ControlPoderes, ControlGalope; decisión 113). Cada
+   sospecha escribe una línea `[Velocidad] …` en la consola del servidor con
+   pista, posición, velocidad, límite, estado y los últimos golpes, saltos,
+   poderes, turbos, reapariciones y toques de IA. `Modo = "SoloRegistrar"`
+   queda puesto (solo informa, no castiga) y en `docs/para-publicar.md` está
+   anotado que hay que volver a "Castigar" antes de abrir al público. Pruebas
+   nuevas en `ReglasRegistro.prueba.luau` (26). Como mucho un informe cada
+   2 s por jugador (los de en medio se cuentan: "y 8 sospechas más").
+   Visto en Studio: una trampa a mano (mulita a 300-400 studs/s desde el
+   cliente) en "SoloRegistrar" deja el informe y la mulita sigue; en
+   "Castigar" dice CASTIGADO y la mulita vuelve atrás (se probó y se volvió a
+   dejar "SoloRegistrar").

@@ -154,10 +154,27 @@ local Galope = {
 -- El servidor compara su velocidad (la reportada y la que mide él mismo) con la
 -- permitida y, si se pasa, la devuelve a donde estaba antes.
 local ValidacionVelocidad = {
-	-- Interruptor del castigo. true = la mulita tramposa vuelve atrás.
-	-- false = solo avisa en el Output (útil para probar en Studio sin que la
-	-- validación moleste). Debe quedar en true para jugar de verdad.
-	CastigoActivado = true,
+	-- Qué hace la validación cuando algo no cuadra:
+	--   "Castigar" = la mulita vuelve atrás y se escribe un informe;
+	--   "SoloRegistrar" = solo se escribe el informe, sin castigar (para las
+	--   primeras pruebas con personas: así un castigo sin trampa no le arruina
+	--   la carrera a nadie, y queda anotado para entenderlo).
+	-- ANTES DE ABRIR EL JUEGO AL PÚBLICO hay que volver a "Castigar" (ver
+	-- docs/para-publicar.md). Cualquier otro texto cuenta como "Castigar".
+	Modo = "SoloRegistrar",
+
+	-- El registro (RegistroVelocidad): cuántas cosas recuerda de cada jugador,
+	-- de cuántos segundos para atrás las pone en el informe, cuántos segundos
+	-- espera para volver a anotar lo mismo (el toque de una IA se repite en
+	-- cada cuadro; en la parrilla las vecinas se tocan todo el tiempo),
+	-- cuántos segundos espera entre dos informes del mismo jugador (una trampa
+	-- sostenida salta cada 0,1 s; las de en medio solo se cuentan) y cuántos
+	-- informes guarda para leer desde Studio.
+	MaximoEventosRegistro = 12,
+	VentanaRegistro = 10,
+	EsperaMismoEvento = 2,
+	EsperaEntreInformes = 2,
+	MaximoInformes = 20,
 
 	-- La velocidad permitida se multiplica por esto, para dejar margen a choques,
 	-- bajadas y a que la velocidad que ve el servidor llega con lag y "a saltos".
