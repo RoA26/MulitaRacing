@@ -962,4 +962,32 @@ rendimiento en un teléfono de verdad. La lista para Aatenea está en
    studs durante un empujón, pasitos pegada a una IA, y mantener 80 studs/s
    después de un toque (castigados). Probado en Studio: una carrera en la
    Pradera con 8 mulitas sin castigos ni avisos.
+2. **Qué pudo afectar el doble manejo** (el manejo del jugador encendido
+   junto con el piloto automático, en todas las pruebas de las tandas 3 a 6:
+   los pilotos auto.lua a auto8.lua no lo apagaban). Solo cambia cómo maneja
+   TU mulita en la prueba; no las IA, ni el servidor, ni el rendimiento.
+   - **Afectado y corregido — cierre del Glaciar** (decisión 72): se alargó
+     a 45 s porque el piloto llegaba tarde. Repetido con el piloto corregido
+     (3 carreras): 80,6 s, 74,9 s y 74,2 s, a 0,3-6,7 s de la ganadora.
+     Vuelve a 30 s (decisión 106).
+   - **Afectado, se mantiene — en un duelo la mulita conserva su giro**
+     (decisión 83): se eligió porque el piloto chocaba en el Glaciar al ir
+     derecho. La prueba era falsa, pero la razón vale sola: mientras aprietas
+     las flechas del duelo no puedes doblar, e ir derecho en una curva te
+     lleva al muro.
+   - **Afectado, se mantiene — ancho del puente del Volcán** (decisión 94,
+     de 16 a 20): se ensanchó porque el piloto se caía. En la séptima tanda,
+     ya con el piloto corregido, se cruzó 13 veces con 2 caídas: arriesgado
+     pero posible, que era lo pedido. No se volvió a probar con 16.
+   - **Por revisar — dificultades de la IA** (decisión 93): los tiempos de
+     las IA no dependen de cómo maneja tu mulita, salvo por choques con ella
+     y porque la carrera se corta cuando llegan todos los jugadores. Se
+     repiten las 3 carreras por pista (punto 3).
+   - **No afectados**: el castigo por golpe de velocidad en 0,1 s (decisión
+     67, un choque con una IA), las 5 flechas y la espera del duelo (los
+     duelos de las IA), el rendimiento y la memoria, la posición del puente
+     (decisión 103) y el arreglo de los empujones (104), medidos ya con el
+     piloto corregido.
+   - **Tiempos tuyos anotados en las tandas 3 a 6** (por ejemplo "Glaciar
+     110,8 s" o "No terminó"): no valen, eran del piloto con doble manejo.
 

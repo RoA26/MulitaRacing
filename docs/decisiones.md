@@ -528,3 +528,14 @@ y cambiarla si no convence.
      80 después del toque). Con todo eso, lo máximo que un tramposo gana con
      un choque son unos 120 studs (menos de 2 s de carrera), y solo pegado a
      una IA.
+
+106. **(Revierte la 72) El Glaciar vuelve a cerrar a los 30 s del ganador,
+     como las demás pistas.** La decisión 72 se tomó porque el piloto
+     automático de las pruebas tardaba de 106 a 120 s en el Glaciar o no
+     llegaba. Pero ese piloto corría con el manejo del jugador encendido al
+     mismo tiempo (dos manejos peleándose cada cuadro; ver séptima tanda),
+     así que la medición era falsa. Con el piloto corregido, que frena antes
+     de las curvas cerradas como lo haría una persona cuidadosa: 80,6 s
+     (6,7 s detrás de la ganadora), 74,9 s (0,3 s detrás) y 74,2 s (4,9 s
+     detrás). Con 30 s sobra margen. El mecanismo por pista queda, vacío, por
+     si una pista futura lo necesita.

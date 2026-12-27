@@ -31,13 +31,12 @@ local ConfiguracionCarrera = {
 	-- Cuando llega el primero, los demás tienen estos segundos para terminar.
 	-- Sin esto, un jugador que se va a comer dejaría a todos esperando.
 	TiempoLimiteTrasGanador = 30,
-	-- Pistas con más tiempo que el de arriba, por su nombre. El Glaciar tiene
-	-- las curvas más cerradas (de 90° a 99°; en las otras, 68° como mucho) y
-	-- la IA difícil lo gana rápido: con 30 s, una persona que frena en las
-	-- curvas casi no llegaba.
-	TiempoLimitePorPista = table.freeze({
-		Glaciar = 45,
-	} :: { [string]: number }),
+	-- Pistas con más tiempo que el de arriba, por su nombre (por ejemplo,
+	-- Glaciar = 45). Hoy ninguna lo necesita: el Glaciar tuvo 45 s porque el
+	-- piloto automático de las pruebas llegaba tarde, pero era por un error de
+	-- la prueba (dos manejos a la vez). Bien medido, llega a menos de 7 s de
+	-- la ganadora (decisión 106).
+	TiempoLimitePorPista = table.freeze({} :: { [string]: number }),
 	-- Por las dudas, ninguna carrera dura más que esto (por ejemplo, si nadie
 	-- llega nunca).
 	TiempoMaximoCarrera = 300,
