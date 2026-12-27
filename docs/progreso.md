@@ -861,4 +861,13 @@ rendimiento en un teléfono de verdad. La lista para Aatenea está en
    varios jugadores (las pruebas automáticas pasan; el cambio es chico), y
    salir y volver a entrar con el mismo jugador (Studio da un id nuevo a cada
    jugador que suma).
+3. **Pantalla de celular** (default.project.json): con el simulador de
+   dispositivos en un iPhone 6 Plus (736 × 414, de los más chicos), en
+   horizontal todo se lee: el texto más chico es el de monedas, unos 10 px.
+   En vertical el panel de posición quedaba debajo del botón Opciones, así
+   que la pantalla queda fija en horizontal (decisión 102).
+   No probado en Studio: la orientación fija. Rojo no la aplicó en vivo (los
+   cambios del archivo de proyecto se aplican al conectar Rojo); `rojo build`
+   sí la incluye. Tampoco se vieron los botones táctiles: en el simulador,
+   los clics del mouse no cuentan como toques.
 

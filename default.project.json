@@ -9,6 +9,12 @@
       }
     },
 
+    "StarterGui": {
+      "$properties": {
+        "ScreenOrientation": "LandscapeSensor"
+      }
+    },
+
     "ServerScriptService": {
       "Servidor": {
         "$path": "src/server"

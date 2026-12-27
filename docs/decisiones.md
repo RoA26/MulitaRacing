@@ -473,3 +473,10 @@ y cambiarla si no convence.
      guardado de monedas sí se sigue escribiendo, para poder probar el guardado
      en Studio. Lo que escribió la prueba se borró a mano (6 tiempos en 3
      tablas y 3 guardados).
+
+102. **La pantalla queda siempre en horizontal** (StarterGui.ScreenOrientation
+     = LandscapeSensor, en default.project.json). Estaba en Sensor: en un
+     celular vertical el panel de posición quedaba debajo del botón Opciones y
+     la pista se veía angosta. Un juego de carreras se juega acostado; Sensor
+     "de costado" sigue permitiendo girar el celular hacia cualquiera de los
+     dos lados.
