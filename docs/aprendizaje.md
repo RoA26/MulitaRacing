@@ -932,3 +932,8 @@ del mando sigue sirviendo para salir de los menús.
 puede devolver, además del dato nuevo, una lista de UserIds: los dueños del
 dato. Roblox los usa para borrar los datos de un jugador que pide que lo
 olviden (derecho al olvido, en inglés "right to be forgotten").
+
+**Stats (rendimiento)**: el servicio `Stats` dice cuánto tarda cada parte de un
+cuadro: `HeartbeatTime` (scripts), `PhysicsStepTime` (física) y
+`RenderCPUFrameTime` (dibujar). Sirve para saber qué frena el juego antes de
+cambiar nada.

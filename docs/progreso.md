@@ -777,4 +777,32 @@ rendimiento en un teléfono de verdad. La lista para Aatenea está en
    - No probado: el botón B con un mando real y la escritura de la tabla de
      tiempos con el UserId (en esta sesión no hubo récord nuevo; usa el mismo
      mecanismo que el almacén de datos, que sí se probó).
+5. **Rendimiento con 8 mulitas y una carrera en cada pista.** En Studio,
+   8 mulitas (7 IA + el piloto automático en tu lugar), con poderes y
+   duelos. Dos rondas completas a las 4 pistas (8 carreras, más otras 4
+   antes del último cambio del Volcán), todas terminadas, con la consola del
+   servidor sin errores ni avisos. Medido durante cada carrera (servicio
+   `Stats`):
+   - Cuadros por segundo: 33 a 37 de media en las 4 pistas; el peor cuadro,
+     de 90 a 220 ms.
+   - Dónde se va el tiempo de un cuadro: scripts 0,7 a 1,4 ms, física 2 a
+     3,3 ms, dibujar 14 a 33 ms. O sea, lo que frena es dibujar, no el
+     código del juego.
+   - Piezas en el mundo: ~2.150 a 2.600 según la pista. Memoria: ~1.000 a
+     1.300 MB (Studio completo, con el editor; la primera medición de cada
+     sesión sale más alta, ~2.000 MB, mientras Studio carga).
+   Conclusión: el código aguanta 8 mulitas con mucho margen. Los ~35 cuadros
+   por segundo son de Studio, donde la misma computadora hace de servidor,
+   de jugador y de editor, y los peores cuadros coinciden con mis capturas de
+   pantalla y consultas desde fuera. No cambié nada: no hay un cuello de
+   botella en el juego que arreglar. Lo que sí conviene medir es un celular
+   real (docs/para-publicar.md).
+   - Tiempos de la IA en el Volcán: de 103,7 a 133,6 s (la vuelta más larga);
+     la última llegó 21 s después de la ganadora, dentro del cierre de 30 s.
+   - El piloto automático terminó el Cañón (89,7 a 99,4 s), el Glaciar (110,4
+     a 119,8 s) y la Pradera (91,0 s). En el Volcán quedó "No terminó"
+     (intenta el atajo y se cae; ver punto 3). Las carreras igual se
+     cerraron bien con su tiempo límite.
+   - No probado: un servidor real de Roblox, un celular y más de un jugador
+     de verdad.
 
