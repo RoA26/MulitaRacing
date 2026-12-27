@@ -822,7 +822,30 @@ rendimiento en un teléfono de verdad. La lista para Aatenea está en
 
 ### Registro de cambios
 
-(en curso)
+1. **Por qué el piloto automático no cruzaba el puente**: no era el puente.
+   El script de manejo del jugador (ManejoMulita) seguía corriendo junto al
+   piloto automático, con las teclas sueltas y el rumbo de la largada. Así,
+   cada cuadro había dos manejos: el piloto doblaba y ManejoMulita volvía a
+   llevar la velocidad hacia el rumbo viejo. Por eso entraba al puente en
+   diagonal y caía. Con ManejoMulita apagado durante la prueba (solo en la
+   sesión de Play: el juego no cambió), el piloto llama al mismo manejo que
+   un jugador, sin teletransportar ni tocar la física. Cruzó el puente
+   entero en las 3 vueltas de una carrera (123,4 s, 3º), y en total 6 veces
+   con el puente viejo y 4 con el nuevo. No hubo que cambiar ancho, ángulo
+   ni huecos: el hueco en cada muro mide lo mismo que el puente (20).
+2. **Atajo contra camino normal** (ConfiguracionPista): con el puente en
+   z = 250, el atajo ahorraba 3,6 s por vuelta (6,4 s contra 10,0 s): mucho.
+   Se movió a z = 310 (decisión 103). Ahí, en vueltas sin duelo: atajo 8,69 y
+   8,67 s, camino normal 9,49 s, unos 0,8 s menos por vuelta. En una vuelta
+   con duelo en cámara lenta la diferencia fue de 0,2 s (9,99 contra 10,23).
+   Una caída a propósito costó 13,59 s (unos 3,4 s más que ir por la U). Al
+   caer se reaparece en (74, 103, 206): sobre la pista, en el checkpoint de
+   la entrada de la U, antes del puente. La prueba de las pistas sigue
+   comprobando que no haya checkpoints dentro del atajo, así que no sirve
+   para saltarse ninguno. Las IA nunca cayeron (no usan el atajo).
+   No probado: cruzarlo a mano con teclado, mando o celular. El piloto frena
+   a 28 studs/s en el puente; una persona más rápida puede caerse más (o
+   ganar algo más de tiempo).
 
 ## Octava tanda — varios jugadores, primera vez, monedas y memoria (26/12/2026)
 

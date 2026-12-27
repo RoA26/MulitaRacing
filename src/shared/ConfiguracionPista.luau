@@ -435,7 +435,8 @@ local Glaciar: Tema = {
 --     1                  10
 --       ╲ 21 ─ 20    12 ─ 11
 --              19    13
---              18 ══ 14   ← el puente (atajo)
+--              18    14
+--               ══════    ← el puente (atajo), entre los tramos 14 y 17
 --              17    15
 --                ╲  ╱
 --                 16
@@ -455,12 +456,12 @@ local Volcan: Tema = {
 		Vector3.new(160, 0, 120), -- 10
 		Vector3.new(110, 0, 170), -- 11: curva
 		Vector3.new(60, 0, 170), -- 12: entrada de la U
-		Vector3.new(60, 0, 230), -- 13: brazo que baja (en este tramo sale el puente)
-		Vector3.new(60, 0, 270), -- 14
+		Vector3.new(60, 0, 230), -- 13: brazo que baja
+		Vector3.new(60, 0, 270), -- 14 (en este tramo sale el puente)
 		Vector3.new(60, 0, 380), -- 15
 		Vector3.new(0, 0, 430), -- 16: fondo de la U
-		Vector3.new(-60, 0, 380), -- 17
-		Vector3.new(-60, 0, 270), -- 18: brazo que sube (en este tramo llega el puente)
+		Vector3.new(-60, 0, 380), -- 17: brazo que sube (en este tramo llega el puente)
+		Vector3.new(-60, 0, 270), -- 18
 		Vector3.new(-60, 0, 230), -- 19
 		Vector3.new(-60, 0, 170), -- 20: salida de la U
 		Vector3.new(-130, 0, 170), -- 21
@@ -529,13 +530,15 @@ local Volcan: Tema = {
 	Semilla = 4,
 	Atajos = table.freeze({
 		table.freeze({
-			-- Del medio del tramo 13 (brazo que baja) al medio del tramo 18
-			-- (brazo que sube).
-			Desde = Vector3.new(60, 0, 250),
-			Hasta = Vector3.new(-60, 0, 250),
+			-- Del tramo 14 (brazo que baja) al tramo 17 (brazo que sube), a 70
+			-- studs del fondo de los brazos. Más cerca de la entrada (z = 250)
+			-- ahorraba 3,6 s por vuelta: demasiado. Aquí ahorra un poco más de
+			-- 1 s si sale bien, y caerse cuesta más que ir por la U.
+			Desde = Vector3.new(60, 0, 310),
+			Hasta = Vector3.new(-60, 0, 310),
 			Ancho = 20,
-			TramoSalida = 13,
-			TramoLlegada = 18,
+			TramoSalida = 14,
+			TramoLlegada = 17,
 		}),
 	}),
 }

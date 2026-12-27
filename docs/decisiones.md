@@ -480,3 +480,15 @@ y cambiarla si no convence.
      la pista se veía angosta. Un juego de carreras se juega acostado; Sensor
      "de costado" sigue permitiendo girar el celular hacia cualquiera de los
      dos lados.
+
+## Séptima tanda — atajo del Volcán
+
+103. **El puente del Volcán sale más lejos en la U: de z = 250 a z = 310**
+     (tramos 14 a 17 en vez de 13 a 18; mismo ancho, 20). Medido con el piloto
+     automático, que maneja con el mismo código que un jugador: en z = 250 el
+     atajo tardaba 6,4 s y la U 10,0 s (3,6 s menos por vuelta, unos 11 s por
+     carrera: no era "una ventaja chica"). En z = 310: atajo 8,7 s y U 9,5 s
+     (0,8 s menos por vuelta), y caerse cuesta 13,6 s (unos 3,4 s más que la
+     U), porque se reaparece en el checkpoint de la entrada de la U y hay que
+     volver a pasar. El puente sigue sin checkpoints adentro, así que no sirve
+     para saltarse ninguno.
