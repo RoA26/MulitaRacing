@@ -1202,6 +1202,17 @@ Meta: que corran hasta 8 personas reales; las IA solo llenan lugares vacíos.
    teletransporte a pasitos, castigado. Sin probar con el simulador de red
    de Studio (el Play del MCP siguió trabado).
 
+3. **Duelo con mal internet**: dos teclas que llegaban a menos de 0,06 s
+   una de otra hacían ignorar la segunda, y la siguiente se comparaba con la
+   flecha equivocada: error por culpa de la conexión (con lag, los mensajes
+   llegan amontonados). Ahora cuentan en orden, como si llegaran separadas.
+   Se corrigió también una prueba que pasaba por casualidad ("adivinar a lo
+   loco" usaba justo la combinación correcta). El margen de 0,2 s para las
+   teclas tardías no se cambió: con mucho ping el duelo es más difícil (se ve
+   y se responde tarde), pero no castiga. Revisado y sin cambios: el galope
+   mide el tiempo entre dos mensajes del mismo jugador (el retraso parejo se
+   anula); los poderes y golpes los decide el servidor.
+
 ### Pendiente en cola (anotado por si la sesión se corta)
 - Resto de la undécima tanda: punto 2 (10 carreras en el Cañón) y punto 4
   (puente del Volcán, ancho 16 o 20), los dos necesitan Studio.

@@ -238,16 +238,34 @@ do -- Mandar teclas antes de ver la combinación no sirve.
 	prueba.igual(d.participantes["ana"].aciertos, 0, "las tempranas no suman")
 	prueba.igual(d.participantes["ana"].fallo, false, "ni cuentan como error")
 end
-do -- Un programa que manda las 4 de golpe: solo vale la primera.
+do -- Conexión lenta: las teclas llegan todas juntas (amontonadas por el
+	-- lag) aunque se apretaron separadas. Cuentan todas, en orden.
 	local d = duelo("ana")
-	local t = d.revela + C.ReaccionMinima + 0.01
+	local t = d.revela + C.ReaccionMinima + 0.3
 	for i = 1, C.LargoCombinacion do
-		ReglasDuelo.tecla(d, "ana", d.secuencia[i], t, C)
+		prueba.igual(ReglasDuelo.tecla(d, "ana", d.secuencia[i], t, C), "acierto", "amontonada " .. i .. ": cuenta")
 	end
-	prueba.igual(d.participantes["ana"].aciertos, 1, "todas juntas: solo una vale")
+	prueba.igual(d.participantes["ana"].aciertos, C.LargoCombinacion, "todas juntas por el lag: valen todas")
+	prueba.igual(d.participantes["ana"].fallo, false, "y no hay error")
 end
-do -- Adivinar a lo loco: al primer error se acaba.
+do -- Dos llegan juntas y la tercera, sola: el orden se respeta.
 	local d = duelo("ana")
+	local t = d.revela + C.ReaccionMinima + 0.2
+	ReglasDuelo.tecla(d, "ana", d.secuencia[1], t, C)
+	ReglasDuelo.tecla(d, "ana", d.secuencia[2], t, C)
+	prueba.igual(ReglasDuelo.tecla(d, "ana", d.secuencia[3], t + 0.3, C), "acierto", "la tercera es la tercera flecha")
+end
+do -- Amontonadas justo al final: las que caerían después del margen no valen.
+	local d = duelo("ana")
+	local t = d.termina + C.MargenLag - C.IntervaloMinimo / 2
+	prueba.igual(ReglasDuelo.tecla(d, "ana", d.secuencia[1], t, C), "acierto", "justo antes del final")
+	prueba.igual(ReglasDuelo.tecla(d, "ana", d.secuencia[2], t, C), "tarde", "la amontonada cae después del final")
+end
+do -- Adivinar a lo loco: al primer error se acaba. La combinación no va en
+	-- el orden de C.Simbolos (con la de duelo(), probarlas en orden sería
+	-- acertar: antes esta prueba pasaba solo porque, por redondeo, algunas
+	-- teclas caían como "demasiado rápidas" y se ignoraban).
+	local d = ReglasDuelo.nuevo("ana", T0, { "Izquierda", "Abajo", "Derecha", "Arriba", "Abajo" }, C)
 	local t = d.revela + C.ReaccionMinima + 0.01
 	for _ = 1, 20 do
 		for _, simbolo in C.Simbolos do

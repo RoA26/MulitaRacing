@@ -684,3 +684,11 @@ y cambiarla si no convence.
     no se guarda como muestra. Se eligió esto y no "borrar la memoria tras un
     corte", porque borrarla dejaría teletransportarse cortando la conexión a
     propósito; así, el salto se mide igual, pero contra el tiempo real.
+
+118. **Duelo: teclas amontonadas por el lag cuentan en orden**
+    (ReglasDuelo.tecla; 27/12/2026). La regla "entre dos teclas al menos
+    IntervaloMinimo" ignoraba la segunda; con lag eso provocaba errores. Un
+    programa tramposo la esquivaba igual esperando 0,06 s, así que protegía
+    poco. Ahora se le da a cada tecla un momento "virtual" (la anterior +
+    IntervaloMinimo) y se la cuenta. Sigue valiendo ReaccionMinima (nadie
+    aprieta antes de ver la combinación) y el primer error termina el duelo.

@@ -139,11 +139,16 @@ function ReglasDuelo.tecla<K>(duelo: Duelo<K>, quien: K, simbolo: any, ahora: nu
 	if p.fallo or p.aciertos >= #duelo.secuencia then
 		return "terminado"
 	end
-	-- Dos teclas demasiado juntas: la segunda se ignora (no es error).
-	if ahora - p.ultimaTecla < cfg.IntervaloMinimo then
-		return "rapido"
+	-- Dos teclas demasiado juntas: con mal internet, los mensajes llegan
+	-- amontonados aunque la persona las apretó separadas. Antes la segunda se
+	-- ignoraba, y la siguiente se comparaba con la flecha equivocada: un error
+	-- por culpa de la conexión. Ahora cuenta, en orden, como si hubiera llegado
+	-- IntervaloMinimo más tarde (si eso pasa del final, ya no vale).
+	local momento = math.max(ahora, p.ultimaTecla + cfg.IntervaloMinimo)
+	if momento > duelo.termina + cfg.MargenLag then
+		return "tarde"
 	end
-	p.ultimaTecla = ahora
+	p.ultimaTecla = momento
 	if simbolo == duelo.secuencia[p.aciertos + 1] then
 		p.aciertos += 1
 		return "acierto"
