@@ -18,6 +18,7 @@ local ConfiguracionCopa = require(ReplicatedStorage.Compartido.ConfiguracionCopa
 local ConfiguracionIA = require(ReplicatedStorage.Compartido.ConfiguracionIA)
 local ConfiguracionPista = require(ReplicatedStorage.Compartido.ConfiguracionPista)
 local ConfiguracionTienda = require(ReplicatedStorage.Compartido.ConfiguracionTienda)
+local Mulitas = require(ReplicatedStorage.Compartido.Mulitas)
 local Nombres = require(ReplicatedStorage.Compartido.Nombres)
 local Reloj = require(ReplicatedStorage.Compartido.Reloj)
 local AmbientePista = require(script.Parent.AmbientePista)
@@ -28,6 +29,8 @@ local SeguimientoCarrera = require(script.Parent.SeguimientoCarrera)
 local Pilotos = require(script.Parent.Pilotos)
 local ReglasCopa = require(script.Parent.ReglasCopa)
 local ReglasParticipantes = require(script.Parent.ReglasParticipantes)
+local ReglasSala = require(script.Parent.ReglasSala)
+local ServicioSala = require(script.Parent.ServicioSala)
 local ServicioCopa = require(script.Parent.ServicioCopa)
 local ReglasTienda = require(script.Parent.ReglasTienda)
 local ServicioDatos = require(script.Parent.ServicioDatos)
@@ -120,29 +123,59 @@ end
 
 -- ── 1. Lobby ────────────────────────────────────────────────────────────────
 
+-- Elige la pista de la próxima carrera y lo publica (la pantalla del lobby
+-- muestra cuál toca).
+local function elegirPista(numero: number)
+	numeroPista = ((numero - 1) % #mundo.pistas) + 1
+	datos = mundo.pistas[numeroPista]
+	EstadoPartida:SetAttribute("Pista", datos.nombre)
+	-- Luz, aire y nubes del tema: ya en el lobby, así se nota a qué pista se va.
+	AmbientePista.aplicar(datos.tema)
+end
+
+-- El número de una pista por su nombre (nil si no existe).
+local function numeroDePista(nombre: string): number?
+	for i, pista in mundo.pistas do
+		if pista.nombre == nombre then
+			return i
+		end
+	end
+	return nil
+end
+
 -- Espera hasta que haya suficientes jugadores y termine la cuenta del lobby.
+-- La pista también se vota en la sala: la que va ganando se muestra (y su
+-- ambiente se pone) mientras se espera. Con una copa en curso no se vota: la
+-- copa sigue la rotación.
 local function esperarEnLobby()
 	local finCuenta: number? = nil
+	-- La que toca por turno: si los votos se emparejan, se vuelve a ella.
+	local porTurno = datos.nombre
 	while true do
 		local t = ahora()
-		local cantidad = #Players:GetPlayers()
+		ServicioCopa.cancelarSiVacia()
+		if not ServicioCopa.enCurso() then
+			local ganadora = ServicioSala.pistaGanadora(porTurno)
+			local numero = numeroDePista(ganadora)
+			if ganadora ~= datos.nombre and numero ~= nil then
+				elegirPista(numero)
+			end
+		end
 
-		if cantidad < ConfiguracionCarrera.MinimoJugadores then
-			-- No alcanza: se cancela la cuenta y seguimos esperando.
-			finCuenta = nil
-		else
-			-- Hay suficientes: si la cuenta no había empezado, empieza ahora.
-			-- Entre dos carreras de una copa, más corta: los jugadores ya están.
-			local espera = if ServicioCopa.enCurso() then ConfiguracionCopa.TiempoLobbyEntreCarreras else ConfiguracionCarrera.TiempoLobby
-			local fin = finCuenta or (t + espera)
-			-- Si se llenó, se acorta.
-			if cantidad >= ConfiguracionCarrera.MaximoJugadores then
-				fin = math.min(fin, t + ConfiguracionCarrera.TiempoLobbyLleno)
-			end
-			finCuenta = fin
-			if t >= fin then
-				return
-			end
+		-- La cuenta (ver ReglasSala.finCuenta): solo cuentan los jugadores que
+		-- ya cargaron; se acorta si la sala se llena o si todos están listos.
+		-- Entre dos carreras de una copa es más corta: los jugadores ya están.
+		local espera = if ServicioCopa.enCurso() then ConfiguracionCopa.TiempoLobbyEntreCarreras else ConfiguracionCarrera.TiempoLobby
+		finCuenta = ReglasSala.finCuenta(
+			t,
+			finCuenta,
+			espera,
+			#ServicioSala.presentes(),
+			ServicioSala.cantidadListos(),
+			ConfiguracionCarrera
+		)
+		if finCuenta ~= nil and t >= finCuenta then
+			return
 		end
 
 		ponerFase(Nombres.Fases.Lobby, finCuenta or 0)
@@ -157,7 +190,8 @@ end
 local function prepararLargada(): { Piloto }
 	local cupo = math.min(ConfiguracionCarrera.MaximoJugadores, #datos.parrilla)
 	-- Con más jugadores que lugares, corren primero los que corrieron menos.
-	local candidatos = Players:GetPlayers()
+	-- Solo los que ya cargaron el juego (ver ServicioSala.cargado).
+	local candidatos = ServicioSala.presentes()
 	local elegidos = ReglasParticipantes.elegir(candidatos, carrerasCorridas, cupo)
 	carrerasCorridas = ReglasParticipantes.actualizarCorridas(candidatos, elegidos, carrerasCorridas)
 	local lista: { Piloto } = {}
@@ -186,6 +220,8 @@ local function prepararLargada(): { Piloto }
 	end
 
 	participantes = {}
+	-- Los "Listo" y los votos de pista eran para esta carrera.
+	ServicioSala.reiniciar()
 	EstadoPartida:SetAttribute("CantidadCorredores", #lista)
 	for lugar, piloto in lista do
 		participantes[piloto] = lugar
@@ -204,9 +240,54 @@ local function prepararLargada(): { Piloto }
 	return lista
 end
 
+-- Alguien que llega (o termina de cargar) durante la cuenta regresiva toma
+-- el lugar de la IA que sale más atrás (ver ReglasSala.lugarParaRecienLlegado).
+-- Si no hay IA (puestos llenos de personas), mira la carrera y corre la
+-- siguiente.
+local function entrarEnCuenta(jugador: Player)
+	local piloto = Pilotos.deJugador(jugador)
+	if piloto == nil or participantes[piloto] ~= nil then
+		return
+	end
+	local ocupantes: { [number]: boolean } = {}
+	local iaEn: { [number]: Piloto } = {}
+	for otro, lugar in participantes do
+		if lugar ~= nil then
+			local esIA = Pilotos.esIA(otro)
+			ocupantes[lugar] = esIA
+			if esIA then
+				iaEn[lugar] = otro
+			end
+		end
+	end
+	local lugar = ReglasSala.lugarParaRecienLlegado(ocupantes)
+	if lugar == nil then
+		return
+	end
+	-- Quitar la IA la saca también de "participantes" (alQuitarPiloto) y
+	-- borra su mulita.
+	Pilotos.quitar(iaEn[lugar])
+	participantes[piloto] = lugar
+	carrerasCorridas[jugador] = (carrerasCorridas[jugador] or 0) + 1
+	ponerEnJugador(piloto, "Corriendo", true)
+	ponerEnJugador(piloto, "Posicion", lugar)
+	ponerEnJugador(piloto, "Vuelta", 1)
+	ponerEnJugador(piloto, "TiempoFinal", nil)
+	ServicioMulitas.congelar(piloto, true)
+	ServicioMulitas.colocar(piloto, datos.parrilla[lugar])
+	ControlGalope.reiniciarEstamina(piloto)
+end
+
 local function hacerCuentaRegresiva()
-	ponerFase(Nombres.Fases.CuentaRegresiva, ahora() + ConfiguracionCarrera.CuentaRegresiva)
-	task.wait(ConfiguracionCarrera.CuentaRegresiva)
+	local fin = ahora() + ConfiguracionCarrera.CuentaRegresiva
+	ponerFase(Nombres.Fases.CuentaRegresiva, fin)
+	-- Mientras tanto, quien llegue reemplaza a una IA.
+	while ahora() < fin do
+		for _, jugador in ServicioSala.presentes() do
+			entrarEnCuenta(jugador)
+		end
+		task.wait(ConfiguracionCarrera.IntervaloRevisionLobby)
+	end
 end
 
 -- ── 3. Carrera ──────────────────────────────────────────────────────────────
@@ -217,6 +298,10 @@ end
 local function publicarProgreso()
 	local orden = SeguimientoCarrera.ordenados()
 	EstadoPartida:SetAttribute("CantidadCorredores", #orden)
+	-- La mulita que va primera: la sigue la cámara de quien mira la carrera
+	-- desde afuera (llegó tarde o no hubo lugar).
+	local primero = orden[1]
+	EstadoPartida:SetAttribute("Primero", if primero ~= nil then Mulitas.nombreDeId(primero.piloto.id) else nil)
 	for posicion, corredor in orden do
 		ponerEnJugador(corredor.piloto, "Posicion", posicion)
 		ponerEnJugador(corredor.piloto, "Vuelta", SeguimientoCarrera.vueltaActual(corredor))
@@ -332,6 +417,7 @@ end
 -- Se usa al terminar cada carrera y también si algo falló a mitad de camino.
 local function devolverAlLobby()
 	SeguimientoCarrera.terminar()
+	EstadoPartida:SetAttribute("Primero", nil)
 	-- Vaciamos la lista ANTES de reaparecer: así puntoDeReaparicion los manda
 	-- al lobby y no a la parrilla.
 	local anteriores = participantes
@@ -385,16 +471,6 @@ end
 
 -- ── Arranque ────────────────────────────────────────────────────────────────
 
--- Elige la pista de la próxima carrera y lo publica (la pantalla del lobby
--- muestra cuál toca).
-local function elegirPista(numero: number)
-	numeroPista = ((numero - 1) % #mundo.pistas) + 1
-	datos = mundo.pistas[numeroPista]
-	EstadoPartida:SetAttribute("Pista", datos.nombre)
-	-- Luz, aire y nubes del tema: ya en el lobby, así se nota a qué pista se va.
-	AmbientePista.aplicar(datos.tema)
-end
-
 -- Una vuelta completa del ciclo: lobby, largada, carrera y fin.
 local function jugarUnaPartida()
 	ponerFase(Nombres.Fases.Lobby, 0)
@@ -432,6 +508,11 @@ end
 function Partida.iniciar(mundoConstruido: ConstruirPista.Mundo)
 	mundo = mundoConstruido
 	elegirPista(1)
+	local nombres: { string } = {}
+	for _, pista in mundo.pistas do
+		table.insert(nombres, pista.nombre)
+	end
+	ServicioSala.iniciar(nombres, #datos.parrilla)
 	ServicioMulitas.definirPuntoDeReaparicion(puntoDeReaparicion)
 	Pilotos.alQuitar(alQuitarPiloto)
 	Players.PlayerAdded:Connect(alEntrarJugador)

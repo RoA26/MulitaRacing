@@ -230,13 +230,20 @@ local ConfiguracionInterfaz = {
 		GrosorBorde = 3,
 	}),
 
-	-- Copa, en el lobby, abajo a la derecha: la votación (carrera o copa) o,
-	-- con una copa en curso, la tabla de puntos.
-	Copa = table.freeze({
+	-- Sala de espera, en el lobby, abajo a la derecha: quién corre, "Listo",
+	-- invitar, votación de pista y de modo (carrera o copa) o, con una copa en
+	-- curso, la tabla de puntos.
+	Sala = table.freeze({
 		Margen = 20,
-		Ancho = 300,
-		AltoBoton = 44,
-		AltoFila = 26,
+		Ancho = 320,
+		AltoBoton = 40,
+		AltoBotonPista = 34,
+		AltoFila = 24,
+		AltoNombre = 22,
+		TamanoNombres = 18,
+		ColorListo = Color3.fromRGB(140, 230, 140),
+		ColorBotonListo = Color3.fromRGB(40, 140, 70),
+		ColorBotonInvitar = Color3.fromRGB(60, 90, 170),
 		Separacion = 6,
 		TamanoTitulo = 20,
 		TamanoTexto = 20,
@@ -318,6 +325,10 @@ local ConfiguracionInterfaz = {
 		AnchoPanel = 600,
 		-- Alto máximo: la tarjeta se ajusta a la cantidad de corredores.
 		AltoPanel = 600,
+		-- Botón "Revancha" debajo de la tabla (solo en carreras sueltas).
+		AnchoBotonRevancha = 300,
+		AltoBotonRevancha = 44,
+		ColorBotonRevancha = Color3.fromRGB(40, 140, 70),
 		ColorPanel = Color3.fromRGB(25, 28, 40),
 		TransparenciaPanel = 0.1,
 		ColorBorde = Color3.fromRGB(255, 215, 90),

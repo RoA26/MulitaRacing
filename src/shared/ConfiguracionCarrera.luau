@@ -18,6 +18,9 @@ local ConfiguracionCarrera = {
 	TiempoLobby = 15,
 	-- Si el lobby se llena, no tiene sentido esperar más: la cuenta baja a esto.
 	TiempoLobbyLleno = 5,
+	-- Si todos los que están en la sala apretaron "Listo", la cuenta baja a
+	-- esto (no hace falta esperar a nadie más).
+	TiempoTodosListos = 3,
 	-- Cada cuántos segundos el lobby revisa cuántos jugadores hay.
 	IntervaloRevisionLobby = 0.25,
 

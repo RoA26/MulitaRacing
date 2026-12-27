@@ -160,8 +160,10 @@ local function actualizar()
 		textoAviso.Text = (if finFase > 0
 			then queEmpieza .. tostring(restante)
 			else "Esperando jugadores…") .. nombrePista
-	elseif fase == Nombres.Fases.Carrera and not corriendo then
-		textoAviso.Text = "Carrera en curso: espera la próxima en el lobby"
+	elseif (fase == Nombres.Fases.Carrera or fase == Nombres.Fases.CuentaRegresiva) and not corriendo then
+		-- Llegó tarde o no había lugar: la cámara sigue a la que va primera
+		-- (CamaraMulita) y corre la siguiente.
+		textoAviso.Text = "Mirando la carrera: corres la próxima"
 	elseif fase == Nombres.Fases.Carrera and terminado then
 		textoAviso.Text = "¡Terminaste " .. Formato.ordinal(numero(jugador, "Posicion")) .. "!"
 	elseif fase == Nombres.Fases.Carrera and finFase > 0 then

@@ -8,6 +8,7 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local Workspace = game:GetService("Workspace")
+local Players = game:GetService("Players")
 
 local ConfiguracionMulita = require(ReplicatedStorage.Compartido.ConfiguracionMulita)
 local MiMulita = require(script.Parent.MiMulita)
@@ -15,6 +16,10 @@ local Mulitas = require(ReplicatedStorage.Compartido.Mulitas)
 local PreferenciasEfectos = require(script.Parent.PreferenciasEfectos)
 local SacudidaCamara = require(script.Parent.SacudidaCamara)
 local Reloj = require(ReplicatedStorage.Compartido.Reloj)
+local Nombres = require(ReplicatedStorage.Compartido.Nombres)
+
+local EstadoPartida = ReplicatedStorage:WaitForChild("EstadoPartida")
+local jugador = Players.LocalPlayer
 
 local Camara = ConfiguracionMulita.Camara
 
@@ -47,10 +52,34 @@ MiMulita.alAparecer(function(nueva: BasePart)
 	saltarAlLugar = true
 end)
 
+-- La mulita que sigue la cámara. Normalmente la tuya; pero si hay una
+-- carrera y no corrés en ella (llegaste tarde o no había lugar), la que va
+-- primera: así mirás la carrera mientras esperás la siguiente.
+local siguiendo: BasePart? = nil
+local function mulitaSeguida(): BasePart?
+	local fase = EstadoPartida:GetAttribute("Fase")
+	local hayCarrera = fase == Nombres.Fases.CuentaRegresiva or fase == Nombres.Fases.Carrera
+	if hayCarrera and jugador:GetAttribute("Corriendo") ~= true then
+		local primero = EstadoPartida:GetAttribute("Primero")
+		local carpeta = Workspace:FindFirstChild(Mulitas.NombreCarpeta)
+		local otra = if typeof(primero) == "string" and carpeta ~= nil then carpeta:FindFirstChild(primero) else nil
+		if otra ~= nil and otra:IsA("BasePart") then
+			return otra
+		end
+	end
+	return mulita
+end
+
 local function actualizarCamara(dt: number)
-	local m = mulita
+	local m = mulitaSeguida()
 	if m == nil or m.Parent == nil then
 		return
+	end
+	-- Si cambia la mulita seguida (otra pasó a ir primera, o empezó a correr
+	-- la tuya), la cámara salta en vez de cruzar la pista volando.
+	if m ~= siguiendo then
+		siguiendo = m
+		saltarAlLugar = true
 	end
 
 	local camara = Workspace.CurrentCamera

@@ -53,6 +53,9 @@
         "VotarModo": {
           "$className": "RemoteEvent"
         },
+        "AccionSala": {
+          "$className": "RemoteEvent"
+        },
         "ResultadosCopa": {
           "$className": "RemoteEvent"
         },

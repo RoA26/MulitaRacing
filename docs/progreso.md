@@ -1159,10 +1159,40 @@ arrancó sin errores.
    del lobby el aviso decía "-0" (math.ceil de un número negativo chico da
    un cero negativo). Ahora dice 0. Visto en una captura del lobby.
 
+## Decimotercera tanda — jugar con amigos (27/12/2026)
+
+Meta: que corran hasta 8 personas reales; las IA solo llenan lugares vacíos.
+
+### Al retomar tras el apagón
+- Studio se reinició con el apagado: Rojo quedó desconectado (se volvió a
+  conectar solo la copia de la nube, sin duplicados). La herramienta de Play
+  del MCP quedó trabada en "Start play hasn't finished yet" y no se recuperó
+  en toda la sesión: **lo de esta tanda NO se probó en Studio todavía**.
+- La prueba del puente del Volcán con ancho 16 (punto 4 de la undécima) no se
+  pudo correr: se deshicieron los cambios temporales y queda en 20 (lo que
+  ya estaba medido: atajo 8,7 s contra 9,5 s de la U). Pendiente.
+- Punto 2 de la undécima (10 carreras en el Cañón para el "173 studs/s"):
+  tampoco se pudo correr; el registro queda puesto (modo "solo registrar").
+
+### Registro de cambios
+1. **Sala de espera** (ServicioSala, ReglasSala, SalaEspera, que reemplaza
+   al panel de la copa): lista de quién corre (✓ si está listo) y cuántas IA
+   llenan; botón "¡Listo!" (si todos están listos, la cuenta baja a 3 s);
+   votación de pista (empates: gana la que tocaba por turno); votación de
+   carrera o copa (la de antes); "Invitar amigos" con la invitación oficial
+   de Roblox (SocialService, solo si el dispositivo puede). Quien llega
+   durante la cuenta regresiva toma el lugar de la IA de más atrás; si no
+   hay IA, mira la carrera (la cámara sigue a la que va primera) y corre la
+   siguiente. Solo cuentan los jugadores que ya cargaron (Player.Presence:
+   en celular puede haber un anuncio antes de entrar). En los resultados de
+   una carrera suelta, botón "Revancha en esta pista" (vota esa pista y
+   queda listo). 37 pruebas nuevas (ReglasSala: votos, empates, listos,
+   cuenta, cuántas IA, entrar en la cuenta, puestos llenos, salidas).
+   Comprobado: tipos, pruebas y construcción. **Sin probar en Studio.**
+
 ### Pendiente en cola (anotado por si la sesión se corta)
-- Resto de la undécima tanda: punto 1 (Chispa: midiendo; cambios listos sin
-  commit: nombres mezclados por carrera y personalidades) y punto 4 (puente
-  del Volcán, ancho 16 o 20).
+- Resto de la undécima tanda: punto 2 (10 carreras en el Cañón) y punto 4
+  (puente del Volcán, ancho 16 o 20), los dos necesitan Studio.
 - Decimotercera tanda (llegó el 27/12): sala de espera con cuenta, botón
   "listo", votación de pista y lista de quién corre; entrar tarde = mirar y
   correr la siguiente; salir sin romper carrera, copa ni guardado; invitar

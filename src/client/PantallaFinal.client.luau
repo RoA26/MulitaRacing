@@ -20,6 +20,7 @@ local Estilo = ConfiguracionInterfaz.PantallaFinal
 local EstadoPartida = ReplicatedStorage:WaitForChild("EstadoPartida")
 local ResultadosCarrera = ReplicatedStorage:WaitForChild("Remotos"):WaitForChild("ResultadosCarrera") :: RemoteEvent
 local ResultadosCopa = ReplicatedStorage:WaitForChild("Remotos"):WaitForChild("ResultadosCopa") :: RemoteEvent
+local AccionSala = ReplicatedStorage:WaitForChild("Remotos"):WaitForChild("AccionSala") :: RemoteEvent
 local ConfiguracionCopa = require(ReplicatedStorage.Compartido.ConfiguracionCopa)
 local ConfiguracionTienda = require(ReplicatedStorage.Compartido.ConfiguracionTienda)
 
@@ -99,7 +100,10 @@ local function celda(texto: string, x: number, ancho: number, alineacion: Enum.T
 	return etiqueta
 end
 
-local function mostrar(tituloTexto: string, subtituloTexto: string, resultados: { Fila }, pie: string?)
+-- "conRevancha": muestra el botón "Revancha" (otra carrera en esta misma
+-- pista; ver ServicioSala). Solo en una carrera suelta: en una copa, la
+-- pista siguiente ya está decidida.
+local function mostrar(tituloTexto: string, subtituloTexto: string, resultados: { Fila }, pie: string?, conRevancha: boolean?)
 	-- Borramos lo de la carrera anterior, menos la escala del celular (UIScale),
 	-- que se puso una sola vez al crear la capa.
 	for _, hijo in pantalla:GetChildren() do
@@ -226,9 +230,36 @@ local function mostrar(tituloTexto: string, subtituloTexto: string, resultados: 
 		textoPie.TextWrapped = true
 	end
 
+	-- Revancha: pide otra carrera en esta pista. Es un voto y un "Listo" para
+	-- el lobby que viene (lo anota el servidor); si todos la piden, la cuenta
+	-- del lobby se acorta.
+	local altoRevancha = 0
+	if conRevancha == true then
+		altoRevancha = Estilo.AltoBotonRevancha + Estilo.SeparacionTabla
+		local boton = Instance.new("TextButton")
+		boton.Name = "Revancha"
+		boton.AnchorPoint = Vector2.new(0.5, 0)
+		boton.Position = UDim2.new(0.5, 0, 0, base + Estilo.SeparacionTabla + #resultados * (Estilo.AltoFila + 2) + altoPie + Estilo.SeparacionTabla)
+		boton.Size = UDim2.fromOffset(Estilo.AnchoBotonRevancha, Estilo.AltoBotonRevancha)
+		boton.BackgroundColor3 = Estilo.ColorBotonRevancha
+		boton.Font = Enum.Font.GothamBold
+		boton.TextSize = Estilo.TamanoTextoTabla
+		boton.TextColor3 = ConfiguracionInterfaz.ColorTextoComun
+		boton.TextStrokeTransparency = 0
+		boton.Text = "Revancha en esta pista"
+		boton.Parent = panel
+		redondear(boton, 10)
+		boton.Activated:Connect(function()
+			AccionSala:FireServer("Revancha")
+			boton.Text = "✓ Revancha pedida"
+			boton.AutoButtonColor = false
+			boton.Active = false
+		end)
+	end
+
 	-- La tarjeta termina justo debajo de la última fila (con menos corredores,
 	-- queda más baja).
-	local alto = base + Estilo.SeparacionTabla + #resultados * (Estilo.AltoFila + 2) + altoPie + Estilo.Relleno
+	local alto = base + Estilo.SeparacionTabla + #resultados * (Estilo.AltoFila + 2) + altoPie + altoRevancha + Estilo.Relleno
 	panel.Size = UDim2.fromOffset(Estilo.AnchoPanel, math.min(alto, Estilo.AltoPanel))
 
 	pantalla.Enabled = true
@@ -259,7 +290,8 @@ ResultadosCarrera.OnClientEvent:Connect(function(datos: any)
 		table.insert(filas, { Nombre = r.Nombre, Posicion = r.Posicion, Valor = textoTiempo(r.Tiempo), Premio = textoMonedas(r.Monedas) })
 	end
 	local pista = EstadoPartida:GetAttribute("Pista")
-	mostrar("Resultados", (if typeof(pista) == "string" then "Pista: " .. pista else "") .. textoCopa(), filas)
+	local copa = textoCopa()
+	mostrar("Resultados", (if typeof(pista) == "string" then "Pista: " .. pista else "") .. copa, filas, nil, copa == "")
 end)
 
 -- El final de la copa: la tabla con los puntos y los premios. Igual que con

@@ -662,3 +662,18 @@ y cambiarla si no convence.
        la vende (lo rechaza el servidor) y muestra "Gana una copa".
      - El podio final reutiliza la pantalla de resultados (con puntos en
        vez de tiempos), en lugar de hacer otra.
+
+116. **Sala de espera** (ServicioSala, ReglasSala, SalaEspera; 27/12/2026).
+    - La votación de pista se suma a la de modo (no se duplica): una sola
+      caja en el lobby con todo. En un empate gana la pista que tocaba por
+      turno; así, sin votos, la rotación sigue igual que antes.
+    - "Listo" solo acorta la cuenta, nunca la alarga ni la arranca sin el
+      mínimo de jugadores. Lo más simple: no hay "esperar a que todos estén
+      listos", porque una persona distraída trabaría a las otras siete.
+    - Quien llega durante la cuenta regresiva reemplaza a la IA que sale más
+      atrás (nadie cambia de lugar). Pasada la largada, ya no: mira la
+      carrera siguiendo a la primera y corre la siguiente.
+    - La revancha es un voto por la misma pista más un "Listo". No hay
+      votación aparte ni teletransporte: todos siguen en el mismo servidor.
+    - Player.Presence todavía no está en los tipos de luau-lsp: se lee como
+      "any" y, si no existiera, el jugador se da por cargado.

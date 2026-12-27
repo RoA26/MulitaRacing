@@ -993,3 +993,17 @@ que todos los vean.
 `math.ceil(-0.3)` da `-0`, que vale lo mismo que `0` en las cuentas
 (`-0 == 0` es true) pero `tostring` lo escribe "-0". Para mostrarlo bien, se
 reemplaza por un `0` escrito a mano.
+
+**Player.Presence**: dice si el juego ya terminó de cargar en el dispositivo
+del jugador. En celulares puede haber un anuncio antes de entrar: PlayerAdded
+llega antes, pero el jugador todavía no puede jugar. Cuando Presence es
+`Enum.PlayerPresence.Connected`, ya está.
+
+**SocialService:PromptGameInvite**: abre la ventana oficial de Roblox para
+invitar amigos al juego. Antes se pregunta `CanSendGameInviteAsync` (puede
+fallar, por eso va dentro de `pcall`): no en todos los dispositivos o cuentas
+se puede invitar.
+
+**UIGridLayout y AutomaticSize**: UIGridLayout acomoda los hijos en una
+grilla de celdas iguales (por ejemplo, los nombres en dos columnas).
+AutomaticSize hace que un marco crezca solo según lo que tiene adentro.
