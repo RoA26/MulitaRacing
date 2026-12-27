@@ -1030,4 +1030,16 @@ rendimiento en un teléfono de verdad. La lista para Aatenea está en
    que supuse); se corrigió y se volvió a ver.
    No probado: un celular de verdad (el cartel es la mitad de ancho que el
    velocímetro de antes, así que ocupa menos).
+2. **Súper turbo más loco** (EfectosSuperTurbo, CamaraMulita,
+   SonidosCarrera): colores más vivos y más contraste, bordes arcoíris que
+   corren por los cuatro lados (el centro queda libre), la cámara que se mece
+   y "respira", un "¡zing!" al empezar y la música más aguda y "girando"
+   (flanger) mientras dura (decisión 110). Sin destellos: las pruebas exigen
+   4 s o más por vuelta de colores, poca inclinación y entradas suaves. Visto
+   en Studio (súper turbo puesto a mano para la captura): bordes, tinte,
+   cámara inclinada y anillo arcoíris; con "Efectos: reducidos" en Opciones
+   queda solo el aviso "¡SÚPER TURBO!".
+   No probado: cómo suena (no escucho el audio de Studio; el flanger y el
+   cambio de tono son de la API de audio oficial y no dieron errores) ni si
+   el vaivén marea a alguien en una pantalla grande.
 

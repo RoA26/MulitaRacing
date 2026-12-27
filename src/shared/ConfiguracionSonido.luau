@@ -32,6 +32,8 @@ local ConfiguracionSonido = {
 		Ya = sonido(9126132982, 0.9, 1.5),
 		-- Cruzar la meta.
 		Meta = sonido(9126134441, 0.9),
+		-- Arranca tu súper turbo: el brillo de la alfalfa, más agudo.
+		SuperTurbo = sonido(9113248001, 1, 1.5),
 	} :: { [string]: Sonido }),
 
 	-- Un sonido por poder, cuando alguien lo usa.
@@ -67,6 +69,21 @@ local ConfiguracionSonido = {
 	} :: { [string]: Sonido }),
 	-- Segundos que tarda una música en apagarse y la siguiente en subir.
 	TiempoCambioMusica = 2,
+
+	-- ── Súper turbo ──
+	-- Mientras dura TU súper turbo, la música se vuelve más aguda y "da
+	-- vueltas" (un flanger: una copia del sonido que se corre y vuelve).
+	SuperTurbo = table.freeze({
+		-- Tono de la música (1 = normal; 1,2 = un poco más agudo).
+		TonoMusica = 1.2,
+		-- Cuánto se mezcla el flanger, qué tan hondo y qué tan rápido gira
+		-- (vueltas por segundo).
+		MezclaGiro = 0.7,
+		ProfundidadGiro = 0.7,
+		VelocidadGiro = 0.6,
+		-- Segundos que tarda en entrar y en irse.
+		Transicion = 0.5,
+	}),
 
 	-- ── Distancia ──
 	-- Los poderes y golpes de otras mulitas suenan más bajo cuanto más lejos

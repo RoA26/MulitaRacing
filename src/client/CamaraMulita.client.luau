@@ -28,6 +28,9 @@ local ultimaPlana = Vector3.new(0, 0, -1)
 -- cámara de verdad: si suavizáramos desde la cámara corregida por una pared,
 -- al salir de la curva tardaría en volver a su lugar.
 local camaraSuave: CFrame? = nil
+-- Cuánto vaivén del súper turbo hay ahora: 0 = nada, 1 = entero. Sube y baja
+-- de a poco (TransicionVaiven), para que la cámara nunca se tuerza de golpe.
+local vaiven = 0
 
 -- El rayo que busca paredes detrás de la mulita. Ignora a todas las mulitas
 -- (la propia y las demás: una mulita que pasa no es una pared) y lo que no
@@ -86,6 +89,16 @@ local function actualizarCamara(dt: number)
 		elseif enTurbo then Camara.CampoVisionTurbo
 		else Camara.CampoVisionNormal
 
+	-- El vaivén del súper turbo: una onda lenta (seno) que inclina la cámara
+	-- de un lado al otro y abre y cierra un poco el campo de visión.
+	local pasoVaiven = dt / Camara.TransicionVaiven
+	vaiven = if enSuper then math.min(vaiven + pasoVaiven, 1) else math.max(vaiven - pasoVaiven, 0)
+	local onda = math.sin(Reloj.ahora() * 2 * math.pi / Camara.PeriodoVaiven)
+	local inclinacion = math.rad(Camara.InclinacionSuperTurbo) * onda * vaiven
+	-- La respiración va con la onda corrida un cuarto de vuelta (coseno): así
+	-- se abre cuando la cámara pasa por el medio, como un columpio.
+	campoObjetivo += Camara.RespiracionSuperTurbo * math.cos(Reloj.ahora() * 2 * math.pi / Camara.PeriodoVaiven) * vaiven
+
 	-- Si la mulita se teletransportó (quedó muy lejos de la cámara), saltamos.
 	local anterior = camaraSuave
 	local muyLejos = anterior == nil or (anterior.Position - posicion).Magnitude > Camara.DistanciaSalto
@@ -114,9 +127,9 @@ local function actualizarCamara(dt: number)
 	local temblor = SacudidaCamara.desplazamiento()
 	if pared ~= nil then
 		local libre = math.max((pared.Position - puntoMirado).Magnitude - Camara.MargenPared, 0)
-		camara.CFrame = suave + (haciaCamara.Unit * libre - haciaCamara) + temblor
+		camara.CFrame = (suave + (haciaCamara.Unit * libre - haciaCamara) + temblor) * CFrame.Angles(0, 0, inclinacion)
 	else
-		camara.CFrame = suave + temblor
+		camara.CFrame = (suave + temblor) * CFrame.Angles(0, 0, inclinacion)
 	end
 end
 

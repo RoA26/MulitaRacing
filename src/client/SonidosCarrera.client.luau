@@ -5,7 +5,7 @@
 --   - el resultado de tu galope (perfecto, débil o perdido);
 --   - los poderes y los golpes de todos (más bajos si pasan lejos);
 --   - la cuenta regresiva, el "¡YA!" y la meta;
---   - la música de cada pista.
+--   - la música de cada pista, que se deforma durante tu súper turbo.
 -- Solo suena: no cambia nada del juego. El servidor avisa de poderes y golpes
 -- por el remoto AvisoEfecto.
 --
@@ -13,7 +13,9 @@
 --   AudioPlayer (reproduce un audio) → Wire (cable) → AudioFader (perilla de
 --   volumen) → Wire → AudioDeviceOutput (los parlantes de la computadora).
 -- Hay dos perillas: una para efectos y otra para música, y el botón de
--- Opciones las mueve (PreferenciasSonido).
+-- Opciones las mueve (PreferenciasSonido). La música pasa antes por dos
+-- efectos que solo se oyen en el súper turbo:
+--   música → AudioPitchShifter (tono) → AudioFlanger (giro) → perilla.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -71,8 +73,25 @@ end
 aplicarVolumenes()
 PreferenciasSonido.alCambiar(aplicarVolumenes)
 
+-- Los efectos del súper turbo sobre la música. Fuera del súper turbo, el tono
+-- es 1 (normal) y el flanger está apagado (Bypass = deja pasar el sonido sin
+-- tocarlo).
+local tonoMusica = Instance.new("AudioPitchShifter")
+tonoMusica.Name = "TonoSuperTurbo"
+tonoMusica.Pitch = 1
+tonoMusica.Parent = carpeta
+local giroMusica = Instance.new("AudioFlanger")
+giroMusica.Name = "GiroSuperTurbo"
+giroMusica.Mix = 0
+giroMusica.Depth = ConfiguracionSonido.SuperTurbo.ProfundidadGiro
+giroMusica.Rate = ConfiguracionSonido.SuperTurbo.VelocidadGiro
+giroMusica.Bypass = true
+giroMusica.Parent = carpeta
+conectar(tonoMusica, giroMusica)
+conectar(giroMusica, perillaMusica)
+
 -- Un reproductor para un sonido de la configuración, conectado a una perilla.
-local function reproductor(nombre: string, datos: ConfiguracionSonido.Sonido, destino: AudioFader): AudioPlayer
+local function reproductor(nombre: string, datos: ConfiguracionSonido.Sonido, destino: Instance): AudioPlayer
 	local audio = Instance.new("AudioPlayer")
 	audio.Name = nombre
 	audio.Asset = "rbxassetid://" .. tostring(datos.Audio)
@@ -248,7 +267,7 @@ local function cambiarMusica()
 		musicaActual = nil
 		return
 	end
-	local nueva = reproductor("Musica" .. pista, datos, perillaMusica)
+	local nueva = reproductor("Musica" .. pista, datos, tonoMusica)
 	nueva.Looping = true
 	nueva.Volume = 0
 	nueva:Play()
@@ -258,7 +277,39 @@ end
 EstadoPartida:GetAttributeChangedSignal("Pista"):Connect(cambiarMusica)
 cambiarMusica()
 
-RunService.RenderStepped:Connect(function()
+-- ── Súper turbo ──────────────────────────────────────────────────────────────
+-- 0 = música normal, 1 = deformada del todo. Cambia de a poco (Transicion).
+local intensidadSuper = 0
+local superAnterior = false
+
+local function actualizarSuperTurbo(dt: number)
+	local m = mulita
+	local hasta = if m ~= nil then m:GetAttribute("SuperTurboHasta") else nil
+	local activo = typeof(hasta) == "number" and Reloj.ahora() < hasta
+	-- El "¡zing!" suena al empezar, una vez.
+	if activo and not superAnterior then
+		tocarEfecto("SuperTurbo")
+	end
+	superAnterior = activo
+
+	local objetivo = if activo then 1 else 0
+	local paso = dt / ConfiguracionSonido.SuperTurbo.Transicion
+	if intensidadSuper < objetivo then
+		intensidadSuper = math.min(intensidadSuper + paso, objetivo)
+	elseif intensidadSuper > objetivo then
+		intensidadSuper = math.max(intensidadSuper - paso, objetivo)
+	else
+		-- Quieto: no hace falta tocar nada.
+		return
+	end
+	local S = ConfiguracionSonido.SuperTurbo
+	tonoMusica.Pitch = 1 + (S.TonoMusica - 1) * intensidadSuper
+	giroMusica.Mix = S.MezclaGiro * intensidadSuper
+	giroMusica.Bypass = intensidadSuper <= 0
+end
+
+RunService.RenderStepped:Connect(function(dt: number)
 	revisarCuenta()
 	actualizarCascos()
+	actualizarSuperTurbo(dt)
 end)

@@ -358,6 +358,15 @@ local Camara = {
 	-- Durante el súper turbo, más abierto todavía (con efectos reducidos se
 	-- queda en el del turbo normal).
 	CampoVisionSuperTurbo = 95,
+	-- Súper turbo: la cámara se mece de un lado al otro (inclinación en
+	-- grados) y el campo de visión "respira" (más y menos grados). Un vaivén
+	-- lento (PeriodoVaiven segundos ida y vuelta), sin sacudidas. Con efectos
+	-- reducidos no hay nada de esto.
+	InclinacionSuperTurbo = 6,
+	RespiracionSuperTurbo = 4,
+	PeriodoVaiven = 2.4,
+	-- Segundos que tarda el vaivén en aparecer y en irse.
+	TransicionVaiven = 0.6,
 	-- Si la cámara queda más lejos que esto de su lugar ideal (porque la mulita
 	-- se teletransportó), salta directo en vez de viajar suavemente.
 	DistanciaSalto = 80,

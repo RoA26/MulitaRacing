@@ -187,6 +187,21 @@ local ConfiguracionInterfaz = {
 		Saturacion = 0.3,
 		-- Segundos que tarda el tinte en aparecer y en irse.
 		TiempoTransicion = 0.8,
+		-- Colores más vivos y algo más de contraste mientras dura (se suman
+		-- de a poco, con el mismo TiempoTransicion).
+		SaturacionExtra = 0.6,
+		ContrasteExtra = 0.15,
+		-- Bordes arcoíris: cuatro franjas en los bordes de la pantalla (el
+		-- centro queda libre para ver la pista). Cada franja tiene una parte de
+		-- afuera más fuerte y una de adentro más suave. Medidas en fracción de
+		-- la pantalla (0,05 = 5 %).
+		GrosorBorde = 0.05,
+		GrosorBordeSuave = 0.11,
+		TransparenciaBorde = 0.45,
+		TransparenciaBordeSuave = 0.8,
+		-- Segundos que tarda el arcoíris en dar una vuelta por los bordes
+		-- (4 o más, como PeriodoColor).
+		PeriodoBorde = 4,
 		-- Aviso en el centro mientras dura ("¡SÚPER TURBO!") y la cadena (2/3).
 		TamanoTextoAviso = 40,
 		AnchoAviso = 600,

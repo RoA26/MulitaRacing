@@ -969,3 +969,17 @@ arriba (`Top`) de una pieza invisible que sigue a la mulita.
 **`CFrame.fromMatrix(posición, derecha, arriba)`**: arma una orientación a
 partir de dos ejes. Sirve para apoyar algo sobre una pendiente: "arriba" es la
 normal del suelo (la flecha que sale perpendicular a él).
+
+**`UIGradient`**: pinta un marco con un degradé de colores (`Color`, un
+`ColorSequence` con varios puntos) en la dirección de `Rotation`. Para correr
+los colores, se arma un `ColorSequence` nuevo en cada cuadro.
+
+**Efectos de audio (`AudioPitchShifter`, `AudioFlanger`)**: piezas de la API
+de audio que se ponen en el camino de los cables, entre el reproductor y la
+salida. El primero cambia el tono (`Pitch`: 1 = normal). El segundo mezcla una
+copia del sonido que se atrasa y se adelanta, y suena como "girando" (`Mix`,
+`Depth`, `Rate`). Con `Bypass = true` dejan pasar el sonido sin tocarlo.
+
+**Inclinar la cámara (`CFrame.Angles(0, 0, ángulo)`)**: multiplicar el CFrame
+de la cámara por un giro sobre Z la inclina de costado, como al ladear la
+cabeza. El súper turbo lo usa con una onda lenta (seno) para mecerla.

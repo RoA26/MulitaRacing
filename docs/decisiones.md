@@ -576,3 +576,15 @@ y cambiarla si no convence.
      cartel chico (150 × 76) con el número y la estamina: en un celular, lo de
      abajo al centro ocupa la mitad que antes. El anillo es solo tuyo (lo crea
      tu cliente) y no choca ni lo tocan los rayos.
+
+110. **Súper turbo más loco, sin destellos** (EfectosSuperTurbo,
+     CamaraMulita, SonidosCarrera). Se sumó a lo que había (tinte que cambia
+     de tono y campo de visión abierto): colores más vivos y más contraste,
+     bordes arcoíris en los cuatro lados (el centro queda libre), la cámara
+     que se mece ±6° y "respira" ±4° de campo de visión en un vaivén de 2,4 s,
+     un "¡zing!" al empezar y la música más aguda y con flanger mientras dura.
+     Sin destellos: ningún color da la vuelta en menos de 4 s, el brillo no
+     parpadea y todo entra y sale de a poco (las pruebas lo comprueban). Con
+     efectos reducidos no hay tinte, ni bordes, ni vaivén (visto en Studio);
+     el sonido no cambia con esa opción, porque no es movimiento (tiene sus
+     propios botones de volumen).
