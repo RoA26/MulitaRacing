@@ -33,6 +33,46 @@ type Dificultad = {
 	EsperaPoderMaxima: number,
 }
 
+-- La personalidad de cada IA (por su nombre): multiplica algunos números de
+-- su dificultad. Cada una tiene una ventaja y una contra, para que se sienta
+-- distinta sin que ninguna sea mejor en todo: la que galopa mucho falla más,
+-- la que dobla bien galopa poco… Así cada una brilla en otra pista (la
+-- Pradera y el Volcán tienen rectas largas; el Glaciar y el Cañón, curvas).
+-- Un campo que no está = 1 (sin cambio). "EsperaPoder" multiplica las dos
+-- esperas de poder. Los números se eligieron midiendo carreras con todas en
+-- la misma dificultad (ver docs/decisiones.md, decisión 114).
+type Personalidad = {
+	-- Para leer en el código y en las pruebas; no se muestra en el juego.
+	Estilo: string,
+	DistanciaCambioPunto: number?,
+	GananciaGiro: number?,
+	DesvioLateral: number?,
+	AnguloSoltarAcelerador: number?,
+	GalopesPorSegundo: number?,
+	ErrorGalope: number?,
+	ProbabilidadFallo: number?,
+	EsperaPoder: number?,
+}
+
+local Personalidades: { [string]: Personalidad } = {
+	-- Precisa pero galopa poco.
+	Pocha = { Estilo = "tranquila", ErrorGalope = 0.75, ProbabilidadFallo = 0.6, GalopesPorSegundo = 0.8 },
+	-- Galopa mucho, pero zigzaguea.
+	Rulo = { Estilo = "zigzagueante", GalopesPorSegundo = 1.25, DesvioLateral = 1.5 },
+	-- Galopa todo el tiempo y se equivoca seguido.
+	Chispa = { Estilo = "atropellada", GalopesPorSegundo = 1.3, ProbabilidadFallo = 1.6, ErrorGalope = 1.2 },
+	-- Dobla muy bien, pero galopa poco.
+	Canela = { Estilo = "curvera", DistanciaCambioPunto = 1.15, GananciaGiro = 1.15, GalopesPorSegundo = 0.8 },
+	-- Usa los poderes enseguida; galopa un poco peor.
+	Tero = { Estilo = "picante", EsperaPoder = 0.5, ErrorGalope = 1.25 },
+	-- Gira tarde, pero casi nunca falla un galope.
+	Bataraz = { Estilo = "terca", GananciaGiro = 0.85, ProbabilidadFallo = 0.5 },
+	-- Va por el medio y frena antes en las curvas.
+	["Ñata"] = { Estilo = "prudente", DesvioLateral = 0.5, AnguloSoltarAcelerador = 0.85 },
+	-- Sin cambios: la vara para comparar.
+	Pampa = { Estilo = "pareja" },
+}
+
 local Facil: Dificultad = {
 	DistanciaCambioPunto = 20,
 	GananciaGiro = 1.2,
@@ -84,7 +124,12 @@ local ConfiguracionIA = {
 		Dificil = table.freeze(Dificil),
 	}),
 
-	-- Nombres de las mulitas de IA (se muestran en el podio).
+	-- Personalidad de cada nombre (ver arriba). Un nombre sin personalidad
+	-- maneja tal cual su dificultad.
+	Personalidades = table.freeze(Personalidades),
+
+	-- Nombres de las mulitas de IA (se muestran en el podio). Se reparten en
+	-- otro orden en cada carrera (ver ReglasIA.mezclar).
 	Nombres = table.freeze({ "Pocha", "Rulo", "Chispa", "Canela", "Tero", "Bataraz", "Ñata", "Pampa" }),
 
 	-- Solo galopa si el próximo punto de la pista está al menos a esta distancia

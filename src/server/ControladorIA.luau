@@ -216,6 +216,9 @@ end
 function ControladorIA.crear(cantidad: number): { Piloto }
 	local nuevos: { Piloto } = {}
 	local dificultades = ConfiguracionIA.DificultadesRelleno
+	-- Los nombres, en otro orden en cada carrera: así ningún nombre tiene
+	-- siempre la misma dificultad y el mismo lugar en la parrilla.
+	local nombres = ReglasIA.mezclar(ConfiguracionIA.Nombres, aleatorio)
 	for numero = 1, cantidad do
 		creadas += 1
 		local nombreDificultad = dificultades[((numero - 1) % #dificultades) + 1]
@@ -225,7 +228,10 @@ function ControladorIA.crear(cantidad: number): { Piloto }
 			nombreDificultad = "Normal"
 			dificultad = ConfiguracionIA.Dificultades.Normal
 		end
-		local nombre = ConfiguracionIA.Nombres[((numero - 1) % #ConfiguracionIA.Nombres) + 1] .. " (IA)"
+		local nombreCorto = nombres[((numero - 1) % #nombres) + 1]
+		local nombre = nombreCorto .. " (IA)"
+		-- Su personalidad (por el nombre) cambia un poco la dificultad.
+		dificultad = ReglasIA.conPersonalidad(dificultad, ConfiguracionIA.Personalidades[nombreCorto])
 		local rayo = RaycastParams.new()
 		rayo.FilterType = Enum.RaycastFilterType.Exclude
 		-- Al crear el piloto, ServicioMulitas ya le arma la mulita. El estado se

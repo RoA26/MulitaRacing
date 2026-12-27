@@ -20,6 +20,41 @@ export type Dificultad = {
 	EsperaPoderMaxima: number,
 }
 
+-- Multiplicadores de una personalidad (ver ConfiguracionIA.Personalidades).
+-- Un campo que falta = 1.
+export type Personalidad = {
+	Estilo: string,
+	DistanciaCambioPunto: number?,
+	GananciaGiro: number?,
+	DesvioLateral: number?,
+	AnguloSoltarAcelerador: number?,
+	GalopesPorSegundo: number?,
+	ErrorGalope: number?,
+	ProbabilidadFallo: number?,
+	EsperaPoder: number?,
+}
+
+-- La dificultad con la personalidad aplicada (una tabla nueva: la de la
+-- configuración no se toca). Sin personalidad, una copia igual. La
+-- probabilidad de fallo no pasa de 1.
+function ReglasIA.conPersonalidad(d: Dificultad, p: Personalidad?): Dificultad
+	local function por(valor: number, multiplicador: number?): number
+		return valor * (multiplicador or 1)
+	end
+	local q: Personalidad = p or { Estilo = "" }
+	return {
+		DistanciaCambioPunto = por(d.DistanciaCambioPunto, q.DistanciaCambioPunto),
+		GananciaGiro = por(d.GananciaGiro, q.GananciaGiro),
+		DesvioLateral = por(d.DesvioLateral, q.DesvioLateral),
+		AnguloSoltarAcelerador = por(d.AnguloSoltarAcelerador, q.AnguloSoltarAcelerador),
+		GalopesPorSegundo = por(d.GalopesPorSegundo, q.GalopesPorSegundo),
+		ErrorGalope = por(d.ErrorGalope, q.ErrorGalope),
+		ProbabilidadFallo = math.min(por(d.ProbabilidadFallo, q.ProbabilidadFallo), 1),
+		EsperaPoderMinima = por(d.EsperaPoderMinima, q.EsperaPoder),
+		EsperaPoderMaxima = por(d.EsperaPoderMaxima, q.EsperaPoder),
+	}
+end
+
 -- Lleva un ángulo (radianes) al rango de -π a π. Así "girar 350° a la
 -- izquierda" se entiende como "10° a la derecha".
 function ReglasIA.normalizarAngulo(angulo: number): number
@@ -86,6 +121,21 @@ end
 -- Desvío lateral (studs, con signo) para el próximo tramo.
 function ReglasIA.desvioLateral(dificultad: Dificultad, aleatorio: () -> number): number
 	return (aleatorio() * 2 - 1) * dificultad.DesvioLateral
+end
+
+-- Una copia de la lista en orden al azar (cada orden igual de probable: se
+-- elige el último entre todos, después el anterior entre los que quedan…).
+-- Sirve para repartir los nombres de las IA en cada carrera: con el orden fijo,
+-- el mismo nombre salía siempre en el mismo lugar y con la misma dificultad
+-- (Chispa: siempre difícil y en la segunda fila), y parecía que "Chispa
+-- gana siempre".
+function ReglasIA.mezclar<T>(lista: { T }, aleatorio: () -> number): { T }
+	local copia = table.clone(lista)
+	for i = #copia, 2, -1 do
+		local j = math.min(math.floor(aleatorio() * i) + 1, i)
+		copia[i], copia[j] = copia[j], copia[i]
+	end
+	return copia
 end
 
 -- Segundos que espera antes de usar un poder recién recogido.

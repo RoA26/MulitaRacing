@@ -625,3 +625,14 @@ y cambiarla si no convence.
      "SoloRegistrar" para las primeras pruebas con personas, como se pidió.
      Un texto mal escrito cuenta como "Castigar" (más seguro). Las IA no se
      anotan: no se validan.
+114. **IA: nombres mezclados en cada carrera y una personalidad por nombre**
+     (ReglasIA.mezclar y conPersonalidad, ConfiguracionIA.Personalidades).
+     "Chispa gana siempre" venía de repartir nombres y dificultades en orden
+     fijo (Chispa = siempre difícil). Ahora los nombres se mezclan en cada
+     carrera; la dificultad sigue en ciclo por lugar. Para que cada una se
+     sienta distinta, cada nombre multiplica uno a tres números de su
+     dificultad, siempre con una ventaja y una contra (la prueba lo exige),
+     y Pampa queda sin cambios como vara. Se eligió no dar estadísticas
+     distintas a las mulitas (parda, tordilla…): cambiaría el manejo de los
+     jugadores y el control de velocidad; la personalidad es solo de la IA.
+     Medido con todas en difícil: 7 carreras, 5 ganadoras distintas.

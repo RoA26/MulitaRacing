@@ -87,6 +87,97 @@ for nombre, dificultad in ConfiguracionIA.Dificultades do
 		prueba.comprobar(espera >= dificultad.EsperaPoderMinima and espera <= dificultad.EsperaPoderMaxima, nombre .. ": espera de poder fuera de rango")
 	end
 end
+-- Mezclar los nombres: no se pierde ni se repite ninguno, la lista original
+-- no cambia y cada nombre cae en cada lugar más o menos igual de seguido.
+local nombres = ConfiguracionIA.Nombres
+local vecesEnLugar: { [string]: { number } } = {}
+for _, n in nombres do
+	vecesEnLugar[n] = table.create(#nombres, 0)
+end
+local VECES = 8000
+for _ = 1, VECES do
+	local mezcla = ReglasIA.mezclar(nombres, aleatorio)
+	local vistos: { [string]: boolean } = {}
+	for lugar, n in mezcla do
+		vistos[n] = true
+		vecesEnLugar[n][lugar] += 1
+	end
+	local cuenta = 0
+	for _ in vistos do
+		cuenta += 1
+	end
+	prueba.igual(cuenta, #nombres, "mezclar no pierde ni repite nombres")
+end
+prueba.igual(nombres[3], "Chispa", "la lista original no cambia")
+local esperado = VECES / #nombres
+for n, veces in vecesEnLugar do
+	for lugar, v in veces do
+		prueba.comprobar(math.abs(v - esperado) < esperado * 0.15, string.format("%s en el lugar %d: %d veces (se esperan ~%d)", n, lugar, v, esperado))
+	end
+end
+-- Con un azar que siempre da casi 1 no se sale de la lista.
+prueba.igual(#ReglasIA.mezclar({ "a", "b", "c" }, function() return 0.9999999 end), 3, "azar casi 1")
+
+-- Personalidades: cada nombre tiene una (o maneja tal cual), los cambios son
+-- chicos y cada una tiene al menos una ventaja y una contra (salvo la
+-- "pareja", que no cambia nada). "Mejor" depende del campo: más alto es mejor
+-- para la anticipación, el giro, los galopes y soltar el acelerador más tarde;
+-- más bajo, para el zigzag, los errores, los fallos y la espera de poderes.
+local MAS_ES_MEJOR: { [string]: boolean } = {
+	DistanciaCambioPunto = true,
+	GananciaGiro = true,
+	AnguloSoltarAcelerador = true,
+	GalopesPorSegundo = true,
+	DesvioLateral = false,
+	ErrorGalope = false,
+	ProbabilidadFallo = false,
+	EsperaPoder = false,
+}
+for _, nombre in ConfiguracionIA.Nombres do
+	local p = ConfiguracionIA.Personalidades[nombre]
+	prueba.comprobar(p ~= nil, nombre .. " tiene personalidad")
+	if p == nil then
+		continue
+	end
+	local ventajas, contras = 0, 0
+	for campo, valor in p :: any do
+		if campo == "Estilo" then
+			continue
+		end
+		prueba.comprobar(MAS_ES_MEJOR[campo] ~= nil, nombre .. ": campo conocido " .. tostring(campo))
+		prueba.comprobar(valor >= 0.5 and valor <= 1.6, string.format("%s: %s = %.2f es un cambio chico", nombre, campo, valor))
+		local mejora = if MAS_ES_MEJOR[campo] then valor > 1 else valor < 1
+		if valor ~= 1 then
+			if mejora then
+				ventajas += 1
+			else
+				contras += 1
+			end
+		end
+	end
+	if p.Estilo ~= "pareja" then
+		prueba.comprobar(ventajas >= 1 and contras >= 1, nombre .. " tiene una ventaja y una contra")
+	end
+	-- Aplicada a cada dificultad, todo sigue siendo válido.
+	for nombreD, d in ConfiguracionIA.Dificultades do
+		local c = ReglasIA.conPersonalidad(d, p)
+		prueba.comprobar(c.ProbabilidadFallo >= 0 and c.ProbabilidadFallo <= 1, nombre .. "/" .. nombreD .. ": fallo entre 0 y 1")
+		prueba.comprobar(c.EsperaPoderMinima <= c.EsperaPoderMaxima, nombre .. "/" .. nombreD .. ": esperas en orden")
+		prueba.comprobar(c.GalopesPorSegundo > 0 and c.GananciaGiro > 0, nombre .. "/" .. nombreD .. ": números positivos")
+	end
+end
+do
+	local d = ConfiguracionIA.Dificultades.Normal
+	local igual = ReglasIA.conPersonalidad(d, nil)
+	prueba.igual(igual.GalopesPorSegundo, d.GalopesPorSegundo, "sin personalidad no cambia")
+	prueba.comprobar(igual ~= (d :: any), "devuelve una tabla nueva")
+	local c = ReglasIA.conPersonalidad(d, { Estilo = "x", GalopesPorSegundo = 2, EsperaPoder = 0.5, ProbabilidadFallo = 100 })
+	prueba.igual(c.GalopesPorSegundo, d.GalopesPorSegundo * 2, "multiplica")
+	prueba.igual(c.EsperaPoderMaxima, d.EsperaPoderMaxima * 0.5, "EsperaPoder multiplica las dos esperas")
+	prueba.igual(c.ProbabilidadFallo, 1, "el fallo no pasa de 1")
+	prueba.igual(c.ErrorGalope, d.ErrorGalope, "lo que no está queda igual")
+end
+
 local D = ConfiguracionIA.Dificultades
 prueba.comprobar(D.Dificil.EsperaPoderMaxima <= D.Facil.EsperaPoderMaxima, "la difícil usa los poderes antes")
 

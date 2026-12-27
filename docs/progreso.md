@@ -1111,3 +1111,41 @@ arrancó sin errores.
    cliente) en "SoloRegistrar" deja el informe y la mulita sigue; en
    "Castigar" dice CASTIGADO y la mulita vuelve atrás (se probó y se volvió a
    dejar "SoloRegistrar").
+
+2. **Chispa ya no gana siempre: nombres mezclados y personalidades** (punto
+   1; ReglasIA, ControladorIA, ConfiguracionIA; decisión 114).
+   - Causa: los nombres y las dificultades se repartían en orden fijo, así
+     que Chispa era SIEMPRE la 3ª IA = difícil, y salía 4ª (la otra difícil,
+     Bataraz, salía 7ª). Las mulitas (parda, tordilla…) tienen la misma
+     física, así que el modelo no influye.
+   - Medido: 7 carreras con todas las IA en difícil (el nombre solo decidía
+     el lugar de salida): Chispa no ganó ninguna; ganaron Canela 3, Tero 2 y
+     Pocha 2. Puesto medio por lugar de salida: 2º→4,4, 3º→5,3, 4º→4,1,
+     5º→2,4, 6º→3,7, 7º→4,9, 8º→3,1. Salir adelante no decide la carrera.
+   - Arreglo: los nombres se mezclan en cada carrera, y cada nombre tiene
+     una personalidad (una ventaja y una contra sobre su dificultad: Chispa
+     galopa mucho pero falla más, Canela dobla bien pero galopa poco…).
+   - Medido otra vez, 7 carreras en difícil con nombres mezclados: ganaron
+     Canela 2 (Volcán, Cañón), Pocha 2 (Pradera, Cañón), Chispa 1 (Pradera,
+     por 0,05 s), Rulo 1 y Bataraz 1 (Glaciar). Nadie domina y cada una
+     gana en pistas distintas. La difícil sigue siendo la difícil (las
+     personalidades cambian hasta un 50 % un solo número; ver la copa con
+     dificultades mezcladas, más abajo).
+
+### Pendiente en cola (anotado por si la sesión se corta)
+- Resto de la undécima tanda: punto 1 (Chispa: midiendo; cambios listos sin
+  commit: nombres mezclados por carrera y personalidades) y punto 4 (puente
+  del Volcán, ancho 16 o 20).
+- Duodécima tanda: modo copa (4 pistas seguidas, puntos, tabla, podio,
+  monedas y skin exclusiva, tests, una copa completa con 8 mulitas).
+- Decimotercera tanda (llegó el 27/12): sala de espera con cuenta, botón
+  "listo", votación de pista y lista de quién corre; entrar tarde = mirar y
+  correr la siguiente; salir sin romper carrera, copa ni guardado; invitar
+  amigos (funciones oficiales) y revancha; conexión lenta sin castigos
+  injustos; tests de entradas, salidas, empates y puestos llenos;
+  docs/prueba-con-amigos.md; resumen final de 15 líneas.
+- Decimocuarta tanda (llegó el 27/12): "carromula" (mula + carreta con
+  partes con nombre, avatar sentado, vaivén solo visual, cámara/anillo/
+  salida/podio/tienda al nuevo tamaño, skins por partes sin romper las
+  actuales, rendimiento con 8, capturas de frente, lado y cámara de juego;
+  resumen de 15 líneas).
