@@ -937,3 +937,11 @@ olviden (derecho al olvido, en inglés "right to be forgotten").
 cuadro: `HeartbeatTime` (scripts), `PhysicsStepTime` (física) y
 `RenderCPUFrameTime` (dibujar). Sirve para saber qué frena el juego antes de
 cambiar nada.
+
+**StudioTestService (pruebas con varios jugadores)**: un servicio para que
+un plugin (o la barra de comandos) abra una prueba con un servidor y varios
+jugadores simulados (`ExecuteMultiplayerTestAsync`, hasta 8). Desde el
+servidor de la prueba, `AddPlayers(n)` suma jugadores a mitad de partida y
+`EndTest()` la termina; desde un jugador, `LeaveTest()` lo hace salir. Los
+jugadores simulados se llaman Player1, Player2… y tienen ids negativos (-1,
+-2…), así que el código que guarda datos tiene que saber que no son personas.

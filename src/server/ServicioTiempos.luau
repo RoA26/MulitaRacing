@@ -93,7 +93,8 @@ local function leer(pista: string): boolean
 		local milesimas = entrada.value
 		-- Se revisa lo leído: si alguien hubiera escrito algo raro en el
 		-- almacén, no se muestra.
-		if userId ~= nil and typeof(milesimas) == "number" and ReglasProgreso.tiempoValido(milesimas / 1000, Progreso) then
+		-- Un id de 0 o menos es un jugador de prueba de Studio (ver enviar).
+		if userId ~= nil and userId > 0 and typeof(milesimas) == "number" and ReglasProgreso.tiempoValido(milesimas / 1000, Progreso) then
 			table.insert(filas, { Nombre = nombreDe(userId), Tiempo = milesimas / 1000 })
 		end
 	end
@@ -115,7 +116,12 @@ function ServicioTiempos.enviar(jugador: Player, pista: string, tiempo: number)
 	if almacen == nil or not ReglasProgreso.tiempoValido(tiempo, Progreso) then
 		return
 	end
+	-- Las pruebas de Studio con varios jugadores usan ids negativos (Player1
+	-- es -1). No son personas: sus tiempos no van a la tabla que ven todos.
 	local userId = jugador.UserId
+	if userId <= 0 then
+		return
+	end
 	local milesimas = ReglasProgreso.milesimas(tiempo)
 	task.spawn(function()
 		local ok = pcall(function()

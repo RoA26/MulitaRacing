@@ -835,4 +835,30 @@ rendimiento en un teléfono de verdad. La lista para Aatenea está en
    carreras o menos llegando 5º, y no en una sola carrera llegando 1º.
    No probado en Studio: comprarla con exactamente 60 monedas (usa el mismo
    código de compra que ya estaba probado).
+2. **Prueba con varios jugadores en Studio** (ServicioDatos, ServicioTiempos):
+   la documentación de StudioTestService dice que se puede (hasta 8
+   jugadores simulados, sumar jugadores a mitad de prueba y hacer salir a
+   uno). Se hizo una prueba con 2 jugadores con piloto automático, y luego:
+   - Entrar tarde: Player3 entró en plena carrera del Glaciar, esperó en el
+     lobby con 0 monedas y corrió la siguiente (Volcán, 7º, +15). Sin errores.
+   - Salir a media carrera: Player2 salió en la vuelta 2 del Volcán. Su mulita
+     desapareció, la carrera siguió con 7 y no figura en los resultados. Sin
+     errores.
+   - Poderes: los 3 los usaron (Player2, 4 en carrera y media).
+   - Duelo: los duelos entre los dos jugadores funcionan. Como los dos
+     pilotos aprietan todo bien, empatan 5 a 5 y se anulan; también hubo
+     duelos "solo" anulados.
+   - Guardado: las monedas suman bien (Player1: 5 + 15 + 26 = 46) y el
+     guardado de Player2 quedó escrito al salir (22 monedas, su récord del
+     Glaciar y la misión).
+   - Error encontrado y arreglado: los tiempos de los jugadores de prueba
+     (ids negativos) iban a la tabla de récords real, y el guardado de
+     "jugador_-2" quedaba a nombre de la cuenta 2 de Roblox (decisión 101).
+     Se borró a mano lo que escribió la prueba.
+   - Un castigo de velocidad a Player3 ("recorrió a 67 studs/s, máximo 66")
+     que no se pudo explicar: no había registro de dónde iba.
+   No probado: el arreglo de los ids negativos en una segunda prueba con
+   varios jugadores (las pruebas automáticas pasan; el cambio es chico), y
+   salir y volver a entrar con el mismo jugador (Studio da un id nuevo a cada
+   jugador que suma).
 

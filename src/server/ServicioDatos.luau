@@ -103,7 +103,14 @@ local function almacenSesion(tienda: DataStore): ReglasSesion.Almacen
 			-- El UserId del dueño (la clave es "jugador_<UserId>"). Se le pasa a
 			-- Roblox con cada escritura: así, si el jugador pide que borren sus
 			-- datos (derecho al olvido, RTBF), Roblox sabe que son suyos.
-			local userId = tonumber(string.match(nombre, "(%d+)$"))
+			-- Ojo con los jugadores de prueba de Studio: tienen ids negativos
+			-- ("jugador_-2"). Antes se leía "2" y los datos quedaban a nombre de
+			-- la cuenta 2 de Roblox. Ahora se lee el signo, y un id de 0 o menos
+			-- no se anota (no es una persona real).
+			local userId = tonumber(string.match(nombre, "(-?%d+)$"))
+			if userId ~= nil and userId <= 0 then
+				userId = nil
+			end
 			local ok, problema = pcall(function()
 				-- Si transformar devuelve nil, UpdateAsync no escribe nada.
 				tienda:UpdateAsync(nombre, function(viejo: any): (any, { number }?)

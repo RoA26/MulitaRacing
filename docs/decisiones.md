@@ -462,3 +462,14 @@ y cambiarla si no convence.
      13,5; Lava 14,6. Las misiones diarias suman unas 2 a 4 carreras más de
      monedas por día. La prueba de la tienda vigila la primera skin
      (3 carreras llegando 5º como máximo, y más de una llegando 1º).
+
+101. **Los jugadores de prueba de Studio (ids negativos) no entran en la tabla
+     de récords ni se anotan como dueños de un guardado.** En una prueba de
+     Studio con varios jugadores, Player1 tiene id -1. Se vio que sus tiempos
+     iban a la tabla real (que ven todos) y que el guardado "jugador_-2"
+     quedaba a nombre de la cuenta 2 de Roblox, porque el patrón que saca el
+     id de la clave no leía el signo. Ahora un id de 0 o menos no escribe en la
+     tabla, no se muestra al leerla y no se anota para el derecho al olvido. Su
+     guardado de monedas sí se sigue escribiendo, para poder probar el guardado
+     en Studio. Lo que escribió la prueba se borró a mano (6 tiempos en 3
+     tablas y 3 guardados).
