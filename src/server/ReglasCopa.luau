@@ -60,6 +60,9 @@ export type Copa = {
 	filas: { [string]: Fila },
 	-- Las IA de la copa, en orden. Si sobran lugares se usan las primeras.
 	alineacion: { EntradaIA },
+	-- Las pistas de la copa, en orden (ver ReglasCopa.sortearPistas). Vacía =
+	-- sigue la rotación de siempre.
+	pistas: { string },
 }
 
 -- Lo que se le da a un jugador al terminar la copa.
@@ -81,7 +84,37 @@ function ReglasCopa.claveIA(nombre: string): string
 end
 
 function ReglasCopa.nueva(cfg: Config, alineacion: { EntradaIA }): Copa
-	return { carrera = 0, total = cfg.Carreras, filas = {}, alineacion = table.clone(alineacion) }
+	return { carrera = 0, total = cfg.Carreras, filas = {}, alineacion = table.clone(alineacion), pistas = {} }
+end
+
+-- Las pistas de una copa: la primera es la que ya se eligió en el lobby (ya se
+-- ve su ambiente y la votaron); las demás, al azar entre las otras, sin
+-- repetir. Con 5 pistas y 4 carreras, cada copa deja afuera una distinta.
+-- Si hay menos pistas que carreras, se repiten en el mismo orden sorteado.
+function ReglasCopa.sortearPistas(primera: string, todas: { string }, cantidad: number, aleatorio: () -> number): { string }
+	local otras: { string } = {}
+	for _, nombre in todas do
+		if nombre ~= primera then
+			table.insert(otras, nombre)
+		end
+	end
+	-- Mezcla de Fisher-Yates: cada orden tiene la misma probabilidad.
+	for i = #otras, 2, -1 do
+		local j = math.floor(aleatorio() * i) + 1
+		otras[i], otras[j] = otras[j], otras[i]
+	end
+	local lista = { primera }
+	local k = 0
+	while #lista < cantidad and #otras > 0 do
+		k += 1
+		table.insert(lista, otras[((k - 1) % #otras) + 1])
+	end
+	return lista
+end
+
+-- La pista de la carrera que viene en la copa (nil = la rotación de siempre).
+function ReglasCopa.proximaPista(copa: Copa): string?
+	return copa.pistas[copa.carrera + 1]
 end
 
 -- Puntos por llegar en "puesto". Del último valor de la lista para abajo, el

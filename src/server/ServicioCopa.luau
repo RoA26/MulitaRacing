@@ -90,9 +90,22 @@ function ServicioCopa.enCurso(): boolean
 	return copa ~= nil
 end
 
+-- La pista de la próxima carrera de la copa (nil = no hay copa, o sigue la
+-- rotación).
+function ServicioCopa.proximaPista(): string?
+	local c = copa
+	if c == nil then
+		return nil
+	end
+	return ReglasCopa.proximaPista(c)
+end
+
 -- Al terminar el lobby: si no hay copa y la copa ganó la votación, empieza
 -- una. Devuelve true si la próxima carrera es de copa.
-function ServicioCopa.decidir(): boolean
+-- "pistaActual" es la del lobby (la primera de la copa) y "pistas", todas: las
+-- demás carreras se sortean entre ellas (ReglasCopa.sortearPistas).
+local azarPistas = Random.new()
+function ServicioCopa.decidir(pistaActual: string, pistas: { string }): boolean
 	if copa ~= nil then
 		return true
 	end
@@ -103,7 +116,11 @@ function ServicioCopa.decidir(): boolean
 	if not ReglasCopa.ganaCopa(copaVotos, carreraVotos) then
 		return false
 	end
-	copa = ReglasCopa.nueva(ConfiguracionCopa, {})
+	local nueva = ReglasCopa.nueva(ConfiguracionCopa, {})
+	nueva.pistas = ReglasCopa.sortearPistas(pistaActual, pistas, ConfiguracionCopa.Carreras, function()
+		return azarPistas:NextNumber()
+	end)
+	copa = nueva
 	-- Todos los que están ya aparecen en la tabla (con 0).
 	for _, piloto in Pilotos.lista() do
 		local jugador = piloto.jugador

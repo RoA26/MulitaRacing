@@ -133,6 +133,15 @@ local function elegirPista(numero: number)
 	AmbientePista.aplicar(datos.tema)
 end
 
+-- Los nombres de todas las pistas, en orden.
+local function nombresPistas(): { string }
+	local lista = {}
+	for _, pista in mundo.pistas do
+		table.insert(lista, pista.nombre)
+	end
+	return lista
+end
+
 -- El número de una pista por su nombre (nil si no existe).
 local function numeroDePista(nombre: string): number?
 	for i, pista in mundo.pistas do
@@ -211,7 +220,7 @@ local function prepararLargada(): { Piloto }
 		local faltan = math.max(math.min(ConfiguracionIA.LlenarHasta, cupo) - #lista, 0)
 		local nombres = ControladorIA.nombresMezclados()
 		local dificultades = ConfiguracionIA.DificultadesRelleno
-		local alineacion = if ServicioCopa.decidir()
+		local alineacion = if ServicioCopa.decidir(datos.nombre, nombresPistas())
 			then ServicioCopa.alineacion(faltan, nombres, dificultades)
 			else ReglasCopa.alineacionNueva(faltan, nombres, dificultades)
 		for _, ia in ControladorIA.crear(alineacion) do
@@ -480,9 +489,11 @@ local function jugarUnaPartida()
 		hacerCuentaRegresiva()
 		local cortada = correr()
 		terminarCarrera(cortada)
-		-- La próxima carrera, en la pista siguiente. (Si no hubo carrera, se
-		-- queda la misma.)
-		elegirPista(numeroPista + 1)
+		-- La próxima carrera, en la pista siguiente; en una copa, la que le
+		-- toca según su sorteo. (Si no hubo carrera, se queda la misma.)
+		local deLaCopa = ServicioCopa.proximaPista()
+		local numero = if deLaCopa ~= nil then numeroDePista(deLaCopa) else nil
+		elegirPista(numero or (numeroPista + 1))
 	end
 end
 

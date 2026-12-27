@@ -185,4 +185,53 @@ prueba.comprobar(not ReglasCopa.ganaCopa(0, 0), "nadie votó: carrera suelta")
 prueba.igual(ReglasCopa.claveJugador(42), "J42", "clave de jugador")
 prueba.igual(ReglasCopa.claveIA("Pocha (IA)"), "IA:Pocha (IA)", "clave de IA")
 
+-- Pistas de la copa: 4 entre las 5, sin repetir, empezando por la del lobby.
+do
+	local ConfiguracionPista = require("../.herramientas/pruebas/ConfiguracionPista")
+	local todas: { string } = {}
+	for _, pista in ConfiguracionPista.Pistas do
+		table.insert(todas, pista.Nombre)
+	end
+	prueba.igual(#todas, 5, "no hay 5 pistas")
+	prueba.igual(cfg.Carreras, 4, "la copa no tiene 4 carreras")
+	local semilla = 7
+	local function azar(): number
+		semilla = (semilla * 1103515245 + 12345) % 2147483648
+		return semilla / 2147483648
+	end
+	local afuera: { [string]: number } = {}
+	for _ = 1, 2000 do
+		local primera = todas[math.floor(azar() * #todas) + 1]
+		local lista = ReglasCopa.sortearPistas(primera, todas, cfg.Carreras, azar)
+		prueba.igual(#lista, cfg.Carreras, "la copa no tiene una pista por carrera")
+		prueba.igual(lista[1], primera, "la copa no empieza por la pista del lobby")
+		local vistas: { [string]: boolean } = {}
+		for _, nombre in lista do
+			prueba.comprobar(not vistas[nombre], "pista repetida en la copa: " .. nombre)
+			vistas[nombre] = true
+		end
+		for _, nombre in todas do
+			if not vistas[nombre] then
+				afuera[nombre] = (afuera[nombre] or 0) + 1
+			end
+		end
+	end
+	-- Cada pista queda afuera más o menos las mismas veces (una de cada 5).
+	for _, nombre in todas do
+		local veces = afuera[nombre] or 0
+		prueba.comprobar(veces > 300 and veces < 500, string.format("%s queda afuera %d de 2000 copas", nombre, veces))
+	end
+	-- Con menos pistas que carreras, se repiten sin romperse.
+	prueba.igual(#ReglasCopa.sortearPistas("A", { "A", "B" }, 4, azar), 4, "con 2 pistas no arma 4 carreras")
+	prueba.igual(#ReglasCopa.sortearPistas("A", { "A" }, 4, azar), 1, "con 1 pista se cuelga")
+	-- La próxima pista sigue la lista.
+	local copa = ReglasCopa.nueva(cfg, {})
+	copa.pistas = { "A", "B", "C", "D" }
+	prueba.igual(ReglasCopa.proximaPista(copa), "A", "primera pista de la copa")
+	copa.carrera = 3
+	prueba.igual(ReglasCopa.proximaPista(copa), "D", "última pista de la copa")
+	copa.carrera = 4
+	prueba.igual(ReglasCopa.proximaPista(copa), nil, "pista después de terminar")
+end
+
 prueba.terminar()

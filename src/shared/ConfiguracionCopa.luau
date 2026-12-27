@@ -1,6 +1,6 @@
 --!strict
 -- ConfiguracionCopa
--- La copa: varias carreras seguidas (una en cada pista), con puntos por
+-- La copa: varias carreras seguidas (cada una en otra pista), con puntos por
 -- puesto, una tabla entre carreras y un podio al final. La carrera suelta
 -- sigue estando: en el lobby cada jugador vota "Carrera" o "Copa", y gana lo
 -- que tenga más votos (empate = carrera suelta).
@@ -11,8 +11,9 @@ local ConfiguracionCopa = {
 	-- Interruptor: false = no se puede votar la copa (solo carreras sueltas).
 	Activada = true,
 
-	-- Carreras de una copa: una en cada pista, en el orden en que rotan,
-	-- empezando por la que toque.
+	-- Carreras de una copa. La primera, en la pista del lobby; las demás, al
+	-- azar entre las otras, sin repetir (ReglasCopa.sortearPistas). Con 5
+	-- pistas, cada copa deja afuera una distinta.
 	Carreras = 4,
 
 	-- Puntos por puesto en cada carrera (1º, 2º, …). Del último valor para
