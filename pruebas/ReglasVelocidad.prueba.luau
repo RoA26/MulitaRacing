@@ -520,6 +520,66 @@ do -- Sin trampa: un solo cuadro a 242 studs/s en un choque (visto en Studio)
 	prueba.igual(castigos, 0, "un cuadro suelto muy rápido en un choque")
 end
 
+-- Conexión lenta: el servidor deja de recibir posiciones un rato (la mulita
+-- "se congela" en el mismo lugar, aunque dice que va rápido) y después le
+-- llegan todas juntas (salta adelante). Es mal internet, no trampa.
+local function conCorte(segundosCorte: number, saltoExtra: number): number
+	local estado = ReglasVelocidad.nuevoEstado()
+	local t, z, real, castigos = 1000, 0, 0, 0
+	local v = Manejo.VelocidadMaxima
+	local function revisar(posicion: number)
+		if ReglasVelocidad.revisar(estado, t, DT, 0, posicion, 0, -v, 0, permitidaNormal, Validacion) ~= nil then
+			castigos += 1
+		end
+	end
+	for _ = 1, math.floor(3 / DT) do
+		t += DT
+		real -= v * DT
+		revisar(real)
+	end
+	-- Corte: la mulita sigue corriendo en el celular, pero al servidor le
+	-- llega siempre la última posición.
+	z = real
+	for _ = 1, math.floor(segundosCorte / DT) do
+		t += DT
+		real -= v * DT
+		revisar(z)
+	end
+	-- Vuelve la conexión: salta a donde está de verdad (más un poco, si
+	-- "saltoExtra" no es 0: eso ya sería trampa).
+	real -= saltoExtra
+	for _ = 1, math.floor(3 / DT) do
+		t += DT
+		real -= v * DT
+		revisar(real)
+	end
+	return castigos
+end
+prueba.igual(conCorte(0.5, 0), 0, "corte de 0,5 s de conexión")
+prueba.igual(conCorte(1.5, 0), 0, "corte de 1,5 s de conexión")
+prueba.igual(conCorte(3, 0), 0, "corte de 3 s de conexión")
+prueba.igual(conCorte(8, 0), 0, "corte de 8 s de conexión")
+-- Pero aprovechar el corte para saltar 400 studs más sigue siendo trampa.
+prueba.comprobar(conCorte(1.5, 400) >= 1, "saltar lejos durante un corte")
+
+do -- Quieta de verdad (velocidad 0, misma posición) no es un corte: si
+	-- después se mueve sin velocidad, se la ve igual.
+	local estado = ReglasVelocidad.nuevoEstado()
+	local t, x, castigos = 1000, 0, 0
+	for _ = 1, math.floor(3 / DT) do
+		t += DT
+		ReglasVelocidad.revisar(estado, t, DT, 0, 0, 0, 0, 0, permitidaNormal, Validacion)
+	end
+	for _ = 1, math.floor(3 / DT) do
+		t += DT
+		x += permitidaNormal * 1.5 * DT
+		if ReglasVelocidad.revisar(estado, t, DT, x, 0, 0, 0, 0, permitidaNormal, Validacion) ~= nil then
+			castigos += 1
+		end
+	end
+	prueba.comprobar(castigos >= 1, "quieta y después teletransporte a pasitos")
+end
+
 do -- Un poco más rápido de lo permitido, sostenido.
 	local m = nueva()
 	correr(m, 3)

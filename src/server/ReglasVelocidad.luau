@@ -25,6 +25,7 @@ export type Config = {
 	FactorExtremo: number,
 	TiempoExtremo: number,
 	VentanaMedicion: number,
+	RapidezDatoViejo: number,
 	ExtraMaximoAutorizado: number,
 	DuracionMaximaAutorizacion: number,
 }
@@ -172,7 +173,17 @@ function ReglasVelocidad.revisar<T>(
 	-- Guardamos la posición de ahora y borramos las que ya no hacen falta: nos
 	-- quedamos con justo una más vieja que la ventana (el punto de partida).
 	local reportada = math.sqrt(vx * vx + vz * vz)
-	table.insert(estado.muestras, { tiempo = ahora, x = x, z = z, rapidez = reportada, dato = dato })
+	-- Conexión lenta: si al servidor no le llegan posiciones nuevas, ve la
+	-- mulita en el MISMO lugar exacto aunque diga que va rápido. Ese dato es
+	-- viejo: no se guarda como muestra nueva. Así, cuando vuelve la conexión y
+	-- la mulita salta adelante, la distancia se divide por el tiempo que pasó
+	-- de verdad desde la última posición buena, y no parece un teletransporte.
+	-- Una mulita quieta de verdad dice velocidad 0, así que no se confunde.
+	local ultima = estado.muestras[#estado.muestras]
+	local datoViejo = ultima ~= nil and ultima.x == x and ultima.z == z and ultima.rapidez > cfg.RapidezDatoViejo
+	if not datoViejo then
+		table.insert(estado.muestras, { tiempo = ahora, x = x, z = z, rapidez = reportada, dato = dato })
+	end
 	while #estado.muestras >= 2 and ahora - estado.muestras[2].tiempo >= cfg.VentanaMedicion do
 		table.remove(estado.muestras, 1)
 	end

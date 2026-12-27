@@ -214,6 +214,10 @@ local ValidacionVelocidad = {
 	-- Más largo = menos castigos por error cuando hay lag, pero el tramposo
 	-- tarda un poco más en ser descubierto (y vuelve más atrás).
 	VentanaMedicion = 2,
+	-- Si la posición llega exactamente igual que la anterior y la mulita iba a
+	-- más de esto (studs/s), es un dato viejo por conexión lenta: no cuenta
+	-- como muestra nueva (ver ReglasVelocidad.revisar).
+	RapidezDatoViejo = 1,
 
 	-- ── Autorizaciones ──
 	-- Cuando el servidor empuja o lanza una mulita (poderes, golpes), autoriza

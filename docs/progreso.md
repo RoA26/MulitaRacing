@@ -1190,6 +1190,18 @@ Meta: que corran hasta 8 personas reales; las IA solo llenan lugares vacíos.
    cuenta, cuántas IA, entrar en la cuenta, puestos llenos, salidas).
    Comprobado: tipos, pruebas y construcción. **Sin probar en Studio.**
 
+2. **Conexión lenta en el control de velocidad**: se encontró un castigo
+   injusto. Si el servidor deja de recibir posiciones un rato (mal
+   internet), ve la mulita quieta en el mismo lugar y, al volver la
+   conexión, la ve saltar adelante: con un corte de 1,5 s ya marcaba
+   "recorrió a … studs/s" (46 sospechas en la prueba; con 3 s, 121). Ahora
+   una posición idéntica a la anterior con la mulita en movimiento se toma
+   como dato viejo y no se guarda: la distancia se divide por el tiempo que
+   pasó de verdad. Pruebas nuevas: cortes de 0,5, 1,5, 3 y 8 s sin castigo;
+   saltar 400 studs aprovechando un corte, castigado; quieta y después
+   teletransporte a pasitos, castigado. Sin probar con el simulador de red
+   de Studio (el Play del MCP siguió trabado).
+
 ### Pendiente en cola (anotado por si la sesión se corta)
 - Resto de la undécima tanda: punto 2 (10 carreras en el Cañón) y punto 4
   (puente del Volcán, ancho 16 o 20), los dos necesitan Studio.

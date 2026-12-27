@@ -677,3 +677,10 @@ y cambiarla si no convence.
       votación aparte ni teletransporte: todos siguen en el mismo servidor.
     - Player.Presence todavía no está en los tipos de luau-lsp: se lee como
       "any" y, si no existiera, el jugador se da por cargado.
+
+117. **Datos viejos por conexión lenta en el control de velocidad**
+    (ReglasVelocidad.revisar, RapidezDatoViejo; 27/12/2026). Una posición
+    exactamente igual a la anterior, con la mulita diciendo que se mueve,
+    no se guarda como muestra. Se eligió esto y no "borrar la memoria tras un
+    corte", porque borrarla dejaría teletransportarse cortando la conexión a
+    propósito; así, el salto se mide igual, pero contra el tiempo real.
