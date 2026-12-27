@@ -15,6 +15,7 @@ local Workspace = game:GetService("Workspace")
 
 local ConfiguracionCarreta = require(ReplicatedStorage.Compartido.ConfiguracionCarreta)
 local Mulitas = require(ReplicatedStorage.Compartido.Mulitas)
+local CalidadGrafica = require(script.Parent.CalidadGrafica)
 
 local V = ConfiguracionCarreta.Vaiven
 local R = ConfiguracionCarreta.Ruedas
@@ -89,11 +90,7 @@ function VaivenCarreta.animar(mulita: BasePart, datos: Datos, dt: number)
 		estado = { soldadura = nil, ruedas = {}, giro = 0, inclinacion = 0, cabeceo = 0, angulo = 0, recorrido = 0 }
 		estados[mulita] = estado
 	end
-	-- Lejos de la cámara no se anima (queda como estaba).
-	local camara = Workspace.CurrentCamera
-	if camara ~= nil and (camara.CFrame.Position - mulita.Position).Magnitude > V.DistanciaAnimar then
-		return
-	end
+	-- (Lejos o fuera de cámara ni siquiera llega aquí: ver ImpactoCarrera.)
 	local soldadura = buscar(mulita, estado)
 	if soldadura == nil then
 		return
@@ -163,6 +160,12 @@ function VaivenCarreta.animar(mulita: BasePart, datos: Datos, dt: number)
 
 	-- 5. Ruedas: giran lo que avanzan (ángulo = distancia / radio). Hacia
 	-- adelante giran en negativo sobre X (la parte de arriba va hacia adelante).
+	-- Solo de cerca: de lejos no se ve si giran.
+	local camara = Workspace.CurrentCamera
+	local distancia = if camara ~= nil then (camara.CFrame.Position - mulita.Position).Magnitude else 0
+	if distancia > CalidadGrafica.nivel().DistanciaRuedas then
+		return
+	end
 	local haciaAdelante = if plana:Dot(mulita.CFrame.LookVector) >= 0 then 1 else -1
 	estado.angulo = (estado.angulo + haciaAdelante * rapidez * dt / R.Radio) % (2 * math.pi)
 	for _, rueda in estado.ruedas do

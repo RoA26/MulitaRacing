@@ -28,6 +28,8 @@ local Mulitas = require(ReplicatedStorage.Compartido.Mulitas)
 local PreferenciasEfectos = require(script.Parent.PreferenciasEfectos)
 local SacudidaCamara = require(script.Parent.SacudidaCamara)
 local VaivenCarreta = require(script.Parent.VaivenCarreta)
+local VistaCamara = require(script.Parent.VistaCamara)
+local CalidadGrafica = require(script.Parent.CalidadGrafica)
 
 local C = ConfiguracionImpacto
 local AvisoEfecto = ReplicatedStorage:WaitForChild("Remotos"):WaitForChild("AvisoEfecto") :: RemoteEvent
@@ -105,7 +107,12 @@ local function crearEmisor(mulita: BasePart, nombre: string, color: Color3, tama
 end
 
 local function soltar(mulita: BasePart, estado: Estado, polvo: number, estrellas: number)
-	if PreferenciasEfectos.reducidos() then
+	-- Sin partículas con efectos reducidos, en calidad Baja, o si el golpe
+	-- pasa fuera de cámara (nadie lo ve).
+	if PreferenciasEfectos.reducidos() or not CalidadGrafica.nivel().Particulas then
+		return
+	end
+	if not VistaCamara.seVe(mulita.Position, CalidadGrafica.nivel().DistanciaAnimar) then
 		return
 	end
 	if estado.polvo == nil then
@@ -166,9 +173,17 @@ local function animar(mulita: BasePart, dt: number, ahora: number)
 		return
 	end
 
+	local mia = mulita.Name == miNombre
+	-- Las de otros que están lejos o fuera de cámara no se animan (quedan
+	-- como estaban): no se nota y ahorra trabajo. La tuya, siempre.
+	if not mia and not VistaCamara.seVe(mulita.Position, CalidadGrafica.nivel().DistanciaAnimar) then
+		-- Al volver a verse, que no calcule un giro enorme con el rumbo viejo.
+		estado.rumboAnterior = nil
+		return
+	end
+
 	local velocidad = mulita.AssemblyLinearVelocity
 	local rapidez = Vector3.new(velocidad.X, 0, velocidad.Z).Magnitude
-	local mia = mulita.Name == miNombre
 
 	-- ¿En el aire? Un rayo corto hacia abajo.
 	local suelo = Workspace:Raycast(mulita.Position, Vector3.new(0, -C.LargoRayoSuelo, 0), rayo)

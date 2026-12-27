@@ -194,9 +194,6 @@ local ConfiguracionCarreta = {
 		-- Al recibir un golpe, el tambaleo de la carreta es más grande que el
 		-- de la mulita (la carreta es lo que "patina").
 		ProporcionTambaleo = 1.4,
-		-- Las carretas más lejos que esto de la cámara no se animan (de lejos
-		-- no se nota y cada movimiento cuesta trabajo a la computadora).
-		DistanciaAnimar = 140,
 	}),
 	-- Solo las piezas más grandes que esto (largo de la diagonal, en studs)
 	-- hacen sombra: con 8 carromulas son cientos de piezas.
