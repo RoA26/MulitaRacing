@@ -1,6 +1,6 @@
 --!strict
 -- ConfiguracionPoderes
--- Las cajas de poderes de la pista y los 5 poderes. Todo lo ajustable está aquí.
+-- Las cajas de poderes de la pista y los 8 poderes. Todo lo ajustable está aquí.
 -- Los poderes son ideas propias del juego (nada de personajes ni marcas ajenas).
 -- El servidor decide qué poder toca, a quién golpea y con cuánta fuerza
 -- (ControlPoderes); los clientes solo muestran.
@@ -36,9 +36,11 @@ local Cajas = {
 local Pesos = {
 	-- El poncho (defensa) sale más adelante; el bostezo (frena a los de
 	-- alrededor), más atrás.
-	Adelante = table.freeze({ Rebuzno = 35, Herradura = 20, Globo = 20, Pulgas = 5, Alfalfa = 5, Bostezo = 5, Poncho = 10 }),
-	Medio = table.freeze({ Rebuzno = 20, Herradura = 25, Globo = 15, Pulgas = 15, Alfalfa = 10, Bostezo = 10, Poncho = 5 }),
-	Atras = table.freeze({ Rebuzno = 10, Herradura = 20, Globo = 10, Pulgas = 20, Alfalfa = 20, Bostezo = 15, Poncho = 5 }),
+	-- El bate sale poco adelante (el primero no tiene a quién pegarle) y más
+	-- en el medio, donde siempre hay alguien justo adelante.
+	Adelante = table.freeze({ Rebuzno = 35, Herradura = 20, Globo = 20, Pulgas = 5, Alfalfa = 5, Bostezo = 5, Poncho = 10, Bate = 5 }),
+	Medio = table.freeze({ Rebuzno = 20, Herradura = 25, Globo = 15, Pulgas = 15, Alfalfa = 10, Bostezo = 10, Poncho = 5, Bate = 15 }),
+	Atras = table.freeze({ Rebuzno = 10, Herradura = 20, Globo = 10, Pulgas = 20, Alfalfa = 20, Bostezo = 15, Poncho = 5, Bate = 10 }),
 }
 
 -- ── Los poderes ──────────────────────────────────────────────────────────────
@@ -141,11 +143,41 @@ local Poncho = {
 	Color = Color3.fromRGB(200, 60, 50),
 }
 
+-- Bate absurdo: de tu mulita sale un bate de madera gigante que se estira
+-- como un telescopio hasta la mulita que va justo adelante y la manda a volar
+-- ("¡PLONK!"). Cae enseguida sobre la pista y sigue corriendo: el golpe le
+-- quita parte de la velocidad, no la saca de la carrera. Si vas primero o el de
+-- adelante está muy lejos, el bate le pega al aire.
+local Bate = {
+	Nombre = "Bate absurdo",
+	-- Hasta dónde se estira el bate (studs). Más lejos, no llega.
+	Alcance = 60,
+	-- Studs/s hacia arriba con que sale volando. El salto (unos 9 studs, más
+	-- el alto de la mulita) debe quedar debajo de la barrera de los muros
+	-- (ReglasPoderes.prueba lo comprueba), para que caiga dentro de la pista.
+	Arriba = 60,
+	-- Qué parte de su velocidad horizontal le quita (0,5 = la mitad).
+	Frenado = 0.5,
+	-- Segundos sin manejar (casi lo que dura el vuelo): vuelve pronto.
+	SinControl = 0.9,
+	-- Segundos que tarda el bate en estirarse hasta el golpeado (el golpe
+	-- llega al final), y lo que tarda en encogerse y desaparecer.
+	Estirarse = 0.25,
+	Encogerse = 0.35,
+	-- Grosor del bate (studs) y lo que mide al salir, antes de estirarse.
+	Grosor = 1.6,
+	LargoInicial = 5,
+	Color = Color3.fromRGB(200, 150, 90),
+	-- El cartelito sobre el golpeado.
+	TextoGolpe = "¡PLONK!",
+	DuracionCartel = 1.2,
+}
+
 local ConfiguracionPoderes = {
 	-- Interruptor general: false = no hay cajas ni poderes.
 	Activados = true,
 	-- Orden en que se muestran (y se prueban).
-	Lista = table.freeze({ "Rebuzno", "Herradura", "Pulgas", "Globo", "Alfalfa", "Bostezo", "Poncho" }),
+	Lista = table.freeze({ "Rebuzno", "Herradura", "Pulgas", "Globo", "Alfalfa", "Bostezo", "Poncho", "Bate" }),
 	Cajas = table.freeze(Cajas),
 	Pesos = table.freeze(Pesos),
 	Rebuzno = table.freeze(Rebuzno),
@@ -155,6 +187,7 @@ local ConfiguracionPoderes = {
 	Alfalfa = table.freeze(Alfalfa),
 	Bostezo = table.freeze(Bostezo),
 	Poncho = table.freeze(Poncho),
+	Bate = table.freeze(Bate),
 }
 
 return table.freeze(ConfiguracionPoderes)

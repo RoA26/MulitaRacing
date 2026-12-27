@@ -1042,4 +1042,18 @@ rendimiento en un teléfono de verdad. La lista para Aatenea está en
    No probado: cómo suena (no escucho el audio de Studio; el flanger y el
    cambio de tono son de la API de audio oficial y no dieron errores) ni si
    el vaivén marea a alguien en una pantalla grande.
+3. **Poder nuevo: bate absurdo** (ControlPoderes, ReglasPoderes,
+   ConfiguracionPoderes; sonido e impacto): un bate de madera se estira hasta
+   la mulita de justo adelante y la manda a volar (un salto de unos 9 studs,
+   pierde la mitad de la velocidad y a los 0,9 s vuelve a manejar). Si vas
+   primero, le pega al aire (decisión 111). Pruebas nuevas en
+   `ReglasPoderes.prueba.luau`: a quién le pega, que la mande hacia arriba
+   sin darla vuelta, que el salto no pase la barrera de los muros ni los
+   checkpoints, que el golpe entre en la autorización y que vuelva pronto.
+   Visto en Studio (4 carreras, IA y piloto): se usó 7 veces, se estiró
+   20 a 29 studs cuando había alguien cerca y golpeó 2 veces, sin castigos
+   ni errores.
+   No probado: que el golpeado sea un jugador (en esas carreras el bate
+   siempre le tocó a una IA; un jugador pasa por el mismo aplicarImpulso que
+   la herradura, que sí se vio muchas veces sin castigo).
 

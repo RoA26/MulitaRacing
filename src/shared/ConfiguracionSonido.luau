@@ -47,6 +47,8 @@ local ConfiguracionSonido = {
 		-- rebuzno muy lento y el poncho, el silbido del globo más rápido.
 		Bostezo = sonido(9118862163, 0.9, 0.45),
 		Poncho = sonido(9126284289, 0.8, 1.4),
+		-- El bate: el golpe de siempre, más lento y grave ("¡plonk!").
+		Bate = sonido(9118167346, 1, 0.7),
 	} :: { [string]: Sonido }),
 
 	-- ── Cascos ──

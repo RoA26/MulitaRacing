@@ -99,7 +99,7 @@ prueba.comprobar(math.abs(-45 + hz) < 45, "queda más lenta")
 -- Saltos (globo y herradura) por debajo de la altura de los checkpoints: si no,
 -- se podría saltar un checkpoint sin que cuente. Se suma el alto de la mulita.
 local altoMulita = ConfiguracionMulita.Apariencia.Tamano.Y
-for nombre, arriba in { Globo = ConfiguracionPoderes.Globo.Arriba, Herradura = H.Arriba, Rebuzno = R.Arriba } do
+for nombre, arriba in { Globo = ConfiguracionPoderes.Globo.Arriba, Herradura = H.Arriba, Rebuzno = R.Arriba, Bate = ConfiguracionPoderes.Bate.Arriba } do
 	local altura = ReglasPoderes.alturaSalto(arriba, GRAVEDAD) + altoMulita
 	prueba.comprobar(altura < ConfiguracionPista.AlturaCheckpoint, string.format("%s salta %.1f studs", nombre, altura))
 	-- Y por debajo de la barrera invisible de los muros: si no, sale de la pista.
@@ -118,6 +118,30 @@ prueba.comprobar(largo(rx or 0, ry, rz) <= tope, "rebuzno dentro del tope")
 prueba.comprobar(largo(ReglasPoderes.golpeHerradura(0, -velocidadConTurbo, H.Frenado, H.Arriba)) <= tope, "herradura dentro del tope")
 local G = ConfiguracionPoderes.Globo
 prueba.comprobar(largo(ReglasPoderes.saltoGlobo(0, -1, G.Adelante, G.Arriba)) <= tope, "globo dentro del tope")
+
+-- Bate: le pega solo al de justo adelante; el primero le pega al aire.
+local B = ConfiguracionPoderes.Bate
+prueba.igual(ReglasPoderes.objetivoBate(1), nil, "bate del 1º: no hay nadie adelante")
+prueba.igual(ReglasPoderes.objetivoBate(2), 1, "bate del 2º va al 1º")
+prueba.igual(ReglasPoderes.objetivoBate(8), 7, "bate del 8º va al 7º")
+prueba.comprobar(largo(ReglasPoderes.golpeBate(0, -velocidadConTurbo, B.Frenado, B.Arriba)) <= tope, "bate dentro del tope")
+do
+	-- Sale volando hacia arriba, más lenta, y nunca hacia atrás ni adelante
+	-- de más: después del golpe va en la misma dirección, más despacio.
+	local bx, by, bz = ReglasPoderes.golpeBate(0, -60, B.Frenado, B.Arriba)
+	local despuesZ = -60 + bz
+	prueba.comprobar(bx == 0 and by == B.Arriba, "bate: la manda hacia arriba")
+	prueba.comprobar(despuesZ < 0 and despuesZ > -60, "bate: sigue para adelante, más lenta")
+	-- Aunque la configuración se pase, el frenado queda entre 0 y 1 (nunca
+	-- la da vuelta).
+	local _, _, raro = ReglasPoderes.golpeBate(0, -60, 3, B.Arriba)
+	prueba.comprobar(-60 + raro <= 0, "bate: un frenado raro no la da vuelta")
+	-- Vuelve pronto: el vuelo (subir y bajar) y el tiempo sin control son
+	-- cortos.
+	local vuelo = 2 * B.Arriba / GRAVEDAD
+	prueba.comprobar(vuelo < 1 and B.SinControl <= 1.5, string.format("bate: vuela %.2f s y vuelve pronto", vuelo))
+	prueba.comprobar(B.Alcance > 0 and B.Alcance <= 100, "bate: alcance razonable")
+end
 
 -- Las cajas, dentro del camino (los tramos los revisa la prueba de Pistas).
 for _, lateral in ConfiguracionPoderes.Cajas.Laterales do

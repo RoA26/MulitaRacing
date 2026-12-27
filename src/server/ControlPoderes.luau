@@ -1,6 +1,6 @@
 --!strict
 -- ControlPoderes
--- Las cajas de poderes y los 5 poderes, en el servidor.
+-- Las cajas de poderes y los 8 poderes, en el servidor.
 --   - Cajas: el servidor mide la distancia de cada mulita a cada caja (no se usa
 --     Touched, que el cliente dueño de la física podría falsear). Al pasar por
 --     una caja disponible, si no tienes poder, te toca uno según tu posición.
@@ -112,7 +112,7 @@ local function mulitaGolpeable(piloto: Piloto): BasePart?
 	return mulita
 end
 
--- ── Los 5 poderes ────────────────────────────────────────────────────────────
+-- ── Los poderes ──────────────────────────────────────────────────────────────
 
 local function rebuzno(piloto: Piloto, mulita: BasePart, lista: { SeguimientoCarrera.Corredor })
 	local R = ConfiguracionPoderes.Rebuzno
@@ -327,6 +327,81 @@ local function poncho(mulita: BasePart)
 	end)
 end
 
+-- El bate: sale de tu mulita, se estira hasta la de adelante, le pega y se
+-- encoge. Lo que se ve es una pieza anclada que el servidor mueve con Tweens;
+-- el golpe lo decide el servidor al terminar de estirarse.
+local function bate(mulita: BasePart, lista: { SeguimientoCarrera.Corredor }, posicion: number)
+	local B = ConfiguracionPoderes.Bate
+	local indice = ReglasPoderes.objetivoBate(posicion)
+	local objetivo = if indice ~= nil then lista[indice].piloto else nil
+	local suMulita = if objetivo ~= nil then mulitaGolpeable(objetivo) else nil
+	local acierta = suMulita ~= nil and (suMulita.Position - mulita.Position).Magnitude <= B.Alcance
+
+	-- Hasta dónde llega: a la mulita de adelante, o (si no hay o está lejos)
+	-- la mitad del alcance hacia adelante, golpeando el aire.
+	local destino = mulita.Position + mulita.CFrame.LookVector * B.Alcance / 2
+	if acierta and suMulita ~= nil then
+		destino = suMulita.Position
+	end
+
+	-- La pieza del bate: un cilindro de madera acostado entre tu mulita y el
+	-- destino. Un cilindro de Roblox es largo en su eje X, por eso se gira 90°
+	-- para que su largo quede hacia donde apunta (el -Z del lookAt).
+	local function ubicar(largo: number): CFrame
+		local desde = if mulita.Parent ~= nil then mulita.Position else destino
+		local direccion = destino - desde
+		if direccion.Magnitude < 0.01 then
+			direccion = Vector3.new(0, 0, -1)
+		end
+		local mirando = CFrame.lookAt(desde, desde + direccion)
+		return mirando * CFrame.new(0, 0, -largo / 2) * CFrame.Angles(0, math.rad(90), 0)
+	end
+	local largoFinal = math.max((destino - mulita.Position).Magnitude, B.LargoInicial)
+	local pieza = piezaAdorno("Bate", B.Color, Enum.PartType.Cylinder, 1)
+	pieza.Material = Enum.Material.Wood
+	pieza.Anchored = true
+	pieza.Size = Vector3.new(B.LargoInicial, B.Grosor, B.Grosor)
+	pieza.CFrame = ubicar(B.LargoInicial)
+	pieza.Parent = carpetaEfectos
+
+	local estirar = TweenService:Create(pieza, TweenInfo.new(B.Estirarse, Enum.EasingStyle.Back, Enum.EasingDirection.Out), {
+		Size = Vector3.new(largoFinal, B.Grosor * 1.5, B.Grosor * 1.5),
+		CFrame = ubicar(largoFinal),
+	})
+	estirar:Play()
+	estirar.Completed:Once(function()
+		local encoger = TweenService:Create(pieza, TweenInfo.new(B.Encogerse), {
+			Size = Vector3.new(B.LargoInicial, B.Grosor, B.Grosor),
+			CFrame = ubicar(B.LargoInicial),
+			Transparency = 1,
+		})
+		encoger:Play()
+		encoger.Completed:Once(function()
+			pieza:Destroy()
+		end)
+
+		if objetivo == nil or not acierta then
+			return
+		end
+		-- Se vuelve a mirar al golpeado: puede haber reaparecido o terminado
+		-- mientras el bate se estiraba.
+		local golpeada = mulitaGolpeable(objetivo)
+		if golpeada == nil or not enCarrera() then
+			return
+		end
+		-- Con el poncho, aplicarImpulso no la mueve; tampoco va el cartel.
+		if Mulitas.protegida(golpeada) then
+			return
+		end
+		local v = golpeada.AssemblyLinearVelocity
+		local gx, gy, gz = ReglasPoderes.golpeBate(v.X, v.Z, B.Frenado, B.Arriba)
+		-- aplicarImpulso autoriza el movimiento extra antes de moverla: así la
+		-- validación de velocidad no castiga al golpeado.
+		ServicioMulitas.aplicarImpulso(objetivo, Vector3.new(gx, gy, gz), B.SinControl)
+		cartelEn(golpeada, B.TextoGolpe, B.Color, B.DuracionCartel)
+	end)
+end
+
 -- ── Usar ─────────────────────────────────────────────────────────────────────
 
 -- Usa el poder que tiene el piloto, si puede. Lo llama el remoto (jugadores) y
@@ -366,6 +441,8 @@ function ControlPoderes.usar(piloto: Piloto)
 		bostezo(piloto, mulita, lista)
 	elseif poder == "Poncho" then
 		poncho(mulita)
+	elseif poder == "Bate" then
+		bate(mulita, lista, posicion)
 	end
 end
 

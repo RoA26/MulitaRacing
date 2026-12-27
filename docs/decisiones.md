@@ -588,3 +588,14 @@ y cambiarla si no convence.
      efectos reducidos no hay tinte, ni bordes, ni vaivén (visto en Studio);
      el sonido no cambia con esa opción, porque no es movimiento (tiene sus
      propios botones de volumen).
+
+111. **Poder nuevo: bate absurdo** (ControlPoderes, ReglasPoderes). Un bate
+     de madera que se estira como un telescopio (hasta 60 studs) hasta la
+     mulita de justo adelante y la manda a volar: 60 studs/s hacia arriba (un
+     salto de unos 9 studs, por debajo de la barrera de los muros, así cae
+     dentro de la pista) y pierde la mitad de su velocidad, sin empujarla
+     hacia atrás ni hacia adelante. A los 0,9 s vuelve a manejar. Si vas
+     primero o el de adelante está lejos, le pega al aire. Lo decide todo el
+     servidor; el golpe pasa por aplicarImpulso, que autoriza la velocidad
+     extra antes de moverla (nadie recibe castigo), y el poncho protege. Sale
+     poco para los de adelante y más para los del medio.

@@ -67,6 +67,15 @@ function ReglasPoderes.objetivoHerradura(posicion: number, total: number): numbe
 	return 2
 end
 
+-- A quién le pega el bate: al que va justo adelante (posición - 1). Si vas
+-- primero no hay nadie adelante: nil (el bate le pega al aire).
+function ReglasPoderes.objetivoBate(posicion: number): number?
+	if posicion <= 1 then
+		return nil
+	end
+	return posicion - 1
+end
+
 -- A quién persiguen las pulgas: el primero; si el primero eres tú, el segundo.
 function ReglasPoderes.objetivoPulgas(posicion: number, total: number): number?
 	if total < 2 then
@@ -99,6 +108,14 @@ end
 -- velocidad horizontal y la lanza hacia arriba.
 function ReglasPoderes.golpeHerradura(vx: number, vz: number, frenado: number, arriba: number): (number, number, number)
 	return -vx * frenado, arriba, -vz * frenado
+end
+
+-- Golpe del bate a una mulita que va a (vx, vz): sale volando hacia arriba y
+-- pierde parte de su velocidad horizontal (nunca la empuja hacia atrás ni
+-- hacia adelante: así no la saca de la pista ni le da ventaja).
+function ReglasPoderes.golpeBate(vx: number, vz: number, frenado: number, arriba: number): (number, number, number)
+	local f = math.clamp(frenado, 0, 1)
+	return -vx * f, arriba, -vz * f
 end
 
 -- Salto del globo para una mulita que mira hacia (ax, az) (dirección de largo 1).
