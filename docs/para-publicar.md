@@ -91,6 +91,8 @@ Marca cada cosa al probarla. Entre paréntesis, por qué no la probé yo.
 - [ ] Botón DUELO y las cuatro flechas del duelo.
 - [ ] Desplazar la lista de la tienda (14 skins) y el panel de misiones.
 - [ ] Que la pantalla no gire a vertical.
+- [ ] El anillo del velocímetro alrededor de la mulita: que se vea y que no
+      tape el camino de adelante; el cartel chico de abajo con el número.
 - [ ] Que vaya fluido en un celular viejo (en Studio, scripts y física
       gastan 1 a 3 ms por cuadro; lo que más pesa es dibujar la pista).
 
@@ -104,6 +106,11 @@ Marca cada cosa al probarla. Entre paréntesis, por qué no la probé yo.
 - [ ] Sonido: cascos, galope, golpes, poderes, cuenta regresiva, meta y la
       música de cada pista. Los controles de volumen en Opciones.
 - [ ] "Efectos reducidos" en Opciones: sin temblor ni polvo.
+- [ ] Súper turbo: el "¡zing!", la música más aguda y "girando", y que el
+      vaivén de la cámara y los bordes arcoíris no mareen. Si marean, se
+      bajan en `ConfiguracionMulita` (Camara → `InclinacionSuperTurbo`) y
+      `ConfiguracionInterfaz` (SuperTurbo → `TransparenciaBorde`).
+- [ ] El ruido al romper un fardo, una vasija, un muñeco de nieve o una roca.
 - [ ] El poncho giratorio y el cartel "Zzz" del bostezo, de cerca.
 - [ ] El cartel de madera del lobby con la luz del Volcán (se lee poco).
 
@@ -115,6 +122,8 @@ Marca cada cosa al probarla. Entre paréntesis, por qué no la probé yo.
       se aleja más en la U (`Desde` y `Hasta`, el número del medio).
       Consejo: frenar y empezar a doblar antes del hueco, porque la mulita
       sigue deslizando mientras dobla.
+- [ ] Que te peguen con el bate absurdo: vuelas, caes en la pista y sigues,
+      sin castigo de velocidad (en Studio el bate siempre le tocó a una IA).
 - [ ] Una carrera en cada pista intentando ganar: ¿la IA difícil se puede
       ganar? ¿La fácil es demasiado fácil?
 - [ ] Las misiones al cambiar el día: a las 0:00 de Argentina y Uruguay (3:00
