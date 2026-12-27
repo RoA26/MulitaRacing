@@ -1069,3 +1069,24 @@ queda dentro de lo que se ve, para no animar lo que está fuera de cámara.
 **Histéresis**: usar dos umbrales distintos para bajar y para subir (y más
 tiempo para subir). Así la calidad automática no salta de un nivel a otro
 cuando el juego anda justo en el borde.
+
+**Material Neon**: un material que brilla con luz propia. Casi transparente
+(0,82) queda como una columna de luz suave: la usamos para los vientos del
+Cielo, que se notan sin tapar la pista. (Probamos ForceField, otro material
+"de energía", pero contra el cielo claro casi no se veía.)
+
+**CFrame:VectorToObjectSpace / VectorToWorldSpace**: como PointToObjectSpace,
+pero para direcciones (velocidades), no para posiciones. Con ellas el viento
+separa la velocidad en "a lo largo del camino" y "de costado", corrige solo
+la de costado y la vuelve a armar.
+
+**Mezcla de Fisher-Yates**: la forma correcta de desordenar una lista al
+azar: se recorre de atrás para adelante y cada elemento se cambia con uno al
+azar de los que quedan antes. Así cada orden tiene la misma probabilidad. La
+usa la copa para sortear sus pistas.
+
+**Juzgar el tiempo con margen por lag**: el cliente manda a qué hora apretó
+(con el reloj compartido). El servidor no le cree del todo: recorta esa hora
+para que no sea más vieja que "ahora menos el ping" ni del futuro. Así el lag
+no hace perder, pero mentir solo da unas centésimas. Lo usa el Triple
+acierto.

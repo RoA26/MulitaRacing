@@ -818,3 +818,70 @@ y cambiarla si no convence.
         hasta 150 (hoy 126–137) y con sombra hasta 400. Árboles y adornos
         de paisaje sin sombra si quedan a más de 60 studs del camino.
       - Una pieza nueva que no se ve desde la cámara de carrera no se agrega.
+    - **Nota (tanda 16)**: durante las mediciones "después" de esta entrada,
+      Rojo tenía duplicados 18 scripts en Studio (dos copias del plugin
+      conectadas a la vez), entre ellos CamaraMulita, Opciones y
+      DetalleCarromulas del cliente. Esos números del "después" salieron
+      peores de lo real. Se volvió a medir en la tanda 16 (entrada 123).
+
+122. **Poder "Triple acierto"** (ConfiguracionPoderes.TripleAcierto,
+    ReglasTripleAcierto, ControlTripleAcierto, TripleAciertoCliente).
+    - Tres pruebas seguidas de aguja que gira: se aprieta el botón del poder
+      (E, X del mando o PODER en el celular) cuando pasa por la zona dorada.
+      Cada prueba tiene la zona más chica y la aguja más rápida; la tercera
+      deja menos de 0,05 s. Fallar una no corta las demás.
+    - Premio según aciertos: 0 nada, 1 turbo chico (+15, 1,5 s), 2 medio
+      (+30, 2,2 s), 3 brutal (súper turbo +55, 3,2 s). El brutal es menor
+      que el mejor premio del evento de duelo (+75), para que el duelo siga
+      siendo lo más grande.
+    - El dial va a la derecha, a media altura, redondo y violeta: no tapa la
+      pista ni se confunde con el anillo del galope (verde, alrededor de la
+      mulita) ni con el súper turbo.
+    - El servidor decide: sortea dónde cae cada zona, manda las horas y
+      juzga con la hora que manda el cliente, recortada a [ahora − margen,
+      ahora]. El margen es el ping del jugador, entre 0,05 y 0,15 s. Así el
+      lag no hace fallar a nadie, pero no se puede mentir más que eso. Una
+      prueba sin respuesta cuenta como fallo.
+    - Las IA lo usan con probabilidades por dificultad (Fácil 60/30/8 %,
+      Normal 80/55/25 %, Difícil 95/80/50 %).
+    - Nunca a la vez que un duelo: con un duelo en curso (o la mulita en
+      uno) el poder se guarda para después; mientras alguien hace el Triple
+      acierto, el evento de duelo espera y nadie puede retar.
+
+123. **Pista Cielo y copa de 4 pistas entre 5** (ConfiguracionPista.Cielo,
+    VientosPista, ConstruirPista, PaisajePista "Islas", ReglasCopa).
+    - Quinta pista, al final de la lista: los récords se guardan por número
+      de pista, así las otras cuatro conservan los suyos.
+    - Dos saltos larguísimos (121 y 99 studs) que salen de una rampa: en
+      el tramo del salto, el camino y los muros tienen un hueco. Encima del
+      hueco va un viento (caja invisible con una columna de luz celeste y rayitas)
+      que empuja hacia arriba hasta 14 studs/s y lleva suave al centro del
+      camino. Saltar sin viento sería imposible (a 45 studs/s, 2,7 s de
+      vuelo); con viento se flota justo encima del camino y se aterriza
+      del otro lado.
+    - El viento también empuja hacia adelante a quien va lento, hasta 40
+      studs/s. Quien llegaba lento al tope de la rampa volaba los 121 studs
+      a 20–25 studs/s y perdía mucho más que los otros. 40 es menos que la
+      velocidad máxima normal (45, lo controla una prueba) y el centrado
+      nunca suma rapidez: la validación de velocidad mide lo horizontal, así
+      que el viento no puede causar castigos.
+    - 50 s para terminar después del ganador (las otras pistas tienen 30):
+      la carrera dura ≈145 s contra ≈85, y es la misma proporción.
+    - Lo aplica ManejoArcade (cliente para jugadores, servidor para IA), así
+      vale igual para todos.
+    - Caídas: quien sale del viento de costado cae y reaparece en el último
+      checkpoint, que está antes de la rampa. El control "flotando sobre el
+      vacío" (2 s) da 9 s dentro de un viento y hasta 30 studs encima de
+      él: se vio que las mulitas flotan justo en el techo del viento,
+      entrando y saliendo, y con 2 s reaparecían a mitad del salto.
+    - Ningún checkpoint, caja de poder ni objeto rompible en un salto ni en
+      la rampa que lleva a él (lo controlan las pruebas).
+    - Paisaje "Islas": islas flotantes (disco de pasto, roca colgando y a
+      veces un arbolito) y nubes, a la altura del camino; abajo un suelo
+      blanco como mar de nubes.
+    - Música: por ahora la de la Pradera un poco más aguda (no hay una
+      propia elegida). Diseño final de la pista: más adelante.
+    - Copa: sigue siendo de 4 carreras. La primera es la pista del lobby
+      (la votada); las otras 3 se sortean entre las 4 restantes, sin
+      repetir. Cada copa deja afuera una pista distinta.
+    - Votación: 5 botones, 2 arriba y 3 abajo.

@@ -1332,3 +1332,54 @@ decisiones.md, entrada 121.
 - En un celular de verdad (el contador está para eso) y con 8 jugadores
   reales (8 avatares).
 - Que la Automática suba de nivel: Studio nunca llega a 50 cuadros/s.
+
+## Decimosexta tanda — poder Triple acierto y pista Cielo
+
+Detalle en decisiones.md, entradas 122 (Triple acierto) y 123 (Cielo y copa).
+
+1. **Poder Triple acierto**: sale de las cajas. Tres pruebas de aguja
+   seguidas, cada una más difícil; se aprieta el botón del poder (E, X del
+   mando, PODER en el celular) en la zona dorada. 1, 2 o 3 aciertos dan
+   turbo chico, medio o brutal. Dial violeta a la derecha. El servidor juzga
+   con margen por lag; las IA lo usan según su dificultad; nunca a la vez
+   que un duelo.
+2. **Pista Cielo** (la 5ª, al final de la lista para no tocar récords):
+   rampas grandes, dos saltos larguísimos con viento que empuja hacia
+   arriba, al centro y hacia adelante (nunca más que la velocidad máxima),
+   islas flotantes y nubes. Quien se cae reaparece antes de la rampa.
+3. **Votación** con 5 botones; **copa** de 4 carreras: la votada y 3
+   sorteadas entre las otras 4.
+4. **Problemas encontrados en Studio y arreglados**: Rojo tenía scripts
+   duplicados (dos plugins conectados); las mulitas reaparecían a mitad del
+   salto (el control de "flotar sobre el vacío" no contaba el techo del
+   viento); algunas se iban de costado o volaban muy lento (centrado e
+   impulso del viento); la columna de viento casi no se veía.
+
+### Probado en Studio
+- Triple acierto con teclado real (E) y automático: 3 aciertos → +55, sin
+  apretar → 3 fallos y nada. Las IA lo usaron muchas veces, nunca durante un
+  duelo.
+- 12 carreras seguidas con el código final (piloto automático, IA, duelos,
+  poderes): 3 en Cielo + 1 suelta en cada otra pista + una copa (Cielo,
+  Pradera, Cañón, Glaciar; Volcán quedó afuera en el sorteo). 188 saltos
+  en el viento, 0 reapariciones, 0 errores en la consola, 0 informes de
+  velocidad (ningún castigo).
+- Muchas IA "NT": es lo de siempre, la carrera termina cuando llegan todos
+  los jugadores reales. El Cielo tiene 50 s tras el ganador (las otras 30).
+- Rendimiento con 8 carromulas en Studio (cuadros/s, promedio de la
+  carrera): Pradera 30,0 y 32,8; Cañón 30,5 y 30,8; Glaciar 31,7 y 34,4;
+  Volcán 29,8; Cielo 30,0, 21,5, 22,0 y 33,4. Las dos de 22 no se
+  repitieron: con la cámara quieta, Cielo da lo mismo con o sin vientos,
+  rayitas o islas (33 cuadros/s), y por zonas ninguna baja de 28. Son
+  menos que las de la tanda 15 (33–36), pero no se midió igual (ahora con
+  piloto automático, monitores y el poder nuevo); queda para repetir.
+- Capturas: cielo-salto.jpg (tres carromulas en el viento),
+  cielo-desde-arriba.jpg, votacion-5-pistas.jpg, triple-acierto-pc.jpg.
+
+### Sin probar
+- En un celular de verdad (el botón PODER del Triple acierto se probó solo
+  con mouse/teclado y el simulador no se usó) y con varios jugadores
+  reales.
+- El Triple acierto con lag real alto (el margen se probó en las pruebas
+  de luau, no con lag simulado).
+- La música del Cielo es la de la Pradera más aguda: falta elegir una.
