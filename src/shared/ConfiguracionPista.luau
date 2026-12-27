@@ -1,6 +1,6 @@
 --!strict
 -- ConfiguracionPista
--- Las 3 pistas (cada una con su forma y su tema) y lo que comparten: medidas del
+-- Las 4 pistas (cada una con su forma y su tema) y lo que comparten: medidas del
 -- camino, checkpoints, la parrilla de salida y el lobby.
 -- La pista se construye por código (ver ConstruirPista) a partir de estos datos:
 -- así, para cambiar una curva, basta con mover un punto aquí.
@@ -97,6 +97,23 @@ type Paisaje = {
 	Material: string,
 }
 
+-- Un atajo: un puente angosto, sin muros, que une dos tramos de la pista. En
+-- esos dos tramos, el muro del lado del puente tiene un hueco del ancho del
+-- puente (lo abre ConstruirPista). Quien se cae del puente reaparece en el
+-- último checkpoint: ahorra mucho, pero arriesga más.
+-- Entre los dos tramos que une no puede haber checkpoints (si no, quien lo usa
+-- se saltearía uno y la vuelta no contaría); la prueba de pistas lo revisa.
+type Atajo = {
+	-- Los dos extremos del puente (centro del camino de cada tramo).
+	Desde: Vector3,
+	Hasta: Vector3,
+	Ancho: number,
+	-- Los tramos que une: el puente sale del tramo TramoSalida y llega al
+	-- tramo TramoLlegada (más adelante en la vuelta).
+	TramoSalida: number,
+	TramoLlegada: number,
+}
+
 -- Todo lo que cambia de una pista a otra.
 type Tema = {
 	Nombre: string,
@@ -120,6 +137,8 @@ type Tema = {
 	-- Número fijo para el azar de la decoración: así la pista se ve igual en
 	-- cada servidor.
 	Semilla: number,
+	-- Atajos (solo algunas pistas los tienen).
+	Atajos: { Atajo }?,
 }
 
 -- ── Pista 1: Pradera ─────────────────────────────────────────────────────────
@@ -403,13 +422,135 @@ local Glaciar: Tema = {
 	Semilla = 3,
 }
 
+-- ── Pista 4: Volcán ──────────────────────────────────────────────────────────
+-- Basalto negro y lava. Tiene una U larga que baja hacia el sur, y un puente
+-- angosto sin muros (═) que corta la U: el atajo arriesgado.
+--
+--        3 ─────────── 4
+--      ╱                 5
+--     2                  6   ← subida (hasta el 7)
+--     ↑                  7   ← meseta
+--     │ (largada)        8
+--     │                  9   ← bajada (hasta el 9)
+--     1                  10
+--       ╲ 21 ─ 20    12 ─ 11
+--              19    13
+--              18 ══ 14   ← el puente (atajo)
+--              17    15
+--                ╲  ╱
+--                 16
+local Volcan: Tema = {
+	Nombre = "Volcán",
+	Origen = Vector3.new(1200, 100, 0),
+	Puntos = table.freeze({
+		Vector3.new(-180, 0, 140), -- 1: recta principal
+		Vector3.new(-180, 0, -120), -- 2
+		Vector3.new(-130, 0, -180), -- 3: curva norte
+		Vector3.new(100, 0, -180), -- 4: recta de arriba
+		Vector3.new(160, 0, -120), -- 5: curva (plana, antes de la subida)
+		Vector3.new(160, 0, -80), -- 6: pie de la subida
+		Vector3.new(160, 12, -20), -- 7: arriba (12 de alto)
+		Vector3.new(160, 12, 20), -- 8: fin de la meseta
+		Vector3.new(160, 0, 80), -- 9: pie de la bajada
+		Vector3.new(160, 0, 120), -- 10
+		Vector3.new(110, 0, 170), -- 11: curva
+		Vector3.new(60, 0, 170), -- 12: entrada de la U
+		Vector3.new(60, 0, 230), -- 13: brazo que baja (en este tramo sale el puente)
+		Vector3.new(60, 0, 270), -- 14
+		Vector3.new(60, 0, 380), -- 15
+		Vector3.new(0, 0, 430), -- 16: fondo de la U
+		Vector3.new(-60, 0, 380), -- 17
+		Vector3.new(-60, 0, 270), -- 18: brazo que sube (en este tramo llega el puente)
+		Vector3.new(-60, 0, 230), -- 19
+		Vector3.new(-60, 0, 170), -- 20: salida de la U
+		Vector3.new(-130, 0, 170), -- 21
+	}),
+	Checkpoints = table.freeze({
+		lugar(1, 0.3), -- línea de salida/meta
+		lugar(2, 0.5), -- entrada curva norte
+		lugar(4, 0.5), -- recta de arriba
+		lugar(6, 0.5), -- subida
+		lugar(8, 0.5), -- bajada
+		lugar(11, 0.5), -- curva
+		lugar(12, 0.5), -- entrada de la U (antes del puente)
+		-- Entre el tramo 13 y el 18 no hay checkpoints: es la U que salta el
+		-- puente.
+		lugar(19, 0.5), -- salida de la U (después del puente)
+		lugar(21, 0.5), -- vuelta a la recta
+	}),
+	CajasPoder = table.freeze({
+		fila(1, 0.6), -- recta principal
+		fila(4, 0.5), -- recta de arriba
+		fila(7, 0.5), -- meseta
+		fila(16, 0.5), -- fondo de la U (premio por no arriesgar)
+	}),
+	ColorCamino = Color3.fromRGB(55, 50, 55), -- basalto
+	MaterialCamino = "Basalt",
+	ColorMuro = Color3.fromRGB(90, 40, 30), -- roca quemada
+	MaterialMuro = "CrackedLava",
+	Decoracion = table.freeze({
+		Tipo = "Roca",
+		Separacion = 20,
+		TamanoMinimo = 2,
+		TamanoMaximo = 4,
+		Colores = table.freeze({
+			Color3.fromRGB(40, 35, 38),
+			Color3.fromRGB(70, 60, 60),
+			Color3.fromRGB(110, 45, 25),
+		}),
+		Material = "Basalt",
+	}),
+	Ambiente = table.freeze({
+		Hora = 19.2, -- casi de noche: la lava se ve mejor
+		ColorAmbiente = Color3.fromRGB(150, 90, 80),
+		Brillo = 1.8,
+		Atmosfera = table.freeze({
+			Densidad = 0.45,
+			Color = Color3.fromRGB(200, 110, 80),
+			Decaimiento = Color3.fromRGB(120, 50, 40),
+			Neblina = 2,
+			Resplandor = 0.4,
+		}),
+		Nubes = table.freeze({ Cobertura = 0.6, Densidad = 0.7, Color = Color3.fromRGB(110, 80, 80) }),
+	}),
+	Paisaje = table.freeze({
+		Tipo = "Mesetas",
+		Cantidad = 60,
+		-- El suelo es un mar de lava (solo se ve: nadie llega a tocarlo).
+		ColorSuelo = Color3.fromRGB(255, 110, 30),
+		MaterialSuelo = "CrackedLava",
+		Colores = table.freeze({
+			Color3.fromRGB(45, 40, 42),
+			Color3.fromRGB(65, 55, 55),
+			Color3.fromRGB(35, 30, 32),
+		}),
+		Material = "Basalt",
+	}),
+	Semilla = 4,
+	Atajos = table.freeze({
+		table.freeze({
+			-- Del medio del tramo 13 (brazo que baja) al medio del tramo 18
+			-- (brazo que sube).
+			Desde = Vector3.new(60, 0, 250),
+			Hasta = Vector3.new(-60, 0, 250),
+			Ancho = 20,
+			TramoSalida = 13,
+			TramoLlegada = 18,
+		}),
+	}),
+}
+
 local ConfiguracionPista = {
 	-- Las pistas, en el orden en que se corren (después de la última, vuelve a
 	-- la primera).
+	-- ¡Cuidado! La tabla de mejores tiempos guarda cada pista según su número
+	-- (ServicioTiempos): una pista nueva va AL FINAL. Si se cambia el orden, las
+	-- tablas de tiempos quedarían mezcladas entre pistas.
 	Pistas = table.freeze({
 		table.freeze(Pradera),
 		table.freeze(Canon),
 		table.freeze(Glaciar),
+		table.freeze(Volcan),
 	}),
 
 	-- Todo se levanta a esta altura (el lobby y las pistas). Así, caerse del borde
@@ -447,6 +588,10 @@ local ConfiguracionPista = {
 	-- de la mulita (ReglasPoderes.prueba lo comprueba) y más baja que los
 	-- checkpoints.
 	AlturaBarrera = 14,
+
+	-- Franjas de lava a los bordes de los atajos (solo avisan: no chocan).
+	AnchoBordeAtajo = 1.5,
+	ColorBordeAtajo = Color3.fromRGB(255, 120, 30),
 
 	-- Los checkpoints son "paredes invisibles" que hay que cruzar.
 	-- Más altas que una mulita en el aire y un poco más anchas que el camino.

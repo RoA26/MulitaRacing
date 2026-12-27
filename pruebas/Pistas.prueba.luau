@@ -15,7 +15,7 @@ local C = ConfiguracionPista
 local MATERIALES = {
 	Ground = true, WoodPlanks = true, Grass = true, Sand = true, Slate = true,
 	Glacier = true, Snow = true, Ice = true, SmoothPlastic = true, Rock = true,
-	Sandstone = true,
+	Sandstone = true, Basalt = true, CrackedLava = true,
 }
 
 type P = { X: number, Y: number, Z: number }
@@ -110,12 +110,47 @@ for _, pista in C.Pistas do
 			)
 		end
 	end
+	-- Atajos: unen dos tramos que existen, hacia adelante en la vuelta, y entre
+	-- ellos no hay ningún checkpoint (si lo hubiera, quien usa el atajo se lo
+	-- saltearía y la vuelta no contaría). Los extremos del puente caen sobre
+	-- su tramo, lejos de las puntas (el hueco del muro entra en el tramo).
+	local saltados: { [number]: boolean } = {}
+	for _, atajo in (pista :: any).Atajos or {} do
+		local s, l = atajo.TramoSalida, atajo.TramoLlegada
+		prueba.comprobar(s >= 1 and l <= n and s < l, nombre .. ": atajo entre tramos que no existen")
+		for _, lugar in pista.Checkpoints do
+			prueba.comprobar(
+				lugar.Segmento < s or lugar.Segmento > l,
+				string.format("%s: checkpoint en el tramo %d, dentro de lo que salta el atajo", nombre, lugar.Segmento)
+			)
+		end
+		for k = s + 1, l do
+			saltados[k] = true
+		end
+		prueba.comprobar(distanciaPuntoSegmento(atajo.Desde.X, atajo.Desde.Z, punto(s), punto(s + 1)) < 1, nombre .. ": el atajo no sale de su tramo")
+		prueba.comprobar(distanciaPuntoSegmento(atajo.Hasta.X, atajo.Hasta.Z, punto(l), punto(l + 1)) < 1, nombre .. ": el atajo no llega a su tramo")
+		prueba.comprobar(atajo.Desde.Y == punto(s).Y and atajo.Hasta.Y == punto(l).Y, nombre .. ": el atajo va a la altura del camino")
+		prueba.comprobar(atajo.Ancho >= 8 and atajo.Ancho < C.Ancho, nombre .. ": el atajo es más angosto que el camino (pero entra una mulita)")
+		for _, extremo in { { atajo.Desde, s }, { atajo.Hasta, l } } do
+			local p, t = extremo[1], extremo[2]
+			local margen = math.min(largoPlano(p, punto(t)), largoPlano(p, punto(t + 1)))
+			prueba.comprobar(margen >= C.Ancho / 2, nombre .. ": el atajo sale muy cerca de la punta de su tramo")
+		end
+	end
+
 	-- Ningún tramo largo sin checkpoint: si no, se podría cortar camino ahí.
-	-- (Entre dos checkpoints seguidos, como mucho 4 segmentos.)
+	-- (Entre dos checkpoints seguidos, como mucho 4 segmentos; lo que salta un
+	-- atajo no cuenta, porque ahí la falta de checkpoints es a propósito.)
 	for i = 1, #pista.Checkpoints do
 		local a = pista.Checkpoints[i].Segmento
 		local b = if i < #pista.Checkpoints then pista.Checkpoints[i + 1].Segmento else n + 1
-		prueba.comprobar(b - a <= 4, string.format("%s: muchos segmentos sin checkpoint después del %d", nombre, i))
+		local contados = 0
+		for k = a + 1, b do
+			if not saltados[k] then
+				contados += 1
+			end
+		end
+		prueba.comprobar(contados <= 4, string.format("%s: muchos segmentos sin checkpoint después del %d", nombre, i))
 	end
 
 	-- Rampa, bajada y curvas; pendientes que se puedan subir.

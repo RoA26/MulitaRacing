@@ -409,3 +409,27 @@ y cambiarla si no convence.
     (0,15 → 0,2, error 0,18 → 0,15, fallos 30 % → 25 %). La normal no cambió.
     El orden se mantiene (perfectos: difícil 84 %, normal 63 %, fácil 36 %,
     según la prueba de la IA), pero ahora una fácil puede ganar alguna.
+94. **Cuarta pista: Volcán, con un puente angosto como atajo.** Basalto negro,
+    muros de lava agrietada, suelo de lava, casi de noche y música propia
+    (oficial). La pista hace una U larga hacia el sur; un puente de 20 studs
+    de ancho (el camino tiene 40) y sin muros cruza la U: 120 studs en vez de
+    416, unos 300 menos en una vuelta de ~1.700. Es arriesgado: hay que doblar 90° para
+    entrar por un hueco del ancho del puente, cruzar 80 studs sin muros (un
+    golpe de poder te tira) y volver a doblar 90°. Quien se cae reaparece en
+    el último checkpoint, antes del puente, y pierde más de lo que ganaba.
+    Las IA no lo usan (siguen el camino largo): el atajo es para quien se
+    anime. Primero medía 16: con el derrape de la mulita (unos 6 studs al
+    doblar 90°) entraba solo con una curva perfecta; con 20 hay que doblar
+    bien y más lento, pero se puede.
+95. **El muro tiene un hueco solo del ancho del puente.** Primero se sacaba el
+    muro entero de los dos tramos (40 studs), pero así se caía también quien
+    NO tomaba el atajo y doblaba pegado al borde. Ahora ConstruirPista abre en
+    el muro un hueco del ancho del puente, calculado del propio atajo (no hay
+    que configurarlo aparte). La prueba de pistas revisa que entre los dos
+    extremos del atajo no haya checkpoints (si no, la vuelta no contaría), que
+    el puente sea más angosto que el camino y que el hueco entre en su tramo.
+96. **La tabla de mejores tiempos sigue el número de la pista.** Por eso la
+    pista nueva va al final de la lista, y quedó un aviso en
+    ConfiguracionPista: cambiar el orden mezclaría las tablas. (Cambiar a
+    nombres borraría las tablas que ya existen.)
+

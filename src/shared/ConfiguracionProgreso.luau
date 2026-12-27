@@ -55,6 +55,7 @@ local ConfiguracionProgreso = {
 		mision("Pradera2", "Termina 2 carreras en la Pradera", "Carreras", 2, 70, "Pradera"),
 		mision("Canon2", "Termina 2 carreras en el Cañón", "Carreras", 2, 70, "Cañón"),
 		mision("Glaciar2", "Termina 2 carreras en el Glaciar", "Carreras", 2, 70, "Glaciar"),
+		mision("Volcan2", "Termina 2 carreras en el Volcán", "Carreras", 2, 70, "Volcán"),
 	} :: { Mision }),
 
 	-- ── Récords y tabla de mejores tiempos ──

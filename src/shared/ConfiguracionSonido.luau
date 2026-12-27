@@ -63,6 +63,7 @@ local ConfiguracionSonido = {
 		Pradera = sonido(1846302562, 0.35),
 		["Cañón"] = sonido(1840461701, 0.35),
 		Glaciar = sonido(1840267803, 0.35),
+		["Volcán"] = sonido(1846878346, 0.35),
 	} :: { [string]: Sonido }),
 	-- Segundos que tarda una música en apagarse y la siguiente en subir.
 	TiempoCambioMusica = 2,

@@ -731,3 +731,26 @@ rendimiento en un teléfono de verdad. La lista para Aatenea está en
      errores.
    - No probado: comprar las skins nuevas una por una (usan el mismo código que
      las 6 de antes) y desplazar la lista con el dedo en un celular.
+3. **Cuarta pista: Volcán** (ConfiguracionPista, ConstruirPista; música en
+   ConfiguracionSonido y misión "Termina 2 carreras en el Volcán"). Basalto,
+   lava, casi de noche. La vuelta es la más larga (~1.700 studs) y tiene una U
+   que se puede cortar por un puente angosto sin muros (20 de ancho, 120 de
+   largo en vez de 416). Para subir al puente hay que entrar por un hueco del
+   muro y doblar 90°. Decisiones 94 a 96.
+   - Pruebas: la prueba de pistas revisa la pista nueva como las otras (curvas,
+     pendientes, checkpoints, que no se cruce con las demás) y además el
+     atajo (sin checkpoints en lo que salta, extremos sobre su tramo, más
+     angosto que el camino, hueco dentro del tramo).
+   - Probado en Studio: la pista se construye (puente, huecos del muro de
+     12 + 20 + 12, franjas de lava) y se corrió una carrera completa con 7 IA
+     sin errores: la IA tardó de 103,7 a 117,0 s.
+   - Cambio tras probar: primero al tramo le faltaba el muro entero y el
+     puente medía 16. El piloto automático se caía por el costado del puente,
+     y así podía caerse también quien no tomaba el atajo. Ahora el muro tiene
+     solo el hueco del puente, y el puente mide 20.
+   - **No probado: cruzar el puente.** El piloto automático que uso para
+     probar entra al puente pero se pasa de giro y se cae (5 veces en una
+     carrera). Es un piloto torpe (gira de golpe), así que no prueba que una
+     persona no pueda, pero tampoco que pueda. Hay que probarlo a mano
+     (docs/para-publicar.md).
+

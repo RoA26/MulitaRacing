@@ -1,6 +1,6 @@
 --!strict
 -- ConstruirPista
--- Arma el lobby y las 3 pistas con bloques, a partir de ConfiguracionPista:
+-- Arma el lobby y las pistas con bloques, a partir de ConfiguracionPista:
 -- camino, muros, decoración del tema, línea de salida y checkpoints.
 -- ¿Por qué por código y no a mano en Studio? Porque así las pistas viven en Git
 -- como texto, y cambiar su forma es cambiar unos números.
@@ -304,55 +304,112 @@ local function construirUnaPista(tema: Tema, padre: Instance): DatosPista
 	local azar = Random.new(tema.Semilla)
 	local distancia = Pista.Ancho / 2 + Pista.GrosorMuro / 2
 	local altoTotal, subida = medidasMuro()
+	-- Un muro recto de "a" a "b" (en el borde del tramo i), con su barrera
+	-- invisible encima y la decoración.
+	local function construirMuro(i: number, a: Vector3, b: Vector3)
+		local largo = (b - a).Magnitude
+		local ubicacion = CFrame.lookAt((a + b) / 2, b) * CFrame.new(0, subida, 0)
+		local muro = crearBloque("Muro" .. i, Vector3.new(Pista.GrosorMuro, altoTotal, largo), ubicacion, tema.ColorMuro, carpeta)
+		muro.Material = materialMuro
+
+		-- Barrera invisible sobre el muro: lo choca la mulita (para que un
+		-- salto no la saque de la pista), pero no la detectan los rayos
+		-- (CanQuery = false), así no tapa la cámara ni confunde al manejo.
+		local altoBarrera = Pista.AlturaBarrera - Pista.AlturaMuro
+		local ubicacionBarrera = CFrame.lookAt((a + b) / 2, b)
+			* CFrame.new(0, (Pista.AlturaMuro + Pista.AlturaBarrera) / 2, 0)
+		local barrera = crearBloque("Barrera" .. i, Vector3.new(Pista.GrosorMuro, altoBarrera, largo), ubicacionBarrera, tema.ColorMuro, carpeta)
+		barrera.Transparency = 1
+		barrera.CanTouch = false
+		barrera.CanQuery = false
+
+		-- Una pieza cada Separacion studs, sobre el muro (sin chocar).
+		local piezas = math.floor(largo / Deco.Separacion)
+		for k = 1, piezas do
+			local tamano = azar:NextNumber(Deco.TamanoMinimo, Deco.TamanoMaximo)
+			local base = a:Lerp(b, (k - 0.5) / piezas) + Vector3.new(0, Pista.AlturaMuro, 0)
+			local color = Deco.Colores[azar:NextInteger(1, #Deco.Colores)]
+			local adorno: BasePart
+			if Deco.Tipo == "Arbusto" then
+				local bola = crearBloque("Arbusto", Vector3.new(tamano, tamano, tamano), CFrame.new(base + Vector3.new(0, tamano / 3, 0)), color, carpeta)
+				bola.Shape = Enum.PartType.Ball
+				adorno = bola
+			elseif Deco.Tipo == "Cristal" then
+				-- Cuña alta y angosta, un poco torcida: parece un cristal de hielo.
+				local giro = CFrame.Angles(0, azar:NextNumber(0, 2 * math.pi), math.rad(azar:NextNumber(-15, 15)))
+				local cuna = Instance.new("WedgePart")
+				adorno = cuna
+				adorno.Size = Vector3.new(tamano / 3, tamano, tamano / 2)
+				adorno.CFrame = CFrame.new(base + Vector3.new(0, tamano / 2, 0)) * giro
+				adorno.Color = color
+				adorno.Anchored = true
+				adorno.Name = "Cristal"
+				adorno.Parent = carpeta
+			else
+				-- "Roca": un bloque torcido al azar.
+				local giro = CFrame.Angles(azar:NextNumber(0, math.pi), azar:NextNumber(0, math.pi), 0)
+				adorno = crearBloque("Roca", Vector3.new(tamano, tamano * 0.8, tamano), CFrame.new(base + Vector3.new(0, tamano / 3, 0)) * giro, color, carpeta)
+			end
+			adorno.Material = materialDeco
+			hacerFantasma(adorno)
+		end
+	end
+
+	-- Donde llega o sale un atajo, el muro tiene un hueco del ancho del puente
+	-- (y nada más: quien no toma el atajo sigue con su muro). Se guarda por
+	-- "tramo:lado" el punto del puente y su ancho.
+	local huecos: { [string]: { punto: Vector3, ancho: number } } = {}
+	local atajosHuecos = tema.Atajos
+	if atajosHuecos then
+		for _, atajo in atajosHuecos do
+			for _, extremo in { { tramo = atajo.TramoSalida, aqui = atajo.Desde, alla = atajo.Hasta }, { tramo = atajo.TramoLlegada, aqui = atajo.Hasta, alla = atajo.Desde } } do
+				-- El lado del tramo que mira hacia el otro extremo del puente.
+				local derecha = derechaDe(aplanar(punto(extremo.tramo + 1) - punto(extremo.tramo)))
+				local lado = if derecha:Dot(extremo.alla - extremo.aqui) > 0 then 1 else -1
+				huecos[extremo.tramo .. ":" .. lado] = { punto = tema.Origen + extremo.aqui, ancho = atajo.Ancho }
+			end
+		end
+	end
+
 	for i = 1, cantidad do
 		for _, lado in { -1, 1 } do
 			local a = puntoDelBorde(i, lado, distancia)
 			local b = puntoDelBorde(i + 1, lado, distancia)
-			local largo = (b - a).Magnitude
-			local ubicacion = CFrame.lookAt((a + b) / 2, b) * CFrame.new(0, subida, 0)
-			local muro = crearBloque("Muro" .. i, Vector3.new(Pista.GrosorMuro, altoTotal, largo), ubicacion, tema.ColorMuro, carpeta)
-			muro.Material = materialMuro
+			local hueco = huecos[i .. ":" .. lado]
+			if hueco then
+				-- Dos pedazos de muro, uno a cada lado del puente.
+				local direccion = (b - a).Unit
+				local donde = (hueco.punto - a):Dot(direccion)
+				construirMuro(i, a, a + direccion * (donde - hueco.ancho / 2))
+				construirMuro(i, a + direccion * (donde + hueco.ancho / 2), b)
+			else
+				construirMuro(i, a, b)
+			end
+		end
+	end
 
-			-- Barrera invisible sobre el muro: lo choca la mulita (para que un
-			-- salto no la saque de la pista), pero no la detectan los rayos
-			-- (CanQuery = false), así no tapa la cámara ni confunde al manejo.
-			local altoBarrera = Pista.AlturaBarrera - Pista.AlturaMuro
-			local ubicacionBarrera = CFrame.lookAt((a + b) / 2, b)
-				* CFrame.new(0, (Pista.AlturaMuro + Pista.AlturaBarrera) / 2, 0)
-			local barrera = crearBloque("Barrera" .. i, Vector3.new(Pista.GrosorMuro, altoBarrera, largo), ubicacionBarrera, tema.ColorMuro, carpeta)
-			barrera.Transparency = 1
-			barrera.CanTouch = false
-			barrera.CanQuery = false
-
-			-- Una pieza cada Separacion studs, sobre el muro (sin chocar).
-			local piezas = math.floor(largo / Deco.Separacion)
-			for k = 1, piezas do
-				local tamano = azar:NextNumber(Deco.TamanoMinimo, Deco.TamanoMaximo)
-				local base = a:Lerp(b, (k - 0.5) / piezas) + Vector3.new(0, Pista.AlturaMuro, 0)
-				local color = Deco.Colores[azar:NextInteger(1, #Deco.Colores)]
-				local adorno: BasePart
-				if Deco.Tipo == "Arbusto" then
-					local bola = crearBloque("Arbusto", Vector3.new(tamano, tamano, tamano), CFrame.new(base + Vector3.new(0, tamano / 3, 0)), color, carpeta)
-					bola.Shape = Enum.PartType.Ball
-					adorno = bola
-				elseif Deco.Tipo == "Cristal" then
-					-- Cuña alta y angosta, un poco torcida: parece un cristal de hielo.
-					local giro = CFrame.Angles(0, azar:NextNumber(0, 2 * math.pi), math.rad(azar:NextNumber(-15, 15)))
-					local cuna = Instance.new("WedgePart")
-					adorno = cuna
-					adorno.Size = Vector3.new(tamano / 3, tamano, tamano / 2)
-					adorno.CFrame = CFrame.new(base + Vector3.new(0, tamano / 2, 0)) * giro
-					adorno.Color = color
-					adorno.Anchored = true
-					adorno.Name = "Cristal"
-					adorno.Parent = carpeta
-				else
-					-- "Roca": un bloque torcido al azar.
-					local giro = CFrame.Angles(azar:NextNumber(0, math.pi), azar:NextNumber(0, math.pi), 0)
-					adorno = crearBloque("Roca", Vector3.new(tamano, tamano * 0.8, tamano), CFrame.new(base + Vector3.new(0, tamano / 3, 0)) * giro, color, carpeta)
-				end
-				adorno.Material = materialDeco
-				hacerFantasma(adorno)
+	-- Atajos: un puente angosto, sin muros, a la altura del camino. Va de centro
+	-- a centro de los dos tramos que une (la parte que queda encima del camino
+	-- es del mismo color y material, así no se nota). Las franjas de lava en
+	-- los bordes son solo para avisar el peligro: no chocan.
+	local atajos = tema.Atajos
+	if atajos then
+		for numero, atajo in atajos do
+			local desde, hasta = tema.Origen + atajo.Desde, tema.Origen + atajo.Hasta
+			local largo = (hasta - desde).Magnitude
+			local ubicacion = CFrame.lookAt((desde + hasta) / 2, hasta) * CFrame.new(0, -Pista.Grosor / 2, 0)
+			local puente = crearBloque("Atajo" .. numero, Vector3.new(atajo.Ancho, Pista.Grosor, largo), ubicacion, tema.ColorCamino, carpeta)
+			puente.Material = materialCamino
+			for _, lado in { -1, 1 } do
+				local franja = crearBloque(
+					"BordeAtajo" .. numero,
+					Vector3.new(Pista.AnchoBordeAtajo, 0.1, largo - Pista.Ancho),
+					ubicacion * CFrame.new(lado * (atajo.Ancho / 2 - Pista.AnchoBordeAtajo / 2), Pista.Grosor / 2 + 0.05, 0),
+					Pista.ColorBordeAtajo,
+					carpeta
+				)
+				franja.Material = Enum.Material.CrackedLava
+				hacerFantasma(franja)
 			end
 		end
 	end
