@@ -86,13 +86,23 @@ end
 -- Estela arcoíris detrás de la mulita durante el súper turbo (la ven todos).
 -- Los colores están quietos a lo largo de la estela: no parpadea.
 local function ponerEstela(mulita: BasePart, duracion: number)
-	local mitad = mulita.Size.Y / 2
+	-- Sale de atrás de la carreta (su punto "PuntoEstela", ver ArmarCarreta),
+	-- o de atrás de la mulita si no tiene carreta.
+	local base: BasePart = mulita
+	local centro = Vector3.new(0, -mulita.Size.Y / 4, mulita.Size.Z / 2)
+	local carreta = mulita:FindFirstChild("Carreta")
+	local raiz = carreta and carreta:FindFirstChild("Raiz")
+	local punto = raiz and raiz:FindFirstChild("PuntoEstela")
+	if raiz ~= nil and raiz:IsA("BasePart") and punto ~= nil and punto:IsA("Attachment") then
+		base = raiz
+		centro = punto.Position
+	end
 	local arriba = Instance.new("Attachment")
-	arriba.Position = Vector3.new(0, SuperTurbo.AnchoEstela / 2 - mitad / 2, mulita.Size.Z / 2)
-	arriba.Parent = mulita
+	arriba.Position = centro + Vector3.new(0, SuperTurbo.AnchoEstela / 2, 0)
+	arriba.Parent = base
 	local abajo = Instance.new("Attachment")
-	abajo.Position = Vector3.new(0, -SuperTurbo.AnchoEstela / 2 - mitad / 2, mulita.Size.Z / 2)
-	abajo.Parent = mulita
+	abajo.Position = centro - Vector3.new(0, SuperTurbo.AnchoEstela / 2, 0)
+	abajo.Parent = base
 	local estela = Instance.new("Trail")
 	estela.Attachment0 = arriba
 	estela.Attachment1 = abajo
@@ -107,7 +117,7 @@ local function ponerEstela(mulita: BasePart, duracion: number)
 		ColorSequenceKeypoint.new(1, Color3.fromHSV(0.8, 0.7, 1)),
 	})
 	estela.Transparency = NumberSequence.new(0.2, 1)
-	estela.Parent = mulita
+	estela.Parent = base
 	task.delay(duracion, function()
 		estela:Destroy()
 		arriba:Destroy()

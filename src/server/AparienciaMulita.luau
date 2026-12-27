@@ -4,11 +4,15 @@
 -- Las piezas no pesan (Massless), no chocan y los rayos no las ven: la física
 -- sigue siendo la de la caja, igual para todos los modelos.
 -- Se puede volver a vestir una mulita (cambiar de modelo o de colores): se
--- borran las piezas viejas y se arman las nuevas.
+-- borran las piezas viejas y se arman las nuevas. Al vestirla también se arma
+-- su carreta (ArmarCarreta): la mulita es un carromula.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
+local ConfiguracionCarreta = require(ReplicatedStorage.Compartido.ConfiguracionCarreta)
 local ConfiguracionMulitas = require(ReplicatedStorage.Compartido.ConfiguracionMulitas)
+local EstilosCarreta = require(ReplicatedStorage.Compartido.EstilosCarreta)
+local ArmarCarreta = require(script.Parent.ArmarCarreta)
 
 local Piezas = ConfiguracionMulitas.Piezas
 
@@ -58,8 +62,9 @@ local function bola(d: number): Vector3
 end
 
 -- Viste la mulita con el modelo dado. "colores" reemplaza los del modelo (las
--- skins); nil = los colores propios del modelo.
-function AparienciaMulita.vestir(mulita: BasePart, nombreModelo: string, colores: Colores?)
+-- skins); nil = los colores propios del modelo. "partes" elige el estilo de
+-- cada parte de la carreta (las skins por partes); nil = todo por defecto.
+function AparienciaMulita.vestir(mulita: BasePart, nombreModelo: string, colores: Colores?, partes: { [string]: string }?)
 	local modelo = ConfiguracionMulitas.Modelos[nombreModelo]
 	if modelo == nil then
 		modelo = ConfiguracionMulitas.Modelos[ConfiguracionMulitas.PorDefecto]
@@ -190,6 +195,7 @@ function AparienciaMulita.vestir(mulita: BasePart, nombreModelo: string, colores
 	pieza(cuerpo, carpeta, "Mono", bola(Piezas.Mono.Diametro), en(Piezas.Mono.Posicion), modelo.ColorManta, Enum.PartType.Ball)
 
 	carpeta.Parent = mulita
+	ArmarCarreta.armar(mulita, cuerpo, EstilosCarreta.resolver(ConfiguracionCarreta, partes))
 	-- Para la pantalla (qué mulita tienes elegida).
 	mulita:SetAttribute("Modelo", nombreModelo)
 end
