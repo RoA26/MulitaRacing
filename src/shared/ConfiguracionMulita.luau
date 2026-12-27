@@ -301,8 +301,8 @@ local Aparicion = {
 -- ── Interfaz del galope ─────────────────────────────────────────────────────
 -- Tamaños en píxeles de pantalla.
 local Interfaz = {
-	-- Barra de estamina. Va dentro del velocímetro (su posición está en
-	-- ConfiguracionInterfaz.Velocimetro), así que debe caber en su círculo.
+	-- Barra de estamina. Va dentro del cartel del velocímetro (su posición
+	-- está en ConfiguracionInterfaz.Velocimetro), así que debe caber en él.
 	AnchoBarra = 110,
 	AltoBarra = 14,
 

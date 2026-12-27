@@ -1014,3 +1014,20 @@ rendimiento en un teléfono de verdad. La lista para Aatenea está en
      a ese arreglo, y uno de "golpe de velocidad" de 173 studs/s en el Cañón,
      que se revisa en el punto 7). Ningún error del juego.
 
+## Décima tanda — velocímetro, súper turbo, bate y objetos rompibles (26/12/2026)
+
+### Registro de cambios
+
+1. **Velocímetro alrededor de la mulita** (Velocimetro, GalopeCliente,
+   ConfiguracionInterfaz): el arco de rayitas de abajo al centro pasa a un
+   anillo en el suelo, alrededor de tu mulita, abierto hacia adelante.
+   Verde hasta la máxima, naranja con el galope (y se agranda), arcoíris con
+   el súper turbo (y se agranda más). Abajo queda un cartel chico con el
+   número y la estamina (decisión 109). Visto en Studio: el anillo sigue a la
+   mulita, se inclina con las rampas, no tapa el camino de adelante y cambia
+   de color con el galope y el súper turbo. La primera vez el hueco quedó a
+   la derecha (la cara de arriba de un SurfaceGui está girada distinto de lo
+   que supuse); se corrigió y se volvió a ver.
+   No probado: un celular de verdad (el cartel es la mitad de ancho que el
+   velocímetro de antes, así que ocupa menos).
+

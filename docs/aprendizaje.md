@@ -960,3 +960,12 @@ lados; `Sensor` = sigue al celular, también vertical.
 (nil = el servidor). Cuando cambia, por un momento llegan posiciones viejas
 del dueño anterior, así que la validación de velocidad empieza a medir de
 cero.
+
+**SurfaceGui con `PixelsPerStud`**: en vez de un tamaño fijo en puntos, el
+dibujo tiene tantos puntos por cada stud de la pieza. Si la pieza crece, el
+dibujo crece con ella. Lo usa el anillo del velocímetro, pegado a la cara de
+arriba (`Top`) de una pieza invisible que sigue a la mulita.
+
+**`CFrame.fromMatrix(posición, derecha, arriba)`**: arma una orientación a
+partir de dos ejes. Sirve para apoyar algo sobre una pendiente: "arriba" es la
+normal del suelo (la flecha que sale perpendicular a él).

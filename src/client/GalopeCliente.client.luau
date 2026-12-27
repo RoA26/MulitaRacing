@@ -90,7 +90,7 @@ redondear(relleno, UDim.new(0.5, 0))
 
 -- El centro del círculo, medido desde abajo: encima del velocímetro.
 local circuloDesdeAbajo = Velocimetro.CentroDesdeAbajo
-	+ Velocimetro.DiametroFondo / 2
+	+ Velocimetro.AltoFondo / 2
 	+ Interfaz.SeparacionCirculo
 	+ Interfaz.TamanoCirculo / 2
 

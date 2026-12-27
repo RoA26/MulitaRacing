@@ -31,32 +31,56 @@ local ConfiguracionInterfaz = {
 		Maxima = 1,
 	}),
 
-	-- Velocímetro circular, abajo al centro, con la barra de estamina adentro.
+	-- Velocímetro: un anillo de rayitas en el suelo, alrededor de tu mulita
+	-- (en el mundo, no en la pantalla), y un cartel chico abajo al centro con
+	-- el número y la barra de estamina. Así, en un celular, lo de abajo al
+	-- centro ocupa poco y no tapa la pista.
 	Velocimetro = table.freeze({
-		-- Distancia del borde de abajo de la pantalla al centro del velocímetro.
-		CentroDesdeAbajo = 110,
-		-- Radio del arco de rayitas.
-		Radio = 85,
-		-- Cantidad de rayitas y cuánto del círculo ocupan (270° = deja un hueco
-		-- abajo, como los velocímetros de verdad).
-		Segmentos = 28,
-		AnguloTotal = 270,
-		AnchoSegmento = 6,
-		LargoSegmento = 16,
-		-- Disco oscuro de fondo, para que se lea sobre cualquier pista.
-		DiametroFondo = 210,
+		-- Cartel: distancia del borde de abajo de la pantalla a su centro.
+		CentroDesdeAbajo = 52,
+		AnchoFondo = 150,
+		AltoFondo = 76,
 		TransparenciaFondo = 0.4,
-		-- Número de velocidad, un poco arriba del centro.
+		-- Número de velocidad, en la mitad de arriba del cartel.
 		TamanoTextoVelocidad = 30,
 		AltoTextoVelocidad = 34,
-		DesplazamientoTexto = -26,
-		-- La barra de estamina va un poco abajo del centro.
-		DesplazamientoBarra = 14,
+		DesplazamientoTexto = -14,
+		-- La barra de estamina, en la mitad de abajo.
+		DesplazamientoBarra = 20,
 		ColorFondo = Color3.fromRGB(20, 20, 20),
 		ColorApagado = Color3.fromRGB(70, 70, 70),
 		-- Hasta la velocidad máxima normal, verde; lo que da el turbo, naranja.
 		ColorNormal = Color3.fromRGB(90, 200, 90),
 		ColorTurbo = Color3.fromRGB(255, 150, 40),
+
+		-- El anillo alrededor de la mulita (medidas en studs). Es una herradura
+		-- abierta hacia adelante: así nunca dibuja sobre el camino que viene.
+		Anillo = table.freeze({
+			Radio = 5,
+			-- Con turbo se agranda, despacio (TiempoTransicion), y con súper
+			-- turbo, más.
+			RadioTurbo = 5.8,
+			RadioSuperTurbo = 6.6,
+			TiempoTransicion = 0.3,
+			Segmentos = 26,
+			-- Cuánto del círculo ocupa: 250° deja abiertos 110° adelante.
+			AnguloTotal = 250,
+			AnchoSegmento = 0.3,
+			LargoSegmento = 1,
+			-- Nitidez del dibujo (puntos por stud).
+			PixelesPorStud = 30,
+			-- Altura sobre el suelo, para que no parpadee contra él.
+			AlturaSobreSuelo = 0.2,
+			-- Hasta dónde se busca el suelo debajo de la mulita. En el aire
+			-- (un salto, un golpe) el anillo sigue a la mulita.
+			LargoRayo = 10,
+			-- Las rayitas apagadas, casi transparentes: se ve solo lo encendido.
+			TransparenciaApagado = 0.75,
+			-- Súper turbo: los colores del arcoíris dan una vuelta por el anillo
+			-- en este tiempo (lento a propósito: nada de destellos). Con efectos
+			-- reducidos el arcoíris queda quieto.
+			PeriodoArcoiris = 4,
+		}),
 	}),
 
 	-- Pantalla durante la carrera.

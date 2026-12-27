@@ -562,3 +562,17 @@ y cambiarla si no convence.
      después del cambio) era optimista: la difícil gana 10 de 14, casi
      siempre Chispa (8 de 14). No se tocó nada, porque no se pidió: queda
      anotado por si se quiere más parejo.
+
+## Décima tanda — velocímetro, súper turbo, bate y objetos rompibles
+
+109. **El velocímetro pasa a un anillo en el suelo alrededor de tu mulita**
+     (Velocimetro). Ya había un velocímetro (un arco de rayitas abajo al
+     centro, de 210 puntos de ancho): se mejoró en vez de hacer otro. Las
+     rayitas se mudaron a una herradura de 5 studs de radio dibujada en el
+     suelo (una pieza invisible con un SurfaceGui), abierta 110° hacia
+     adelante para no dibujar nunca sobre el camino que viene. Verde hasta la
+     máxima, naranja con el galope (y se agranda un poco), arcoíris que corre
+     despacio con el súper turbo (y se agranda más). En la pantalla queda un
+     cartel chico (150 × 76) con el número y la estamina: en un celular, lo de
+     abajo al centro ocupa la mitad que antes. El anillo es solo tuyo (lo crea
+     tu cliente) y no choca ni lo tocan los rayos.
