@@ -9,7 +9,7 @@ después con 4 a 8. Anota lo que pase (con la hora, si puedes) y pásamelo.
   publico.
 - El control de velocidad está en "solo registrar": no castiga, solo anota.
   Durante la prueba, en el juego publicado, aprieta F9 (consola del
-  desarrollador, solo la ve la dueña del juego), elige "Servidor" y busca
+  desarrollador, solo la ve la cuenta dueña del juego), elige "Servidor" y busca
   las líneas que empiezan con `[Velocidad]`. Cópialas: así vemos si alguien sin
   trampa fue marcado. (Antes de abrir el juego al público hay que volver a
   encender el castigo: ver docs/para-publicar.md.)
