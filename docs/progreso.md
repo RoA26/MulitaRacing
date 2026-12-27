@@ -1227,12 +1227,7 @@ apagón ("Start play hasn't finished yet"); hay que cerrar y abrir Studio.
   poderes, duelo, velocidad).
 - Undécima tanda: punto 2 (10 carreras en el Cañón) y punto 4 (puente del
   Volcán, ancho 16 o 20).
-- Decimocuarta tanda (llegó el 27/12): "carromula" (mula + carreta con
-  partes con nombre, avatar sentado, vaivén solo visual, cámara/anillo/
-  salida/podio/tienda al nuevo tamaño, skins por partes sin romper las
-  actuales, rendimiento con 8, capturas de frente, lado y cámara de juego;
-  resumen de 15 líneas). No se empezó: es casi todo visual y sin Studio no
-  se puede mirar ni medir.
+- (Decimocuarta tanda "carromula": hecha, ver más abajo.)
 
 ## Decimoquinta tanda — duelos de flechas (27/12/2026)
 
@@ -1269,3 +1264,41 @@ primer error corta"). Detalles en docs/decisiones.md (119).
 - "Efectos reducidos" en pantalla, y el aviso de 1,5 s en captura (la
   captura llega tarde; el texto sí se comprobó desde el cliente).
 - Con 2 personas reales y con lag real.
+
+## Decimocuarta tanda — carromula (27/12/2026)
+
+Cada corredor es un carromula: la mulita tira de una carreta de madera con
+llantas de carro y el conductor sentado adelante con las riendas. Solo la
+base, con piezas simples. Detalles en docs/decisiones.md (120).
+
+1. **Carreta por partes** (ConfiguracionCarreta, ArmarCarreta): Carroceria,
+   Ruedas, Varas, Arnes, Asiento, Toldo (apagado), Adornos y Estela, cada
+   una en su carpeta y su función. Solo aspecto: no pesa ni choca (la masa
+   de la mulita no cambió: 50,4 con y sin carreta).
+2. **Conductor** (ConductorMulita, ConductoresSentados): el avatar real del
+   jugador, escalado y sentado; las IA, uno simple con sombrero.
+3. **Vaivén** (VaivenCarreta): atrasada en las curvas, inclinación,
+   traqueteo, cabeceo en saltos y pendientes, tambaleo en golpes, ruedas
+   que giran. Solo en pantalla.
+4. **Tamaños**: cámara más lejos y alta (más cerca en la cuenta regresiva),
+   anillo alrededor de todo el carromula, filas de la parrilla y del lobby
+   a 16. El podio y la tienda son pantallas 2D: no hubo que cambiarlos.
+5. **Skins por partes** (EstilosCarreta, campo Partes de las skins): sin
+   tocar los datos guardados; Dorada dora las ruedas.
+
+### Probado en Studio
+- Carreras completas con 8 carromulas en Pradera (×3), Cañón, Glaciar y
+  Volcán: sin errores en la consola, sin informes de velocidad, sin
+  atascos (0 reversas del piloto de prueba); en los duelos la mulita se
+  manejó sola sin trabarse.
+- Capturas de lado, de frente y con la cámara de juego (PC), y en un iPhone
+  17 Pro simulado: lobby, carrera, aviso del evento y cuenta regresiva.
+- Rendimiento: 27,5 cuadros/s con carretas contra 30,8 sin ellas, en Studio.
+
+### Sin probar
+- Rendimiento en un celular de verdad y con 8 jugadores reales (8 avatares
+  pesan más que 1 avatar y 7 IA).
+- Avatares raros (muy grandes, R6, con ropa en capas): se escalan a 4,4 de
+  alto, pero no se vieron en pantalla.
+- El panel del pique no cambió (usa la foto de la cara del jugador, no el
+  avatar sentado); no se volvió a capturar en esta tanda.

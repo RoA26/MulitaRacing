@@ -731,3 +731,43 @@ y cambiarla si no convence.
     - Celular: una capa transparente encima de todo recibe el dedo mientras
       dura el duelo; cuenta en cuanto el dedo se movió 30 puntos, sin esperar
       a que lo levante.
+
+120. **Carromula: la carreta es solo aspecto** (ConfiguracionCarreta,
+    EstilosCarreta, ArmarCarreta, ConductorMulita, VaivenCarreta,
+    ConductoresSentados; 27/12/2026).
+    - La carreta, el conductor y las riendas no pesan, no chocan y los rayos
+      no los ven. Quien choca sigue siendo la caja de la mulita (3×4×6): el
+      manejo, la velocidad, los choques entre corredores y el control de
+      trampas no cambian, y la carreta no se puede atorar en un puente o un
+      muro. Lo malo: otro carromula puede atravesar tu carreta. Es lo más
+      simple; si molesta, se puede alargar la caja más adelante (cambiaría
+      los choques, por eso no se hizo ahora).
+    - La carreta cuelga de una soldadura ("AnimacionCarreta") que cada
+      computadora mueve solo en su pantalla, como la mulita (decisión del
+      cuerpo animado). Las de más de 140 studs no se animan.
+    - Partes con nombre, una carpeta y una función cada una: Carroceria,
+      Ruedas, Varas, Arnes, Asiento, Toldo (apagado por defecto: tapa la
+      cámara), Adornos y Estela (el punto de donde sale la estela arcoíris).
+    - Conductor: el avatar real del jugador (GetHumanoidDescriptionFromUserIdAsync
+      + CreateHumanoidModelFromDescription), escalado a 4,4 studs de alto
+      para que cualquier avatar quepa; el Humanoid queda apagado
+      (EvaluateStateMachine = false). La pose sentada la pone cada cliente
+      con Transform (sirve para Motor6D y para AnimationConstraint). Las IA,
+      y el jugador mientras carga su avatar, llevan un conductor simple de
+      piezas con sombrero.
+    - Skins por partes: una skin puede traer "Partes" ({ Ruedas = "Dorada" });
+      lo que no nombra, o lo que no existe, queda por defecto. No cambia los
+      datos guardados (se sigue guardando una skin equipada por jugador).
+      Dorada ya dora el centro de las ruedas. Elegir partes sueltas en la
+      tienda queda para cuando hagamos los diseños.
+    - Tamaños: cámara 21 atrás y 8,5 arriba (antes 18 y 7), 12 atrás en la
+      cuenta regresiva (en la parrilla el de atrás tapaba); anillo centrado
+      en el carromula, radio 7,5; parrilla y lobby con filas a 16 (antes
+      12). Una parrilla en zigzag no entraba en las rectas de salida (60
+      studs).
+    - Rendimiento medido en Studio (servidor y cliente en la misma
+      computadora, ya lento de por sí): con 8 carromulas, 27,5 cuadros/s
+      contra 30,8 sin carretas (cerca de 11 %), con 28 piezas por carreta.
+      Animar la carreta casi no cuesta; lo que cuesta es dibujar piezas y
+      los avatares. Se sacaron detalles (36 → 28 piezas) y las piezas chicas
+      no hacen sombra.

@@ -1022,3 +1022,21 @@ dónde deslizó.
 
 **RunService:IsStudio()**: true si el juego corre en Studio. Sirve para
 cosas de prueba que no deben existir en el juego publicado.
+
+**Players:CreateHumanoidModelFromDescription**: arma un personaje con la
+ropa, el cuerpo y los accesorios de un jugador (la descripción se pide con
+GetHumanoidDescriptionFromUserIdAsync). Lo usamos para el conductor del
+carromula.
+
+**Humanoid.EvaluateStateMachine = false**: el Humanoid deja de decidir si
+camina, salta o se cae. Queda solo para que se vea la ropa.
+
+**Model:ScaleTo(escala)**: agranda o achica un modelo entero (también un
+avatar) sin romperlo.
+
+**Transform de una articulación (Motor6D o AnimationConstraint)**: la pose
+de esa articulación en tu pantalla. No viaja por la red: cada computadora la
+pone para sí misma, en RunService.PreSimulation.
+
+**Beam**: una cinta dibujada entre dos Attachment. Sigue a las dos puntas
+solas: así se hacen las riendas de la mano a la boca de la mulita.
