@@ -156,6 +156,12 @@ end
 local function cerrar(d: ReglasDuelo.Duelo<Piloto>)
 	local resultado = ReglasDuelo.resultado(d, C)
 	local ganador = resultado.ganador
+	if resultado.solo then
+		-- Nadie se unió: no hubo duelo. Se devuelve lo que costó.
+		for piloto in d.participantes do
+			ControlGalope.devolverEstamina(piloto, C.CostoEstamina)
+		end
+	end
 	if ganador ~= nil and Pilotos.existe(ganador) then
 		ControlGalope.darTurbo(ganador, C.DuracionTurbo, resultado.extra)
 		-- Misiones diarias ("gana un duelo de tiempo").
@@ -168,7 +174,8 @@ local function cerrar(d: ReglasDuelo.Duelo<Piloto>)
 		"Resultado",
 		if ganador ~= nil then ganador.nombre else nil,
 		resultado.aciertos,
-		resultado.empate
+		resultado.empate,
+		resultado.solo
 	)
 	duelo = nil
 	table.clear(teclasIA)

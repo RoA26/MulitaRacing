@@ -17,6 +17,7 @@ export type Config = {
 	ReaccionMinima: number,
 	IntervaloMinimo: number,
 	ExtraPorAcierto: number,
+	MinimoParticipantes: number,
 }
 
 -- Cómo le va a cada participante.
@@ -41,6 +42,9 @@ export type Duelo<K> = {
 	participantes: { [K]: Participante },
 	-- Cuántos hay (para no tener que contar la tabla).
 	cantidad: number,
+	-- Cuántos entraron en total, aunque después se hayan ido (si el rival se
+	-- desconecta, el duelo igual existió).
+	unidos: number,
 }
 
 export type Resultado<K> = {
@@ -52,6 +56,8 @@ export type Resultado<K> = {
 	empate: boolean,
 	-- Velocidad extra del turbo del ganador (0 si no hay).
 	extra: number,
+	-- Nadie se unió: no hubo duelo (se anula y se devuelve la estamina).
+	solo: boolean,
 }
 
 -- Una combinación al azar. "aleatorio" devuelve un número entre 0 y 1 (en el
@@ -75,6 +81,7 @@ function ReglasDuelo.nuevo<K>(quien: K, ahora: number, secuencia: { string }, cf
 		secuencia = secuencia,
 		participantes = {},
 		cantidad = 0,
+		unidos = 0,
 	}
 	ReglasDuelo.unir(duelo, quien, ahora)
 	return duelo
@@ -97,6 +104,7 @@ function ReglasDuelo.unir<K>(duelo: Duelo<K>, quien: K, ahora: number): boolean
 	end
 	duelo.participantes[quien] = { aciertos = 0, fallo = false, ultimaTecla = -math.huge }
 	duelo.cantidad += 1
+	duelo.unidos += 1
 	return true
 end
 
@@ -164,10 +172,13 @@ function ReglasDuelo.resultado<K>(duelo: Duelo<K>, cfg: Config): Resultado<K>
 			empate = true
 		end
 	end
-	if empate or mejor == 0 then
-		return { ganador = nil, aciertos = mejor, empate = empate, extra = 0 }
+	if duelo.unidos < cfg.MinimoParticipantes then
+		return { ganador = nil, aciertos = mejor, empate = false, extra = 0, solo = true }
 	end
-	return { ganador = ganador, aciertos = mejor, empate = false, extra = mejor * cfg.ExtraPorAcierto }
+	if empate or mejor == 0 then
+		return { ganador = nil, aciertos = mejor, empate = empate, extra = 0, solo = false }
+	end
+	return { ganador = ganador, aciertos = mejor, empate = false, extra = mejor * cfg.ExtraPorAcierto, solo = false }
 end
 
 -- Los aciertos y las horas de cada tecla de una IA: acierta cada flecha con

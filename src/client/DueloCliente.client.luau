@@ -211,7 +211,12 @@ end
 
 -- ── Pedir duelo ──────────────────────────────────────────────────────────────
 local function alPedir(_accion: string, estado: Enum.UserInputState, _entrada: InputObject): Enum.ContextActionResult
-	if estado == Enum.UserInputState.Begin and jugador:GetAttribute("Corriendo") == true then
+	-- Fuera de carrera la tecla sigue de largo (Pass): el botón B del mando
+	-- también sirve para salir de los menús, y no hay que quitárselo.
+	if jugador:GetAttribute("Corriendo") ~= true then
+		return Enum.ContextActionResult.Pass
+	end
+	if estado == Enum.UserInputState.Begin then
 		PedirDuelo:FireServer()
 	end
 	return Enum.ContextActionResult.Sink
@@ -222,7 +227,7 @@ ControlesTactiles.alTocar("Duelo", function()
 end)
 
 -- ── Avisos del servidor ──────────────────────────────────────────────────────
-AvisoDuelo.OnClientEvent:Connect(function(tipo: any, a: any, b: any, c: any)
+AvisoDuelo.OnClientEvent:Connect(function(tipo: any, a: any, b: any, c: any, d: any)
 	if tipo == "Empieza" then
 		-- a = nombres de los que están, b = hasta cuándo se puede unir, c = fin.
 		local nombres = if typeof(a) == "table" then a else {}
@@ -259,14 +264,17 @@ AvisoDuelo.OnClientEvent:Connect(function(tipo: any, a: any, b: any, c: any)
 			end
 		end
 	elseif tipo == "Resultado" then
-		-- a = nombre del ganador (o nil), b = aciertos, c = empate.
+		-- a = nombre del ganador (o nil), b = aciertos, c = empate, d = nadie se
+		-- unió.
 		terminarCombinacion()
 		task.delay(0.6, function()
 			if not enCombinacion then
 				fila.Visible = false
 			end
 		end)
-		if c == true then
+		if d == true then
+			mostrar("Nadie se unió al duelo: se anula y recuperas la estamina", C.TiempoMensaje)
+		elseif c == true then
 			mostrar("Empate en el duelo: se anula", C.TiempoMensaje)
 		elseif typeof(a) ~= "string" then
 			mostrar("Nadie acertó en el duelo", C.TiempoMensaje)

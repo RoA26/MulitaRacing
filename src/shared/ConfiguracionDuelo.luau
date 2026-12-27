@@ -74,6 +74,10 @@ local ConfiguracionDuelo = {
 	-- Velocidad extra del turbo por cada acierto, y cuánto dura. Con 5 aciertos
 	-- son 35 más (un poco más que un galope perfecto, que da 30), y dura más.
 	ExtraPorAcierto = 7,
+	-- Cuántos tienen que haber entrado al duelo para que haya ganador. Con 1
+	-- (nadie se unió) no hay duelo: se anula y se devuelve la estamina. Si no,
+	-- se podría "ganar" un duelo solo (turbo y misión gratis).
+	MinimoParticipantes = 2,
 	DuracionTurbo = 2,
 
 	-- ── IA ──

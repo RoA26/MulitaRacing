@@ -433,3 +433,18 @@ y cambiarla si no convence.
     ConfiguracionPista: cambiar el orden mezclaría las tablas. (Cambiar a
     nombres borraría las tablas que ya existen.)
 
+## Sexta tanda — auditoría de lo nuevo (punto 4)
+
+97. **Un duelo sin rivales se anula y se devuelve la estamina** (reemplaza la
+    última frase de la decisión 81). Con las misiones ("gana un duelo") eso
+    era una trampa: empezar duelos hasta que nadie se uniera daba turbo y
+    misión sin competir. Ahora hacen falta 2 participantes
+    (`MinimoParticipantes`); si el rival se une y se va, el duelo cuenta igual.
+98. **Q y el botón B del mando solo se "tragan" en carrera.** Antes, el duelo
+    se quedaba con el botón B siempre, y con mando ese botón también sirve para
+    salir de los menús.
+99. **Las escrituras en los almacenes dicen de quién son los datos.** Al
+    guardar (datos del jugador y tabla de tiempos), UpdateAsync devuelve
+    también el UserId. Así, si un jugador pide que borren sus datos (derecho
+    al olvido, RTBF), Roblox puede hacerlo solo, una vez registrado el formato
+    de clave en el Creator Hub (ver docs/para-publicar.md).

@@ -100,10 +100,18 @@ end
 local function almacenSesion(tienda: DataStore): ReglasSesion.Almacen
 	return {
 		actualizar = function(nombre: string, transformar: (any) -> any): boolean
+			-- El UserId del dueño (la clave es "jugador_<UserId>"). Se le pasa a
+			-- Roblox con cada escritura: así, si el jugador pide que borren sus
+			-- datos (derecho al olvido, RTBF), Roblox sabe que son suyos.
+			local userId = tonumber(string.match(nombre, "(%d+)$"))
 			local ok, problema = pcall(function()
 				-- Si transformar devuelve nil, UpdateAsync no escribe nada.
-				tienda:UpdateAsync(nombre, function(viejo: any)
-					return transformar(viejo)
+				tienda:UpdateAsync(nombre, function(viejo: any): (any, { number }?)
+					local nuevo = transformar(viejo)
+					if nuevo == nil then
+						return nil
+					end
+					return nuevo, if userId ~= nil then { userId } else nil
 				end)
 			end)
 			if not ok then

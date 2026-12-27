@@ -119,12 +119,14 @@ function ServicioTiempos.enviar(jugador: Player, pista: string, tiempo: number)
 	local milesimas = ReglasProgreso.milesimas(tiempo)
 	task.spawn(function()
 		local ok = pcall(function()
-			almacen:UpdateAsync(tostring(userId), function(viejo: any): any
+			almacen:UpdateAsync(tostring(userId), function(viejo: any): (any, { number }?)
 				if typeof(viejo) == "number" and viejo <= milesimas then
 					-- El guardado ya es mejor o igual: no se escribe nada.
 					return nil
 				end
-				return milesimas
+				-- El segundo valor dice de quién es el dato (para el derecho
+				-- al olvido, RTBF; ver ServicioDatos).
+				return milesimas, { userId }
 			end)
 		end)
 		if ok then

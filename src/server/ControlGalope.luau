@@ -282,6 +282,16 @@ function ControlGalope.gastarEstamina(piloto: Piloto, cantidad: number): boolean
 	return true
 end
 
+-- Devuelve estamina gastada (un duelo anulado porque nadie se unió), sin
+-- pasarse del máximo.
+function ControlGalope.devolverEstamina(piloto: Piloto, cantidad: number)
+	local estado = estados[piloto]
+	if estado == nil then
+		return
+	end
+	estado.estamina = math.min(estado.estamina + math.max(cantidad, 0), Estamina.Maxima)
+end
+
 -- Da un turbo de "extra" velocidad por "duracion" segundos (premio del duelo).
 -- Usa los mismos atributos que el turbo del galope, así la validación de
 -- velocidad y el seguimiento de la carrera ya lo aceptan. Si ya había un turbo

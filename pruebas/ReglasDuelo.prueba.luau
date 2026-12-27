@@ -80,14 +80,17 @@ do
 	prueba.igual(s[1], C.Simbolos[#C.Simbolos], "azar = 1 no se sale de la lista")
 end
 
--- ── Uno solo: gana el turbo de sus aciertos ──────────────────────────────────
+-- ── El que acierta todo gana el turbo de sus aciertos ───────────────────────
+-- (Con un rival que no acertó nada; un duelo sin rivales se anula: ver
+-- "Duelo sin rivales".)
 do
 	local d = duelo("ana")
+	ReglasDuelo.unir(d, "beto", T0)
 	apretar(d, "ana", 0.15, C.LargoCombinacion)
 	local r = ReglasDuelo.resultado(d, C)
-	prueba.igual(r.ganador, "ana", "solo: gana")
-	prueba.igual(r.aciertos, C.LargoCombinacion, "solo: todos los aciertos")
-	prueba.igual(r.extra, C.LargoCombinacion * C.ExtraPorAcierto, "solo: turbo según aciertos")
+	prueba.igual(r.ganador, "ana", "acierta todo: gana")
+	prueba.igual(r.aciertos, C.LargoCombinacion, "acierta todo: todos los aciertos")
+	prueba.igual(r.extra, C.LargoCombinacion * C.ExtraPorAcierto, "acierta todo: turbo según aciertos")
 end
 
 -- ── Quien acierta más acelera más ────────────────────────────────────────────
@@ -175,6 +178,30 @@ do -- Se van todos: nadie gana y no se rompe nada.
 	prueba.igual(d.cantidad, 0, "quitar dos veces no resta dos")
 	prueba.igual(ReglasDuelo.resultado(d, C).ganador, nil, "duelo vacío: nadie gana")
 	prueba.igual(ReglasDuelo.tecla(d, "ana", C.Simbolos[1], d.revela + 0.3, C), "no participa", "el que se fue no aprieta")
+end
+
+-- ── Duelo sin rivales ────────────────────────────────────────────────────────
+do -- Nadie se unió: aunque acierte todo, no gana (sería un turbo y una misión gratis).
+	local d = duelo("ana")
+	apretar(d, "ana", 0.15, C.LargoCombinacion)
+	local r = ReglasDuelo.resultado(d, C)
+	prueba.igual(r.ganador, nil, "solo: nadie gana")
+	prueba.igual(r.solo, true, "solo: se marca para devolver la estamina")
+	prueba.igual(r.extra, 0, "solo: sin turbo")
+end
+do -- Se unió uno y se fue: el duelo existió, gana el que quedó.
+	local d = duelo("ana")
+	ReglasDuelo.unir(d, "beto", T0)
+	ReglasDuelo.quitar(d, "beto")
+	apretar(d, "ana", 0.15, 3)
+	local r = ReglasDuelo.resultado(d, C)
+	prueba.igual(r.ganador, "ana", "el rival se fue: gana el que quedó")
+	prueba.igual(r.solo, false, "el rival se fue: no cuenta como solo")
+end
+do -- Unirse dos veces no cuenta como dos.
+	local d = duelo("ana")
+	ReglasDuelo.unir(d, "ana", T0)
+	prueba.igual(d.unidos, 1, "unirse dos veces no suma dos")
 end
 
 -- ── Lag ──────────────────────────────────────────────────────────────────────

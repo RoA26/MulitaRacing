@@ -753,4 +753,28 @@ rendimiento en un teléfono de verdad. La lista para Aatenea está en
      carrera). Es un piloto torpe (gira de golpe), así que no prueba que una
      persona no pueda, pero tampoco que pueda. Hay que probarlo a mano
      (docs/para-publicar.md).
+4. **Auditoría de todo lo nuevo** (duelo, misiones y récords, poderes, skins,
+   Volcán), leído como si fuera código de otra persona. Arreglado (decisiones
+   97 a 99):
+   - **Media: se podía "ganar" un duelo solo.** Si nadie se unía, el que lo
+     empezaba ganaba turbo y avanzaba la misión "Gana un duelo". Ahora hacen
+     falta 2 participantes; si no, se anula y se devuelve la estamina
+     (ReglasDuelo, ControlDuelo, ControlGalope, DueloCliente; 3 pruebas
+     nuevas). Probado en Studio: 4 duelos sin rivales se anularon y la
+     estamina volvió (por ejemplo, de 25 a 72).
+   - **Media: el duelo se quedaba con el botón B del mando siempre**, también
+     en los menús, donde B sirve para salir. Ahora solo en carrera.
+   - **Media: los datos guardados no decían de quién eran.** Ahora cada
+     escritura (datos del jugador y tabla de tiempos) incluye el UserId, para
+     que Roblox pueda borrarlos si el jugador lo pide (RTBF). Probado en
+     Studio: el almacén de datos muestra el UserId del jugador como dueño.
+   - De paso (baja): el puente del Volcán (decisión 95) y el aviso sobre el
+     orden de las pistas (decisión 96).
+   - Revisado sin problemas: el servidor decide todo en el duelo y en las
+     misiones (el cliente solo manda teclas o pedidos), los récords usan el
+     tiempo del servidor, el panel lee el JSON con pcall, la tela del poncho
+     no pesa ni choca, y todos los golpes pasan por la protección del poncho.
+   - No probado: el botón B con un mando real y la escritura de la tabla de
+     tiempos con el UserId (en esta sesión no hubo récord nuevo; usa el mismo
+     mecanismo que el almacén de datos, que sí se probó).
 

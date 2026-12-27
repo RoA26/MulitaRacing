@@ -922,3 +922,13 @@ cámara. Lo usa el "Zzz" del bostezo.
 **Weld.C0 que cambia**: una soldadura (Weld) une dos piezas con una distancia
 y un giro fijos (C0). Si el servidor cambia C0 un poco en cada cuadro, la pieza
 soldada gira alrededor de la otra: así gira el poncho.
+
+**ContextActionResult.Pass y Sink**: una acción de ContextActionService
+devuelve `Sink` ("esta tecla la usé yo, nadie más") o `Pass` ("no es para mí,
+que la use otro"). El duelo devuelve `Pass` fuera de carrera, así el botón B
+del mando sigue sirviendo para salir de los menús.
+
+**UpdateAsync con dos valores (RTBF)**: la función que se le da a UpdateAsync
+puede devolver, además del dato nuevo, una lista de UserIds: los dueños del
+dato. Roblox los usa para borrar los datos de un jugador que pide que lo
+olviden (derecho al olvido, en inglés "right to be forgotten").
