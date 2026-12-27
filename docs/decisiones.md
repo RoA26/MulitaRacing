@@ -506,3 +506,25 @@ y cambiarla si no convence.
      su velocidad la calcula el servidor. Es una sola autorización que se
      renueva, no una por cuadro, y la prueba comprueba que pegado a una IA ir
      a 150 se sigue castigando.
+
+## Novena tanda — pruebas repetidas sin el doble manejo
+
+105. **Un choque no abre la puerta a teletransportarse ni a ir rápido un buen
+     rato** (ReglasVelocidad). Revisando la decisión 104 aparecieron dos
+     huecos: (a) mientras una IA estaba cerca, lo permitido subía unos 20 a
+     40 studs/s, y un tramposo podía moverse a pasitos (cambiando la posición
+     sin velocidad) dentro de ese margen; (b) lo que deja un choque duraba
+     1 s + la gracia de siempre (unos 2,5 s), así que con un toque se podía
+     ir a 80 un buen rato. Ahora:
+     - Una regla nueva, que no depende de lo permitido: la suma de "velocidad
+       × tiempo" de la propia mulita tiene que explicar el camino que recorrió
+       (con 15 studs de margen en los 1,5 s de medición). Todo movimiento de
+       verdad, incluso un empujón o un choque, mueve la pieza CON velocidad;
+       un teletransporte, no.
+     - El empuje de una IA tiene su propia gracia, más corta (0,5 s en vez de
+       la de los poderes).
+     Las pruebas cubren un empujón legítimo largo, 6 empujones seguidos, y
+     tres trampas durante un empujón (salto de 80 studs, pasitos, y mantener
+     80 después del toque). Con todo eso, lo máximo que un tramposo gana con
+     un choque son unos 120 studs (menos de 2 s de carrera), y solo pegado a
+     una IA.

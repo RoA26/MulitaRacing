@@ -949,3 +949,17 @@ rendimiento en un teléfono de verdad. La lista para Aatenea está en
 6. **Lista para publicar** (docs/para-publicar.md): separada en lo que ya
    está, lo que tiene que hacer Aatenea y lo que tiene que probar a mano.
 
+## Novena tanda — pruebas repetidas sin el doble manejo (26/12/2026)
+
+### Registro de cambios
+
+1. **Empujones** (ReglasVelocidad, ConfiguracionMulita): revisado el arreglo
+   de la decisión 104. Ahora la velocidad propia de la mulita tiene que
+   explicar el camino recorrido (un teletransporte no tiene velocidad), y lo
+   que deja el toque de una IA dura 0,5 s en vez de unos 2,5 (decisión 105).
+   Pruebas nuevas en `ReglasVelocidad.prueba.luau`: empujón legítimo de 2 s,
+   6 empujones seguidos (sin castigo y sin acumularse), teletransporte de 80
+   studs durante un empujón, pasitos pegada a una IA, y mantener 80 studs/s
+   después de un toque (castigados). Probado en Studio: una carrera en la
+   Pradera con 8 mulitas sin castigos ni avisos.
+

@@ -18,6 +18,8 @@ export type Config = {
 	MargenFijo: number,
 	GraciaTrasTurbo: number,
 	GraciaTrasAutorizacion: number,
+	GraciaTrasEmpuje: number,
+	MargenTeletransporte: number,
 	FrenadoMinimo: number,
 	TiempoTolerancia: number,
 	FactorExtremo: number,
@@ -41,6 +43,8 @@ export type Muestra<T> = {
 	tiempo: number,
 	x: number,
 	z: number,
+	-- La velocidad horizontal que reportaba la pieza en ese momento.
+	rapidez: number,
 	dato: T,
 }
 
@@ -80,7 +84,7 @@ function ReglasVelocidad.anotarEmpuje(lista: { Autorizacion }, extra: number, du
 		if autorizacion.empuje then
 			-- Lo que sigue valiendo de la vieja (puede venir bajando) o la nueva,
 			-- lo que sea más: nunca se suman.
-			local vigente = ReglasVelocidad.extraVigente(autorizacion.extra, autorizacion.hasta, cfg.GraciaTrasAutorizacion, ahora, cfg)
+			local vigente = ReglasVelocidad.extraVigente(autorizacion.extra, autorizacion.hasta, cfg.GraciaTrasEmpuje, ahora, cfg)
 			autorizacion.extra = math.max(vigente, extraRecortado)
 			autorizacion.hasta = math.max(autorizacion.hasta, hasta)
 			return
@@ -109,7 +113,11 @@ end
 function ReglasVelocidad.extraAutorizado(lista: { Autorizacion }, ahora: number, cfg: Config): number
 	local total = 0
 	for i = #lista, 1, -1 do
-		local vigente = ReglasVelocidad.extraVigente(lista[i].extra, lista[i].hasta, cfg.GraciaTrasAutorizacion, ahora, cfg)
+		-- El empuje de una IA tiene una gracia más corta: la velocidad que deja
+		-- un choque no tiene por qué durar, y así un tramposo no puede usar un
+		-- toque para ir más rápido varios segundos.
+		local gracia = if lista[i].empuje then cfg.GraciaTrasEmpuje else cfg.GraciaTrasAutorizacion
+		local vigente = ReglasVelocidad.extraVigente(lista[i].extra, lista[i].hasta, gracia, ahora, cfg)
 		if vigente <= 0 then
 			table.remove(lista, i)
 		else
@@ -163,13 +171,13 @@ function ReglasVelocidad.revisar<T>(
 ): string?
 	-- Guardamos la posición de ahora y borramos las que ya no hacen falta: nos
 	-- quedamos con justo una más vieja que la ventana (el punto de partida).
-	table.insert(estado.muestras, { tiempo = ahora, x = x, z = z, dato = dato })
+	local reportada = math.sqrt(vx * vx + vz * vz)
+	table.insert(estado.muestras, { tiempo = ahora, x = x, z = z, rapidez = reportada, dato = dato })
 	while #estado.muestras >= 2 and ahora - estado.muestras[2].tiempo >= cfg.VentanaMedicion do
 		table.remove(estado.muestras, 1)
 	end
 
 	-- 1. Velocidad reportada.
-	local reportada = math.sqrt(vx * vx + vz * vz)
 	-- Muy por encima: castigo casi inmediato, pero no por un solo cuadro. Visto
 	-- en Studio: un choque entre mulitas puede dar UN cuadro a 242 studs/s (la
 	-- física separando piezas que se metieron una en otra), y eso castigaba a un
@@ -203,6 +211,26 @@ function ReglasVelocidad.revisar<T>(
 		local medida = math.sqrt(dx * dx + dz * dz) / transcurrido
 		if medida > permitida then
 			return string.format("recorrió a %.0f studs/s (máximo %.0f)", medida, permitida)
+		end
+
+		-- 3. ¿Su propia velocidad explica lo que se movió? Todo movimiento de
+		-- verdad (manejar, un turbo, un empujón, un choque) mueve la pieza
+		-- CON velocidad, así que la suma de "velocidad × tiempo" es al menos la
+		-- distancia. Un teletransporte mueve la pieza sin velocidad. Esto no
+		-- depende de lo permitido: un empujón autorizado no abre la puerta a
+		-- teletransportarse.
+		-- Se compara el CAMINO (la suma de cada pasito entre muestras) y no la
+		-- distancia en línea recta: un salto de costado alarga poco la línea
+		-- recta, pero suma entero al camino.
+		local explicada, recorrida = 0, 0
+		for i = 2, #estado.muestras do
+			local muestra, anterior = estado.muestras[i], estado.muestras[i - 1]
+			explicada += muestra.rapidez * (muestra.tiempo - anterior.tiempo)
+			local px, pz = muestra.x - anterior.x, muestra.z - anterior.z
+			recorrida += math.sqrt(px * px + pz * pz)
+		end
+		if recorrida > explicada * cfg.MargenProporcional + cfg.MargenTeletransporte then
+			return string.format("se movió %.0f studs y su velocidad explica %.0f", recorrida, explicada)
 		end
 	end
 	return nil

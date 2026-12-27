@@ -358,6 +358,48 @@ do -- Un toque de una IA lenta que la lanza (visto en Studio en la largada:
 	prueba.comprobar(lanzada(false).castigos > 0, "sin autorizar el toque, la lanzada se castigaba")
 end
 
+-- Lo que hace ValidarVelocidad mientras una IA a "velocidadIA" la toca.
+local function tocar(m: Simulada, velocidadIA: number)
+	local deMas = math.max(velocidadIA - Manejo.VelocidadMaxima, 0)
+	ReglasVelocidad.anotarEmpuje(m.autorizaciones, deMas + Validacion.ExtraChoque, Validacion.DuracionEmpuje, m.t, Validacion)
+end
+
+do -- Empujón legítimo largo: una IA en turbo la arrastra de costado 2 s
+	-- (pegadas, la IA la lleva a su velocidad), y después sigue normal.
+	local m = nueva()
+	correr(m, 3)
+	local velocidadIA = Manejo.VelocidadMaxima + Galope.Perfecto.VelocidadExtra
+	for _ = 1, math.floor(2 / DT) do
+		tocar(m, velocidadIA)
+		m.rapidez = velocidadIA
+		paso(m, 0, 0)
+	end
+	correr(m, 5)
+	sinCastigo(m, "arrastrada 2 s por una IA en turbo")
+end
+
+do -- Varios empujones seguidos: 6 choques que la lanzan a 77, cada 1,5 s,
+	-- y entre choque y choque no frena (en el aire o sin teclas).
+	local m = nueva()
+	correr(m, 3)
+	for _ = 1, 6 do
+		tocar(m, Manejo.VelocidadMaxima)
+		m.rapidez = 77
+		m.sinControlHasta = m.t + 1
+		correr(m, 1.5)
+	end
+	correr(m, 5)
+	sinCastigo(m, "6 empujones seguidos")
+	-- Y los empujones no se acumulan: queda una sola autorización.
+	local empujes = 0
+	for _, autorizacion in m.autorizaciones do
+		if autorizacion.empuje then
+			empujes += 1
+		end
+	end
+	prueba.comprobar(empujes <= 1, "los empujones seguidos no se acumulan")
+end
+
 do -- El empuje se anota en cada cuadro, pero no se suma: sigue valiendo lo
 	-- que va de más la IA, no 60 veces eso.
 	local lista: { ReglasVelocidad.Autorizacion } = {}
@@ -390,6 +432,68 @@ do -- Pegado a una IA en turbo todo el tiempo (el empuje renovado en cada
 		paso(m, 0, 0)
 	end
 	prueba.comprobar(m.castigos > 0, "pegado a una IA, igual se castiga ir a 150")
+end
+
+do -- Trampa durante un empujón: teletransportarse 80 studs mientras una IA
+	-- la toca. La autorización del empuje no alcanza para esconderlo: su
+	-- velocidad no explica ese movimiento.
+	local m = nueva()
+	correr(m, 3)
+	for i = 1, math.floor(3 / DT) do
+		tocar(m, Manejo.VelocidadMaxima)
+		if i == 60 then
+			m.x += 80
+		end
+		paso(m, 0, 0)
+	end
+	prueba.comprobar(m.castigos > 0, "teletransporte de 80 studs durante un empujón")
+end
+
+do -- Trampa durante un empujón: teletransportarse a pasitos (velocidad
+	-- reportada normal, pero la posición avanza de más) pegada a una IA.
+	local m = nueva()
+	correr(m, 3)
+	for _ = 1, math.floor(4 / DT) do
+		tocar(m, Manejo.VelocidadMaxima)
+		m.z -= 30 * DT
+		paso(m, 0, 0)
+	end
+	prueba.comprobar(m.castigos > 0, "pasitos de teletransporte pegada a una IA")
+end
+
+do -- Trampa después de un choque: un toque y después mantener 80 studs/s (un
+	-- truco de velocidad) como si fuera el choque. Se castiga enseguida que
+	-- vence lo que deja el choque.
+	local m = nueva()
+	correr(m, 3)
+	tocar(m, Manejo.VelocidadMaxima)
+	m.rapidez = 80
+	m.sinControlHasta = math.huge
+	local t0 = m.t
+	while m.castigos == 0 and m.t - t0 < 10 do
+		paso(m, 0, 0)
+	end
+	prueba.comprobar(m.castigos > 0 and m.t - t0 < 3, string.format("80 studs/s después de un toque: castigo a los %.1f s", m.t - t0))
+end
+
+do -- Cuánto puede ganar un tramposo con un choque: tras un toque, va a la
+	-- mayor velocidad que no se castiga. Lo ganado frente a ir a la máxima
+	-- normal queda acotado.
+	local mejorGanancia = 0
+	for velocidad = 50, 120, 2 do
+		local m = nueva()
+		correr(m, 3)
+		tocar(m, Manejo.VelocidadMaxima)
+		m.rapidez = velocidad
+		m.sinControlHasta = math.huge
+		local x0, t0 = m.z, m.t
+		correr(m, 6)
+		if m.castigos == 0 then
+			local ganancia = math.abs(m.z - x0) - Manejo.VelocidadMaxima * (m.t - t0)
+			mejorGanancia = math.max(mejorGanancia, ganancia)
+		end
+	end
+	prueba.comprobar(mejorGanancia < 120, string.format("un choque deja ganar a lo sumo %.0f studs", mejorGanancia))
 end
 
 do -- Golpe de velocidad enorme sostenido: castigo enseguida (en TiempoExtremo).

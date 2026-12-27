@@ -211,6 +211,14 @@ local ValidacionVelocidad = {
 	-- Segundos que se suman a la autorización de un empujón, además de lo que
 	-- dura: margen por si la mulita tarda en recuperar el agarre.
 	MargenTrasImpulso = 0.5,
+	-- Segundos después del último toque de una IA en que su empuje sigue
+	-- contando entero (más corta que GraciaTrasAutorizacion: lo que deja un
+	-- choque no dura, y así un toque no sirve para ir más rápido un buen rato).
+	GraciaTrasEmpuje = 0.5,
+	-- Studs que puede moverse una mulita de más, en la ventana de medición,
+	-- de lo que explica su propia velocidad (redondeos, la física separando
+	-- dos piezas encimadas). Un teletransporte se mueve mucho más.
+	MargenTeletransporte = 15,
 	-- Empujada por una IA: una IA cuyo centro está a menos de estos studs de
 	-- la mulita del jugador la está tocando (la caja mide 3 × 4 × 6), y si va
 	-- más rápido que la máxima, la puede arrastrar a su velocidad.
