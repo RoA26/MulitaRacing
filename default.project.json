@@ -88,6 +88,9 @@
         },
         "AvisoProgreso": {
           "$className": "RemoteEvent"
+        },
+        "AvisoTriple": {
+          "$className": "RemoteEvent"
         }
       }
     }

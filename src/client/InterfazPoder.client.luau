@@ -136,13 +136,17 @@ end
 RunService.RenderStepped:Connect(actualizar)
 
 -- ── Tecla ────────────────────────────────────────────────────────────────────
+-- Se manda la hora (del reloj del servidor) en que apretaste: el triple
+-- acierto usa el mismo botón y la necesita para juzgar el toque con lag. El
+-- servidor no se la cree del todo (ver ReglasTripleAcierto.responder).
+local function apretar()
+	UsarPoder:FireServer(Reloj.ahora())
+end
 local function alUsar(_nombre: string, estado: Enum.UserInputState, _entrada: InputObject): Enum.ContextActionResult
 	if estado == Enum.UserInputState.Begin then
-		UsarPoder:FireServer()
+		apretar()
 	end
 	return Enum.ContextActionResult.Sink
 end
 ContextActionService:BindAction("UsarPoder", alUsar, false, Enum.KeyCode.E, Enum.KeyCode.ButtonX)
-ControlesTactiles.alTocar("Poder", function()
-	UsarPoder:FireServer()
-end)
+ControlesTactiles.alTocar("Poder", apretar)

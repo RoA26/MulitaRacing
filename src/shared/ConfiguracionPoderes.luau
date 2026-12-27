@@ -1,6 +1,6 @@
 --!strict
 -- ConfiguracionPoderes
--- Las cajas de poderes de la pista y los 9 poderes. Todo lo ajustable está aquí.
+-- Las cajas de poderes de la pista y los 10 poderes. Todo lo ajustable está aquí.
 -- Los poderes son ideas propias del juego (nada de personajes ni marcas ajenas).
 -- El servidor decide qué poder toca, a quién golpea y con cuánta fuerza
 -- (ControlPoderes); los clientes solo muestran.
@@ -40,9 +40,11 @@ local Pesos = {
 	-- en el medio, donde siempre hay alguien justo adelante.
 	-- El pique sale más en el medio, donde casi siempre hay rivales cerca.
 	-- Poco: cada pique pone toda la carrera en cámara lenta un rato.
-	Adelante = table.freeze({ Rebuzno = 35, Herradura = 20, Globo = 20, Pulgas = 5, Alfalfa = 5, Bostezo = 5, Poncho = 10, Bate = 5, Pique = 4 }),
-	Medio = table.freeze({ Rebuzno = 20, Herradura = 25, Globo = 15, Pulgas = 15, Alfalfa = 10, Bostezo = 10, Poncho = 5, Bate = 15, Pique = 6 }),
-	Atras = table.freeze({ Rebuzno = 10, Herradura = 20, Globo = 10, Pulgas = 20, Alfalfa = 20, Bostezo = 15, Poncho = 5, Bate = 10, Pique = 5 }),
+	-- El triple acierto (un turbo que hay que ganarse) sale más atrás, donde
+	-- más falta hace.
+	Adelante = table.freeze({ Rebuzno = 35, Herradura = 20, Globo = 20, Pulgas = 5, Alfalfa = 5, Bostezo = 5, Poncho = 10, Bate = 5, Pique = 4, TripleAcierto = 5 }),
+	Medio = table.freeze({ Rebuzno = 20, Herradura = 25, Globo = 15, Pulgas = 15, Alfalfa = 10, Bostezo = 10, Poncho = 5, Bate = 15, Pique = 6, TripleAcierto = 10 }),
+	Atras = table.freeze({ Rebuzno = 10, Herradura = 20, Globo = 10, Pulgas = 20, Alfalfa = 20, Bostezo = 15, Poncho = 5, Bate = 10, Pique = 5, TripleAcierto = 15 }),
 }
 
 -- ── Los poderes ──────────────────────────────────────────────────────────────
@@ -183,11 +185,60 @@ local Pique = {
 	Color = Color3.fromRGB(255, 120, 60),
 }
 
+-- Triple acierto: tres pruebas de reflejos seguidas. En cada una una aguja
+-- gira en un dial y hay que apretar el botón del poder (E, X del mando o
+-- PODER en el celular) cuando pasa por la zona marcada. Cada prueba tiene la
+-- zona más chica y la aguja más rápida. Cuantos más aciertos, más turbo; fallar
+-- una no corta las siguientes. Mientras tanto se sigue manejando.
+-- El servidor juzga cada toque (ReglasTripleAcierto) con margen por el lag.
+local TripleAcierto = {
+	Nombre = "Triple acierto",
+	-- Segundos entre usar el poder y que empiece a girar la primera aguja
+	-- (para ver el dial antes), y entre una prueba y la siguiente.
+	Aviso = 0.8,
+	Pausa = 0.45,
+	-- Las tres pruebas, de la más fácil a la de reflejos extremos:
+	--   Ancho: ancho de la zona marcada (grados del dial);
+	--   Velocidad: grados por segundo que gira la aguja;
+	--   Vueltas: cuántas vueltas da antes de cerrarse (si no apretaste, es
+	--   un fallo). La zona siempre queda dentro de la primera vuelta.
+	Pruebas = table.freeze({
+		table.freeze({ Ancho = 70, Velocidad = 220, Vueltas = 1.25 }),
+		table.freeze({ Ancho = 42, Velocidad = 360, Vueltas = 1.25 }),
+		table.freeze({ Ancho = 20, Velocidad = 560, Vueltas = 1 }),
+	}),
+	-- Dónde puede caer el centro de la zona (grados desde arriba, en el
+	-- sentido del reloj): nunca pegado al arranque de la aguja.
+	CentroDesde = 80,
+	CentroHasta = 300,
+	-- Margen por lag (como el duelo): el cliente dice cuándo apretó y el
+	-- servidor lo acepta hasta este atraso (su ping, entre los dos topes).
+	MargenLagMinimo = 0.05,
+	MargenLagMaximo = 0.15,
+	-- Premio según los aciertos: turbo extra (studs/s) y segundos.
+	-- Con 3 es el "brutal": además se ve como súper turbo (estela arcoíris).
+	Premios = table.freeze({
+		table.freeze({ Extra = 15, Duracion = 1.5 }),
+		table.freeze({ Extra = 30, Duracion = 2.2 }),
+		table.freeze({ Extra = 55, Duracion = 3.2 }),
+	}),
+	-- Probabilidad de que una IA acierte cada prueba, según su dificultad.
+	IA = table.freeze({
+		Facil = table.freeze({ 0.6, 0.3, 0.08 }),
+		Normal = table.freeze({ 0.8, 0.55, 0.25 }),
+		Dificil = table.freeze({ 0.95, 0.8, 0.5 }),
+	}),
+	-- Violeta y dorado: no se confunde con el anillo verde del galope ni con
+	-- el arcoíris del súper turbo.
+	Color = Color3.fromRGB(170, 90, 255),
+	ColorZona = Color3.fromRGB(255, 205, 60),
+}
+
 local ConfiguracionPoderes = {
 	-- Interruptor general: false = no hay cajas ni poderes.
 	Activados = true,
 	-- Orden en que se muestran (y se prueban).
-	Lista = table.freeze({ "Rebuzno", "Herradura", "Pulgas", "Globo", "Alfalfa", "Bostezo", "Poncho", "Bate", "Pique" }),
+	Lista = table.freeze({ "Rebuzno", "Herradura", "Pulgas", "Globo", "Alfalfa", "Bostezo", "Poncho", "Bate", "Pique", "TripleAcierto" }),
 	Cajas = table.freeze(Cajas),
 	Pesos = table.freeze(Pesos),
 	Rebuzno = table.freeze(Rebuzno),
@@ -199,6 +250,7 @@ local ConfiguracionPoderes = {
 	Poncho = table.freeze(Poncho),
 	Bate = table.freeze(Bate),
 	Pique = table.freeze(Pique),
+	TripleAcierto = table.freeze(TripleAcierto),
 }
 
 return table.freeze(ConfiguracionPoderes)

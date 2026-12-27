@@ -53,6 +53,8 @@ local ConfiguracionSonido = {
 		Bate = sonido(9118167346, 1, 0.7),
 		-- El pique: el rebuzno, más agudo y rápido (un desafío).
 		Pique = sonido(9118862163, 1, 1.3),
+		-- El triple acierto: el brillo de la alfalfa, un poco más agudo.
+		TripleAcierto = sonido(9113248001, 0.9, 1.25),
 	} :: { [string]: Sonido }),
 
 	-- ── Cascos ──

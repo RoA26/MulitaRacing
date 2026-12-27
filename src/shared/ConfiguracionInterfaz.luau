@@ -133,6 +133,32 @@ local ConfiguracionInterfaz = {
 		ColorAvisoPoncho = Color3.fromRGB(255, 130, 110),
 	}),
 
+	-- El dial del poder "Triple acierto": a la derecha, a media altura, chico
+	-- (no tapa la pista). Redondo y violeta: no se confunde con el anillo
+	-- verde del galope (alrededor del carromula) ni con el arcoíris del
+	-- súper turbo. Los colores del poder están en ConfiguracionPoderes.
+	TripleAcierto = table.freeze({
+		Tamano = 150,
+		Margen = 30,
+		-- Altura del centro del dial (0 = arriba, 1 = abajo).
+		Altura = 0.42,
+		GrosorAguja = 5,
+		-- Puntos que dibujan la zona marcada (uno cada tantos grados).
+		GradosPorPunto = 3,
+		TamanoPunto = 9,
+		TamanoTitulo = 20,
+		TamanoTecla = 16,
+		TamanoResultado = 26,
+		TamanoFin = 30,
+		ColorFondo = Color3.fromRGB(30, 15, 50),
+		TransparenciaFondo = 0.25,
+		ColorAcierto = Color3.fromRGB(90, 230, 110),
+		ColorFallo = Color3.fromRGB(230, 70, 70),
+		ColorPendiente = Color3.fromRGB(120, 110, 140),
+		-- Segundos que queda el cartel del resultado final.
+		DuracionFin = 1.6,
+	}),
+
 	-- Botón "Opciones" (arriba a la derecha) y su panel: efectos completos o
 	-- reducidos, volumen de los sonidos y de la música.
 	Opciones = table.freeze({

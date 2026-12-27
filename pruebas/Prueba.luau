@@ -8,6 +8,7 @@ local Prueba = {}
 export type Prueba = {
 	comprobar: (condicion: boolean, mensaje: string) -> (),
 	igual: (obtenido: any, esperado: any, mensaje: string) -> (),
+	cerca: (obtenido: number, esperado: number, tolerancia: number, mensaje: string) -> (),
 	terminar: () -> (),
 }
 
@@ -30,6 +31,14 @@ function Prueba.nueva(nombre: string): Prueba
 		)
 	end
 
+	-- Para números con decimales: iguales salvo una diferencia chica.
+	local function cerca(obtenido: number, esperado: number, tolerancia: number, mensaje: string)
+		comprobar(
+			math.abs(obtenido - esperado) <= tolerancia,
+			mensaje .. " (esperaba " .. tostring(esperado) .. ", salió " .. tostring(obtenido) .. ")"
+		)
+	end
+
 	local function terminar()
 		if fallos > 0 then
 			error(nombre .. ": " .. fallos .. " de " .. total .. " comprobaciones fallaron")
@@ -37,7 +46,7 @@ function Prueba.nueva(nombre: string): Prueba
 		print(nombre .. ": " .. total .. " comprobaciones pasaron.")
 	end
 
-	return { comprobar = comprobar, igual = igual, terminar = terminar }
+	return { comprobar = comprobar, igual = igual, cerca = cerca, terminar = terminar }
 end
 
 return Prueba

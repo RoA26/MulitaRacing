@@ -1,6 +1,6 @@
 --!strict
 -- ControlPoderes
--- Las cajas de poderes y los 8 poderes, en el servidor.
+-- Las cajas de poderes y los 10 poderes, en el servidor.
 --   - Cajas: el servidor mide la distancia de cada mulita a cada caja (no se usa
 --     Touched, que el cliente dueño de la física podría falsear). Al pasar por
 --     una caja disponible, si no tienes poder, te toca uno según tu posición.
@@ -23,6 +23,7 @@ local Reloj = require(ReplicatedStorage.Compartido.Reloj)
 local ConstruirPista = require(script.Parent.ConstruirPista)
 local ControlDuelo = require(script.Parent.ControlDuelo)
 local ControlGalope = require(script.Parent.ControlGalope)
+local ControlTripleAcierto = require(script.Parent.ControlTripleAcierto)
 local LimiteMensajes = require(script.Parent.LimiteMensajes)
 local EventosProgreso = require(script.Parent.EventosProgreso)
 local Pilotos = require(script.Parent.Pilotos)
@@ -428,6 +429,10 @@ function ControlPoderes.usar(piloto: Piloto)
 	if poder == "Pique" and not ControlDuelo.retar(piloto) then
 		return
 	end
+	-- El triple acierto no va a la vez que un duelo: queda guardado.
+	if poder == "TripleAcierto" and (ControlDuelo.enCurso() or mulita:GetAttribute("EnDuelo") == true) then
+		return
+	end
 	poderDe[piloto] = nil
 	mulita:SetAttribute("Poder", nil)
 	AvisoEfecto:FireAllClients("Poder", mulita, poder)
@@ -451,6 +456,8 @@ function ControlPoderes.usar(piloto: Piloto)
 		poncho(mulita)
 	elseif poder == "Bate" then
 		bate(mulita, lista, posicion)
+	elseif poder == "TripleAcierto" then
+		ControlTripleAcierto.empezar(piloto)
 	end
 end
 
@@ -527,6 +534,27 @@ local function alCambiarFase()
 	end
 end
 
+-- Solo en Studio, para probar: poner el atributo PruebaPoder de EstadoPartida
+-- con el nombre de un poder se lo da a todos los jugadores que corren. En el
+-- juego publicado no hace nada.
+local function alPedirPrueba()
+	local poder = EstadoPartida:GetAttribute("PruebaPoder")
+	if typeof(poder) ~= "string" then
+		return
+	end
+	EstadoPartida:SetAttribute("PruebaPoder", nil)
+	if (ConfiguracionPoderes :: any)[poder] == nil or not enCarrera() then
+		return
+	end
+	for _, piloto in Pilotos.lista() do
+		local mulita = mulitaGolpeable(piloto)
+		if piloto.jugador ~= nil and mulita ~= nil then
+			poderDe[piloto] = poder
+			mulita:SetAttribute("Poder", poder)
+		end
+	end
+end
+
 -- Arranca. Se llama una sola vez, desde Principal.
 function ControlPoderes.iniciar(mundo: ConstruirPista.Mundo)
 	if not ConfiguracionPoderes.Activados then
@@ -555,12 +583,22 @@ function ControlPoderes.iniciar(mundo: ConstruirPista.Mundo)
 
 	RunService.Heartbeat:Connect(revisarCajas)
 	EstadoPartida:GetAttributeChangedSignal("Fase"):Connect(alCambiarFase)
+	if RunService:IsStudio() then
+		EstadoPartida:GetAttributeChangedSignal("PruebaPoder"):Connect(alPedirPrueba)
+	end
 	Pilotos.alQuitar(function(piloto: Piloto)
 		poderDe[piloto] = nil
 	end)
-	LimiteMensajes.conectar(UsarPoder, function(jugador: Player)
+	-- El mismo botón sirve para el triple acierto: mientras lo juegas, cada
+	-- toque es una respuesta (con la hora en que dice que apretó).
+	LimiteMensajes.conectar(UsarPoder, function(jugador: Player, hora: any)
 		local piloto = Pilotos.deJugador(jugador)
-		if piloto ~= nil then
+		if piloto == nil then
+			return
+		end
+		if ControlTripleAcierto.activo(piloto) then
+			ControlTripleAcierto.presionar(piloto, hora)
+		else
 			ControlPoderes.usar(piloto)
 		end
 	end)

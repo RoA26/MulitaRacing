@@ -15,6 +15,8 @@
 --     y el control de velocidad no castiga (ValidarVelocidad);
 --   - cada flecha se manda a los jugadores recién cuando sale, y se juzga con
 --     la hora del servidor. El cliente solo dice "en la flecha 3 apreté ▶".
+-- Ningún duelo empieza mientras alguien juega un "Triple acierto" (el evento
+-- espera a que termine; el pique queda guardado): nunca van a la vez.
 -- Al final da los premios (ControlGalope) y avisa a todos.
 
 local Players = game:GetService("Players")
@@ -25,6 +27,7 @@ local ConfiguracionDuelo = require(ReplicatedStorage.Compartido.ConfiguracionDue
 local Nombres = require(ReplicatedStorage.Compartido.Nombres)
 local Reloj = require(ReplicatedStorage.Compartido.Reloj)
 local ControlGalope = require(script.Parent.ControlGalope)
+local ControlTripleAcierto = require(script.Parent.ControlTripleAcierto)
 local EventosProgreso = require(script.Parent.EventosProgreso)
 local LimiteMensajes = require(script.Parent.LimiteMensajes)
 local Pilotos = require(script.Parent.Pilotos)
@@ -76,6 +79,11 @@ local function puedeParticipar(piloto: Piloto): boolean
 	end
 	local mulita = ServicioMulitas.obtener(piloto)
 	return mulita ~= nil and not mulita.Anchored
+end
+
+-- ¿Hay un duelo en curso? (ControlPoderes no deja empezar un triple acierto.)
+function ControlDuelo.enCurso(): boolean
+	return duelo ~= nil
 end
 
 local function marcar(piloto: Piloto, valor: boolean)
@@ -225,6 +233,10 @@ local function revisarEvento()
 	if primero < momentoEvento then
 		return
 	end
+	-- Alguien juega un triple acierto: el evento espera a que termine.
+	if ControlTripleAcierto.alguno() then
+		return
+	end
 	-- Si se pasó (había un pique y esperó demasiado), se suspende: nunca
 	-- cerca de la meta.
 	if primero > C.Evento.LimiteFraccion then
@@ -250,6 +262,9 @@ end
 -- está en curso, el poder no se gasta (ControlPoderes lo deja guardado).
 function ControlDuelo.retar(piloto: Piloto): boolean
 	if not C.Pique.Activado or not enCarrera() or duelo ~= nil or Reloj.ahora() < proximoDuelo then
+		return false
+	end
+	if ControlTripleAcierto.alguno() then
 		return false
 	end
 	if not puedeParticipar(piloto) then
