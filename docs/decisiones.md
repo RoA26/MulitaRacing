@@ -885,3 +885,66 @@ y cambiarla si no convence.
       (la votada); las otras 3 se sortean entre las 4 restantes, sin
       repetir. Cada copa deja afuera una pista distinta.
     - Votación: 5 botones, 2 arriba y 3 abajo.
+
+124. **Primera y tercera persona** (ConfiguracionMulita.Camara, CamaraMulita,
+    PreferenciasVista, ControlesVista, TransparenciaCamara, Opciones).
+    - Sin cambios de manejo, choques, velocidad ni diseños: solo cambia
+      desde dónde se mira y qué se dibuja en tu pantalla.
+    - Primera persona desde los ojos del conductor (medidos en Studio: la
+      cabeza queda 5,5 studs detrás del centro de la mulita y 2,3 arriba;
+      los ojos van en (0; 2,8; 5), con 9° hacia abajo). Se ven las manos,
+      las riendas, el lomo, la cola y las orejas, y la pista por encima.
+      Más arriba que 2,8 ya no se ven las manos.
+    - Solo en tu pantalla (LocalTransparencyModifier) no se dibujan tu
+      cabeza ni los accesorios enganchados a ella (pelo, sombrero,
+      anteojos) o al cuello (collares: en la prueba, uno cruzaba toda la
+      vista). Un accesorio va en la cabeza si su punto de enganche tiene el
+      mismo nombre que uno de la cabeza: así sirve para cualquier avatar.
+      Mirando atrás en primera persona no se dibuja nada del conductor: el
+      torso, el collar o la mochila tapaban toda la vista.
+    - Cambiar de vista: V, R1 del mando o el botón VISTA (al lado de
+      VOLVER), en cualquier momento; también la fila "Vista" de Opciones.
+      Mirar atrás: Q, L1 o el botón ATRÁS (encima de FRENAR), mientras se
+      mantiene, en las dos vistas. Ninguna tecla choca con las de antes.
+      Se usa ContextActionService como en el resto del juego (no se mezclan
+      dos sistemas de entrada).
+    - Se recuerda mientras dura la sesión (los scripts del jugador no se
+      reinician entre carreras). Guardarlo para la próxima vez que entres
+      necesitaría el servidor y los datos guardados: se deja para después
+      (lo más simple).
+    - Sin mareos: la cabeza sigue a la mulita suave y como mucho a 220° por
+      segundo, en un marco que solo gira hacia los costados (un golpe que
+      hace dar vueltas a la mulita no da vueltas la vista); el cabeceo por
+      las rampas está limitado a 15° y suavizado. Rebote chico al correr
+      (0,08 studs) e inclinación chica en las curvas (3°).
+    - "Cámara" en Opciones: normal, suave (45 %) o quieta (5 %) de esos
+      movimientos de adorno, del vaivén del súper turbo y de los temblores.
+      Con "Efectos reducidos" queda siempre en quieta.
+    - Tercera persona: la cámara sube (de 8,5 a 12,5) y se acerca (de 21 a
+      18), mirando 6 studs delante de la mulita: antes, el conductor y la
+      carreta tapaban tu mulita y solo se veían las orejas.
+    - En la largada, un carromula que queda a menos de 9 studs de la cámara
+      se ve al 75 % transparente, solo para ti. Con la cámara nueva, en la
+      parrilla el de atrás queda a 13 studs y ya no tapa; la transparencia
+      queda para cuando uno se pega por detrás (probada poniendo la cámara
+      encima de un rival: se aclara y vuelve a la normalidad al alejarse).
+    - **Sin ventaja para ninguna vista** (punto 5). Se midió en carrera, dos
+      veces por segundo y con las dos cámaras a la vez, cuántos rivales (a
+      menos de 150 studs) y cuánta pista de adelante (centro y bordes) se
+      ven sin nada en el medio.
+      - Al principio, la primera persona veía la mitad: 0,92 rivales contra
+        1,75 y 50 % de pista contra 72 %. Subir los ojos o abrir el campo de
+        visión casi no cambiaba nada (como mucho 1,07 rivales).
+      - La culpa era de tu propia mulita: la cabeza, el cuello y las orejas
+        tapan justo el pasillo de adelante, donde van los rivales. Sin ellas,
+        0,95 contra 1,02.
+      - Por eso, en primera persona esas piezas se ven al 55 % transparentes
+        (solo en tu pantalla): se siguen viendo las orejas. Con eso, en 6
+        carreras: 0,83 rivales contra 1,15 y 58 % de pista contra 71 %.
+      - Lo que queda de diferencia es la altura (la tercera persona mira
+        desde 12,5 studs, por encima de los demás). A cambio, en primera
+        persona los rivales se ven más grandes y la sensación de velocidad
+        es mayor. Se deja así; si en las pruebas con gente la tercera
+        persona gana claramente, se puede bajar un poco su altura.
+    - Rendimiento: igual en las dos vistas (unos 31-34 cuadros por segundo
+      en Studio con 8 carromulas, como antes).

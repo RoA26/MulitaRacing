@@ -1090,3 +1090,19 @@ usa la copa para sortear sus pistas.
 para que no sea más vieja que "ahora menos el ping" ni del futuro. Así el lag
 no hace perder, pero mentir solo da unas centésimas. Lo usa el Triple
 acierto.
+
+**Accesorios por punto de enganche**: cada accesorio de un avatar (pelo,
+sombrero, collar) tiene un Attachment con un nombre como HatAttachment o
+NeckAttachment, y se pega a la parte del cuerpo que tiene otro con el mismo
+nombre. Así sabemos qué va en la cabeza sin conocer el avatar: lo usa la
+primera persona para esconder solo lo que tapa los ojos.
+
+**Acciones "mientras se mantiene"**: con ContextActionService, la función
+de la acción recibe el estado de la tecla (Begin al apretar, End al soltar,
+Cancel si se pierde). Mirar atrás se prende con Begin y se apaga con End o
+Cancel.
+
+**Un módulo es una copia por cada lugar que lo carga**: `require` da la
+misma tabla a todos los scripts del juego, pero el código que corremos para
+probar desde afuera carga otra copia. Cambiar esa copia no cambia el juego:
+para probar de verdad hay que usar el juego como un jugador (teclas, clics).

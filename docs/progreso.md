@@ -1383,3 +1383,53 @@ Detalle en decisiones.md, entradas 122 (Triple acierto) y 123 (Cielo y copa).
 - El Triple acierto con lag real alto (el margen se probó en las pruebas
   de luau, no con lag simulado).
 - La música del Cielo es la de la Pradera más aguda: falta elegir una.
+
+## Decimoséptima tanda — primera y tercera persona
+
+Detalle en decisiones.md, entrada 124. Sin cambios de manejo, choques,
+velocidad ni diseños.
+
+1. **Primera persona** desde los ojos del conductor: se ven las manos, las
+   riendas, el lomo y las orejas, y la pista. Solo en tu pantalla no se
+   dibujan tu cabeza, tu pelo, tu sombrero ni tus collares, y la cabeza y
+   las orejas de tu mulita se ven medio transparentes (si no, escondían a
+   los rivales de adelante).
+2. **Cambiar de vista**: V, R1 del mando o el botón VISTA del celular, y la
+   fila "Vista" de Opciones; se recuerda mientras dura la sesión.
+   **Mirar atrás** (mientras se mantiene): Q, L1 o el botón ATRÁS, en las
+   dos vistas.
+3. **Sin mareos**: la cabeza sigue a la mulita suave y sin giros bruscos en
+   golpes o caídas; fila "Cámara" en Opciones (normal, suave, quieta), y
+   con "Efectos reducidos" queda casi quieta.
+4. **Tercera persona** más alta y cercana: ahora se ve tu mulita desde
+   atrás. Un carromula pegado a la cámara se ve transparente.
+
+### Probado en Studio
+- Con teclas de verdad (V y Q) y con clics en Opciones: las dos vistas,
+  mirar atrás en las dos, las filas nuevas (las 7 filas entran).
+- Carreras con piloto automático en las 5 pistas en las dos vistas (saltos
+  del Cielo, golpes de poderes —66 en una sesión—, reapariciones cada 45 s,
+  un duelo forzado y el Triple acierto): 0 errores en la consola.
+- Las flechas del duelo, el anillo del galope, la velocidad y el panel de
+  poderes se leen en primera persona (son de la pantalla, no del mundo).
+- Cuánto se ve (punto 5): primera persona 0,83 rivales y 58 % de la pista;
+  tercera 1,15 y 71 %. Antes de aclarar la cabeza de la mulita, la
+  primera veía la mitad.
+- Rendimiento igual en las dos vistas: primera persona 31,6 (Pradera) y
+  31,8 (Cielo); tercera 30,0–34,2 en las 5 pistas (cuadros/s con 8
+  carromulas).
+- Celular simulado (Samsung Galaxy A16): los botones VISTA y ATRÁS entran
+  sin taparse con los demás ni con el velocímetro; primera persona se ve
+  bien.
+- Capturas: primera-persona.jpg, primera-persona-rampa-cielo.jpg,
+  primera-persona-mirar-atras.jpg, tercera-persona-y-opciones.jpg,
+  tercera-persona-mirar-atras.jpg, carromula-cercano-transparente.jpg,
+  movil-primera-persona.jpg, movil-tercera-persona.jpg.
+
+### Sin probar
+- Tocar VISTA y ATRÁS con el dedo (el simulador no manda toques desde
+  aquí), el mando de verdad (R1 y L1) y un celular de verdad.
+- Si marea a alguien de verdad: falta que lo pruebe gente.
+- Las medidas de cuadros/s de la primera tanda de carreras se tiraron: el
+  piloto automático cambiaba una copia de la preferencia, no la del juego,
+  y todas esas carreras eran en tercera persona.
