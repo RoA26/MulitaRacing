@@ -22,6 +22,7 @@ local HttpService = game:GetService("HttpService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
+local ConfiguracionAyudas = require(ReplicatedStorage.Compartido.ConfiguracionAyudas)
 local ConfiguracionPista = require(ReplicatedStorage.Compartido.ConfiguracionPista)
 local ConfiguracionProgreso = require(ReplicatedStorage.Compartido.ConfiguracionProgreso)
 local ConfiguracionTienda = require(ReplicatedStorage.Compartido.ConfiguracionTienda)
@@ -42,6 +43,7 @@ local ComprarSkin = Remotos:WaitForChild("ComprarSkin") :: RemoteEvent
 local EquiparSkin = Remotos:WaitForChild("EquiparSkin") :: RemoteEvent
 local ResultadoTienda = Remotos:WaitForChild("ResultadoTienda") :: RemoteEvent
 local AvisoProgreso = Remotos:WaitForChild("AvisoProgreso") :: RemoteEvent
+local MarcarAyuda = Remotos:WaitForChild("MarcarAyuda") :: RemoteEvent
 
 local ServicioDatos = {}
 
@@ -159,6 +161,14 @@ local function publicar(jugador: Player, registro: Registro)
 	local misiones = datos.Misiones or ReglasProgreso.nuevasMisiones(dia)
 	jugador:SetAttribute("Misiones", HttpService:JSONEncode(ReglasProgreso.resumen(misiones, dia, Progreso)))
 	jugador:SetAttribute("Records", HttpService:JSONEncode(datos.Records or {}))
+	-- Las ayudas que ya vio, como texto separado por comas ("Globo,Practica").
+	local vistas: { string } = {}
+	for _, clave in ConfiguracionAyudas.Claves do
+		if datos.Ayudas ~= nil and datos.Ayudas[clave] then
+			table.insert(vistas, clave)
+		end
+	end
+	jugador:SetAttribute("Ayudas", table.concat(vistas, ","))
 end
 
 -- Cambia los datos del jugador (ya validados) y los marca para guardar.
@@ -201,6 +211,7 @@ local function cargar(jugador: Player)
 	local guardado = if bien and typeof(crudo) == "table" then crudo else {}
 	datos.Records = ReglasProgreso.normalizarRecords(guardado.Records, nombresPistas, Progreso)
 	datos.Misiones = ReglasProgreso.normalizarMisiones(guardado.Misiones, hoy(), Progreso)
+	datos.Ayudas = ReglasTienda.normalizarAyudas(guardado.Ayudas, ConfiguracionAyudas.Claves)
 	local registro: Registro = {
 		datos = datos,
 		cargado = bien,
@@ -280,6 +291,20 @@ function ServicioDatos.sumarMonedas(jugador: Player, monedas: number)
 		cambiar(jugador, registro, ReglasTienda.sumar(registro.datos, monedas, Config))
 	elseif jugador.Parent == Players then
 		monedasEnEspera[jugador] = (monedasEnEspera[jugador] or 0) + monedas
+	end
+end
+
+-- Marca una ayuda como vista (la práctica, o la ayuda de un poder o duelo).
+-- La pide el cliente al mostrarla, o ServicioPractica: solo valen las claves
+-- de ConfiguracionAyudas, y no da nada más que no volver a mostrarla.
+function ServicioDatos.marcarAyuda(jugador: Player, clave: any)
+	local registro = registros[jugador]
+	if registro == nil then
+		return
+	end
+	local nuevos = ReglasTienda.marcarAyuda(registro.datos, clave, ConfiguracionAyudas.Claves)
+	if nuevos ~= nil then
+		cambiar(jugador, registro, nuevos)
 	end
 end
 
@@ -452,6 +477,7 @@ function ServicioDatos.iniciar()
 
 	LimiteMensajes.conectar(ComprarSkin, alComprar)
 	LimiteMensajes.conectar(EquiparSkin, alEquipar)
+	LimiteMensajes.conectar(MarcarAyuda, ServicioDatos.marcarAyuda)
 end
 
 return ServicioDatos

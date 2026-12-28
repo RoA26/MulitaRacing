@@ -25,6 +25,8 @@ local ConfiguracionRed = {
 		-- Duelo de flechas: una respuesta por flecha (8 en unos 5 s), con lugar
 		-- para quien aprieta varias veces la misma.
 		TeclaDuelo = table.freeze({ Rafaga = 8, PorSegundo = 10 }),
+		-- Ayudas vistas: una por poder nuevo, muy de vez en cuando.
+		MarcarAyuda = table.freeze({ Rafaga = 4, PorSegundo = 1 }),
 	}),
 }
 

@@ -91,6 +91,9 @@
         },
         "AvisoTriple": {
           "$className": "RemoteEvent"
+        },
+        "MarcarAyuda": {
+          "$className": "RemoteEvent"
         }
       }
     }

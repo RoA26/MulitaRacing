@@ -168,4 +168,22 @@ for _, espera in esperas do
 end
 prueba.igual(ReglasTienda.esperaReintento(100, C), C.EsperaMaxima, "tope de espera")
 
+-- ── Ayudas vistas ──
+local validas = { "Practica", "Globo" }
+local limpias = ReglasTienda.normalizarAyudas({ Practica = true, Globo = "si", Inventada = true, [1] = true }, validas)
+prueba.comprobar(limpias.Practica == true, "ayuda válida se conserva")
+prueba.comprobar(limpias.Globo == nil, "solo vale true")
+prueba.comprobar((limpias :: any).Inventada == nil, "clave inventada se descarta")
+prueba.igual(next(ReglasTienda.normalizarAyudas("roto", validas)), nil, "ayudas rotas quedan vacías")
+local base = ReglasTienda.normalizar({ Monedas = 50 }, C)
+local conAyuda = ReglasTienda.marcarAyuda(base, "Globo", validas)
+prueba.comprobar(conAyuda ~= nil and (conAyuda.Ayudas :: any).Globo == true, "marca la ayuda")
+prueba.comprobar(base.Ayudas == nil, "no cambia los datos originales")
+prueba.igual(conAyuda and conAyuda.Monedas, 50, "las monedas siguen igual")
+prueba.igual(ReglasTienda.marcarAyuda(conAyuda :: any, "Globo", validas), nil, "ya vista: nada que cambiar")
+prueba.igual(ReglasTienda.marcarAyuda(base, "Inventada", validas), nil, "clave que no existe")
+prueba.igual(ReglasTienda.marcarAyuda(base, 5, validas), nil, "clave que no es texto")
+local sumados = ReglasTienda.sumar(conAyuda :: any, 10, C)
+prueba.comprobar((sumados.Ayudas :: any).Globo == true, "las ayudas pasan a la copia al sumar monedas")
+
 prueba.terminar()

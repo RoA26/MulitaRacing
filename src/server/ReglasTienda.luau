@@ -24,6 +24,9 @@ export type Datos = {
 	-- aquí solo se llevan de una copia a la otra).
 	Records: Records?,
 	Misiones: EstadoMisiones?,
+	-- Ayudas que ya vio (la práctica de la primera vez, la de cada poder y
+	-- cada duelo): clave → true. Ver ConfiguracionAyudas.
+	Ayudas: { [string]: boolean }?,
 }
 
 export type ConfigPremios = {
@@ -99,7 +102,43 @@ local function copiar(datos: Datos): Datos
 		-- pueden compartir entre copias.
 		Records = datos.Records,
 		Misiones = datos.Misiones,
+		Ayudas = datos.Ayudas,
 	}
+end
+
+-- Las ayudas guardadas, limpias: solo las claves que existen ("validas") y
+-- marcadas con true. Lo que no es una tabla queda vacío.
+function ReglasTienda.normalizarAyudas(crudo: any, validas: { string }): { [string]: boolean }
+	local limpias: { [string]: boolean } = {}
+	if typeof(crudo) ~= "table" then
+		return limpias
+	end
+	for _, clave in validas do
+		if crudo[clave] == true then
+			limpias[clave] = true
+		end
+	end
+	return limpias
+end
+
+-- Marca una ayuda como vista. Devuelve los datos nuevos, o nil si no hace
+-- falta cambiar nada (clave que no existe, o ya vista).
+function ReglasTienda.marcarAyuda(datos: Datos, clave: any, validas: { string }): Datos?
+	if typeof(clave) ~= "string" or table.find(validas, clave) == nil then
+		return nil
+	end
+	local ayudas: { [string]: boolean } = datos.Ayudas or {}
+	if ayudas[clave] then
+		return nil
+	end
+	local nuevas: { [string]: boolean } = {}
+	for k, v in ayudas do
+		nuevas[k] = v
+	end
+	nuevas[clave] = true
+	local nuevos = copiar(datos)
+	nuevos.Ayudas = nuevas
+	return nuevos
 end
 
 -- Suma monedas (sin pasar del máximo).
