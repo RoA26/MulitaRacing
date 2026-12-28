@@ -20,7 +20,7 @@ local TEXTOS: { [string]: string } = {
 	Poncho = "Poncho: {b} y ningún poder te toca por un rato",
 	Bate = "Bate: {b} y mandas a volar al de adelante",
 	Pique = "¡Pique!: {b} cerca de rivales para retarlos",
-	TripleAcierto = "Triple acierto: {b} cuando la aguja pase lo dorado",
+	TripleAcierto = "Triple acierto: {b} cuando la aguja pase por lo dorado",
 	DueloPique = "Duelo: {f} hacia donde apunta cada flecha",
 	DueloEvento = "Duelo de todos: {f} hacia donde apunta cada flecha",
 }
