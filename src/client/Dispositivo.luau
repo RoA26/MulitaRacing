@@ -1,7 +1,7 @@
 --!strict
 -- Dispositivo
 -- Con qué se está jugando: "teclado", "mando" o "tactil". Lo usan los textos
--- que nombran botones (ayudas, poder, duelo, triple acierto), para decir el
+-- que nombran botones (ayudas, poder, duelo, MaxSpeed), para decir el
 -- botón correcto.
 --   - Si hay botones táctiles en pantalla (ControlesTactiles), es "tactil":
 --     así el texto nunca nombra un botón que no se ve.

@@ -2,7 +2,7 @@
 -- ConfiguracionPractica
 -- La práctica corta para quien entra por primera vez, en el corral del lobby.
 -- Enseña haciéndolo: manejar (pasar por 3 arcos), un galope perfecto, una
--- caja de poder, un duelo de flechas y un triple acierto. Se puede saltar en
+-- caja de poder, un duelo de flechas y una lata de MaxSpeed. Se puede saltar en
 -- cualquier momento y repetir desde Opciones. No da monedas, ni misiones, ni
 -- nada que sirva en la carrera: solo enseña.
 

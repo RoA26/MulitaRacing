@@ -130,10 +130,24 @@ local ConfiguracionInterfaz = {
 		ColorAvisoPulgas = Color3.fromRGB(255, 170, 90),
 		ColorAvisoAlfalfa = Color3.fromRGB(150, 255, 120),
 		ColorAvisoSueno = Color3.fromRGB(190, 160, 255),
-		ColorAvisoPoncho = Color3.fromRGB(255, 130, 110),
+		ColorAvisoGorra = Color3.fromRGB(130, 200, 255),
 	}),
 
-	-- El dial del poder "Triple acierto": a la derecha, a media altura, chico
+	-- El aviso del batazo cuando el muñeco te alcanza: grande, arriba al
+	-- centro, con tres puntos que se encienden con cada golpe.
+	Batazo = table.freeze({
+		Altura = 0.33,
+		Ancho = 420,
+		Alto = 70,
+		TamanoTexto = 30,
+		TamanoPuntos = 26,
+		ColorTexto = Color3.fromRGB(255, 220, 120),
+		ColorAhora = Color3.fromRGB(120, 230, 255),
+		ColorFondo = Color3.fromRGB(40, 25, 10),
+		TransparenciaFondo = 0.3,
+	}),
+
+	-- El dial del poder "MaxSpeed": a la derecha, a media altura, chico
 	-- (no tapa la pista). Redondo y violeta: no se confunde con el anillo
 	-- verde del galope (alrededor del carromula) ni con el arcoíris del
 	-- súper turbo. Los colores del poder están en ConfiguracionPoderes.

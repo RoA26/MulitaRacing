@@ -6,10 +6,10 @@
 --   2. Un galope perfecto.
 --   3. Una caja de poder, y usar el poder.
 --   4. Un duelo de flechas.
---   5. Un triple acierto.
+--   5. Una lata de MaxSpeed (tres pruebas de tiempo).
 -- Empieza sola la primera vez (si tus datos dicen que nunca la viste), se
 -- puede saltar con el botón del panel y repetir desde Opciones. El servidor
--- (ServicioPractica) da la caja, el duelo y el triple acierto, y anota que ya
+-- (ServicioPractica) da la caja, el duelo y el MaxSpeed, y anota que ya
 -- la hiciste; no da ningún premio.
 -- Los textos dicen el botón según con qué juegas (Dispositivo).
 
@@ -178,9 +178,9 @@ local TEXTOS: { [Paso]: { teclado: string, mando: string, tactil: string } } = {
 		tactil = "Duelo de flechas: {f} hacia donde apunta cada una",
 	},
 	Triple = {
-		teclado = "Triple acierto: {b} cuando la aguja pase por lo dorado",
-		mando = "Triple acierto: {b} cuando la aguja pase por lo dorado",
-		tactil = "Triple acierto: {b} cuando la aguja pase por lo dorado",
+		teclado = "MaxSpeed: {b} cuando la aguja pase por lo dorado, 3 veces",
+		mando = "MaxSpeed: {b} cuando la aguja pase por lo dorado, 3 veces",
+		tactil = "MaxSpeed: {b} cuando la aguja pase por lo dorado, 3 veces",
 	},
 	Final = {
 		teclado = "¡Listo! Ya sabes jugar. La próxima carrera es de verdad",

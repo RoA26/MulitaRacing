@@ -5,6 +5,9 @@
 --   - el resultado de tu galope (perfecto, débil o perdido);
 --   - los poderes y los golpes de todos (más bajos si pasan lejos);
 --   - los objetos del escenario que se rompen;
+--   - lo que pasa después de algunos poderes (peñón roto, varilla chocada,
+--     golpes del batazo, martillo, tapa, caldero roto);
+--   - la voz de MaxSpeed en cada acierto (cuando esté grabada);
 --   - la cuenta regresiva, el "¡YA!" y la meta;
 --   - la música de cada pista, que se deforma durante tu súper turbo.
 -- Solo suena: no cambia nada del juego. El servidor avisa de poderes y golpes
@@ -38,6 +41,7 @@ local EstadoPartida = ReplicatedStorage:WaitForChild("EstadoPartida")
 local Remotos = ReplicatedStorage:WaitForChild("Remotos")
 local ResultadoGalope = Remotos:WaitForChild("ResultadoGalope") :: RemoteEvent
 local AvisoEfecto = Remotos:WaitForChild("AvisoEfecto") :: RemoteEvent
+local AvisoTriple = Remotos:WaitForChild("AvisoTriple") :: RemoteEvent
 
 -- ── Cables ───────────────────────────────────────────────────────────────────
 local carpeta = Instance.new("Folder")
@@ -114,6 +118,17 @@ local poderes: { [string]: AudioPlayer } = {}
 for nombre, datos in ConfiguracionSonido.Poderes do
 	poderes[nombre] = reproductor("Poder" .. nombre, datos, perillaEfectos)
 end
+local golpes: { [string]: AudioPlayer } = {}
+for nombre, datos in ConfiguracionSonido.Golpes do
+	golpes[nombre] = reproductor("Golpe" .. nombre, datos, perillaEfectos)
+end
+-- La voz de MaxSpeed: solo los aciertos que ya tienen audio (0 = vacío).
+local voces: { [number]: AudioPlayer? } = {}
+for indice, audio in ConfiguracionSonido.VozMaxSpeed do
+	if audio ~= 0 then
+		voces[indice] = reproductor("VozMaxSpeed" .. indice, { Audio = audio, Volumen = ConfiguracionSonido.VolumenVoz, Velocidad = 1 }, perillaEfectos)
+	end
+end
 
 -- "factor" baja el volumen (por ejemplo, por la distancia). 1 = normal.
 local function sonar(audio: AudioPlayer?, volumenBase: number, factor: number)
@@ -134,14 +149,16 @@ end
 
 -- Qué tan fuerte se oye algo que pasa en "posicion": entero cerca de la
 -- cámara, nada desde DistanciaSilencio.
-local function factorDistancia(posicion: Vector3): number
+-- "plena" y "silencio" cambian las distancias (la varilla se oye más lejos).
+local function factorDistancia(posicion: Vector3, plena: number?, silencio: number?): number
 	local camara = Workspace.CurrentCamera
 	if camara == nil then
 		return 1
 	end
 	local distancia = (camara.CFrame.Position - posicion).Magnitude
-	local plena, silencio = ConfiguracionSonido.DistanciaPlena, ConfiguracionSonido.DistanciaSilencio
-	return math.clamp(1 - (distancia - plena) / math.max(silencio - plena, 1), 0, 1)
+	local desde = plena or ConfiguracionSonido.DistanciaPlena
+	local hasta = silencio or ConfiguracionSonido.DistanciaSilencio
+	return math.clamp(1 - (distancia - desde) / math.max(hasta - desde, 1), 0, 1)
 end
 
 -- ── Galope ───────────────────────────────────────────────────────────────────
@@ -170,9 +187,32 @@ AvisoEfecto.OnClientEvent:Connect(function(tipo: any, mulita: any, poder: any)
 		end
 	elseif tipo == "Golpe" then
 		sonar(efectos.Golpe, ConfiguracionSonido.Efectos.Golpe.Volumen, factor)
+	elseif ConfiguracionSonido.Golpes[tipo] ~= nil then
+		-- Lo que pasa después de un poder. La varilla se oye desde más lejos.
+		local datos = ConfiguracionSonido.Golpes[tipo]
+		local f = if mia then 1 else factorDistancia(mulita.Position)
+		if tipo == "Varilla" then
+			f = factorDistancia(mulita.Position, ConfiguracionSonido.VarillaPlena, ConfiguracionSonido.VarillaSilencio)
+		end
+		sonar(golpes[tipo], datos.Volumen, f)
 	elseif tipo == "Rompible" then
 		-- Aquí "mulita" es el objeto que se rompió (un fardo, una vasija…).
 		sonar(efectos.Rompible, ConfiguracionSonido.Efectos.Rompible.Volumen, factor)
+	end
+end)
+
+-- ── Voz de MaxSpeed ──────────────────────────────────────────────────────────
+-- Un audio por acierto (el primero, el segundo, el tercero), si ya existe.
+local aciertosMaxSpeed = 0
+AvisoTriple.OnClientEvent:Connect(function(tipo: any, indice: any, que: any)
+	if tipo == "Empieza" then
+		aciertosMaxSpeed = 0
+	elseif tipo == "Respuesta" and que == "acierto" and typeof(indice) == "number" then
+		aciertosMaxSpeed += 1
+		local voz = voces[aciertosMaxSpeed]
+		if voz ~= nil then
+			sonar(voz, ConfiguracionSonido.VolumenVoz, 1)
+		end
 	end
 end)
 
