@@ -372,18 +372,24 @@ local Interfaz = {
 }
 
 -- ── Cámara ──────────────────────────────────────────────────────────────────
+-- Dos vistas: tercera persona (desde atrás y arriba, la de siempre) y primera
+-- persona (desde los ojos del conductor). Se cambia con V, R1 del mando o el
+-- botón VISTA, y en Opciones.
 local Camara = {
-	-- Studs detrás de la mulita y por encima de ella. Con la carreta atrás
-	-- (carromula), más lejos y más alto que antes (18 y 7): así la carreta y
-	-- el conductor no tapan a la mulita ni la pista de adelante.
-	Distancia = 21,
-	Altura = 8.5,
+	-- Tercera persona: studs detrás de la mulita y por encima de ella. Alta y
+	-- mirando un poco hacia abajo para que tu mulita se vea por encima de la
+	-- carreta y del conductor (con 21 y 8,5, visto en Studio, solo se veían
+	-- las orejas).
+	Distancia = 18,
+	Altura = 12.5,
 	-- Durante la cuenta regresiva (en la parrilla), más cerca: así el
 	-- carromula de la fila de atrás queda detrás de la cámara.
 	DistanciaCuenta = 12,
-	-- Altura sobre la mulita del punto al que mira la cámara.
-	-- Un poco arriba para ver más pista y menos lomo.
-	AlturaMirada = 3,
+	-- El punto al que mira la cámara: esta altura sobre la mulita y estos
+	-- studs por delante de ella (así la mulita queda en la parte de abajo de
+	-- la pantalla y se ve más pista).
+	AlturaMirada = 1,
+	AdelanteMirada = 6,
 	-- Qué tan rápido la cámara alcanza su lugar. Bajo = más suave pero más
 	-- atrasada en las curvas; alto = pegada a la mulita pero más brusca.
 	Suavizado = 8,
@@ -416,6 +422,64 @@ local Camara = {
 	-- Suavizado propio del campo de visión: más bajo que el de la posición, para
 	-- que la apertura del turbo se sienta como un empujón suave y no un salto.
 	SuavizadoCampoVision = 4,
+
+	-- Primera persona: desde los ojos del conductor.
+	PrimeraPersona = table.freeze({
+		-- Dónde van los ojos, en el espacio de la mulita (X al costado, Y
+		-- arriba, Z hacia atrás). Medido en Studio: la cabeza del conductor
+		-- queda en (0, 2,3, 5,5); los ojos, un poco más arriba y adelante
+		-- (más arriba que 2,8 ya no se ven las manos).
+		Ojos = Vector3.new(0, 2.8, 5),
+		-- Cabeceo hacia abajo (grados): así se ven las manos, las riendas, el
+		-- lomo y las orejas, y la pista por encima.
+		Cabeceo = 9,
+		-- Campos de visión: más abierto que en tercera persona (de cerca se ve
+		-- menos alrededor) y un poco más en el turbo y en el súper turbo.
+		CampoVisionNormal = 80,
+		CampoVisionTurbo = 88,
+		CampoVisionSuperTurbo = 94,
+		-- La cabeza sigue la dirección de la mulita con este suavizado: alto
+		-- = pegada (no se marea con el atraso), pero sin tirones.
+		SuavizadoGiro = 10,
+		-- La vista cambia de dirección como mucho a esta velocidad (grados
+		-- por segundo): en un golpe o una caída la mulita gira de golpe, y la
+		-- cámara la sigue sin un latigazo.
+		GiroMaximo = 220,
+		-- Movimiento de la cabeza al correr: un sube y baja chico (studs)
+		-- según la velocidad, y una inclinación chica en las curvas (grados).
+		-- Se multiplican por el "movimiento de cámara" de Opciones.
+		Rebote = 0.08,
+		RebotesPorStud = 0.12,
+		InclinacionCurva = 3,
+		-- La cabeza, el cuello, la crin y las orejas de TU mulita se ven medio
+		-- transparentes en primera persona (solo en tu pantalla): tapaban justo
+		-- el pasillo de adelante, donde van los rivales, y la primera persona
+		-- veía la mitad de rivales que la tercera. Así se siguen viendo las
+		-- orejas, pero no esconden a nadie.
+		PiezasAclaradas = { "Cabeza", "Cuello", "Crin", "Oreja" },
+		TransparenciaPiezas = 0.55,
+	}),
+
+	-- Mirar atrás (Q, L1 del mando o el botón ATRÁS, mientras se mantiene).
+	MirarAtras = table.freeze({
+		-- En tercera persona, la cámara se pone delante de la mulita, a esta
+		-- distancia y altura, mirando hacia atrás.
+		Distancia = 14,
+		Altura = 6,
+	}),
+
+	-- Movimiento de cámara (Opciones): cuánto de los movimientos que no son
+	-- necesarios (rebote y curva en primera persona, vaivén del súper turbo,
+	-- temblores) se usa. Con "Efectos reducidos" se usa siempre "Quieta".
+	Movimientos = table.freeze({ "Normal", "Suave", "Quieta" }),
+	FactorMovimiento = table.freeze({ Normal = 1, Suave = 0.45, Quieta = 0.05 }),
+
+	-- Un carromula que queda casi pegado a tu cámara (por ejemplo, el de
+	-- atrás en la parrilla) se vuelve transparente solo en tu pantalla.
+	TransparenciaCercano = table.freeze({
+		Distancia = 9,
+		Transparencia = 0.75,
+	}),
 }
 
 -- table.freeze solo congela la tabla de afuera, no las de adentro.

@@ -1,9 +1,12 @@
 --!strict
 -- CamaraMulita
--- Una cámara que sigue a la mulita de este jugador desde atrás y un poco arriba,
--- como en los juegos de carreras.
--- Va aparte del manejo para que cada script haga una sola cosa: si mañana
--- queremos otra cámara, no tocamos el manejo.
+-- La cámara que sigue a la mulita de este jugador. Dos vistas (PreferenciasVista):
+--   - tercera persona: desde atrás y arriba, como en los juegos de carreras;
+--   - primera persona: desde los ojos del conductor, con las manos, las
+--     riendas, el lomo y las orejas de la mulita a la vista.
+-- En las dos se puede mirar atrás mientras se mantiene Q, L1 o ATRÁS.
+-- Va aparte del manejo para que cada script haga una sola cosa: la vista no
+-- cambia nada del manejo, solo desde dónde se mira.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -14,6 +17,7 @@ local ConfiguracionMulita = require(ReplicatedStorage.Compartido.ConfiguracionMu
 local MiMulita = require(script.Parent.MiMulita)
 local Mulitas = require(ReplicatedStorage.Compartido.Mulitas)
 local PreferenciasEfectos = require(script.Parent.PreferenciasEfectos)
+local PreferenciasVista = require(script.Parent.PreferenciasVista)
 local SacudidaCamara = require(script.Parent.SacudidaCamara)
 local Reloj = require(ReplicatedStorage.Compartido.Reloj)
 local Nombres = require(ReplicatedStorage.Compartido.Nombres)
@@ -22,6 +26,8 @@ local EstadoPartida = ReplicatedStorage:WaitForChild("EstadoPartida")
 local jugador = Players.LocalPlayer
 
 local Camara = ConfiguracionMulita.Camara
+local Primera = Camara.PrimeraPersona
+local Atras = Camara.MirarAtras
 
 local mulita: BasePart? = nil
 -- Cuando aparece una mulita nueva, la cámara salta directo a su lugar en vez de
@@ -36,6 +42,19 @@ local camaraSuave: CFrame? = nil
 -- Cuánto vaivén del súper turbo hay ahora: 0 = nada, 1 = entero. Sube y baja
 -- de a poco (TransicionVaiven), para que la cámara nunca se tuerza de golpe.
 local vaiven = 0
+
+-- Primera persona: hacia dónde mira la cabeza (aplanado, ya suavizado), el
+-- cabeceo por la pendiente (radianes, suavizado), la inclinación en las
+-- curvas y los studs recorridos (para el rebote al correr).
+local rumboCabeza = Vector3.new(0, 0, -1)
+local cabeceoPendiente = 0
+local inclinacionCurva = 0
+local recorrido = 0
+
+-- Al cambiar de vista, la cámara salta a su nuevo lugar (no cruza volando).
+PreferenciasVista.alCambiar(function()
+	saltarAlLugar = true
+end)
 
 -- El rayo que busca paredes detrás de la mulita. Ignora a todas las mulitas
 -- (la propia y las demás: una mulita que pasa no es una pared) y lo que no
@@ -70,6 +89,70 @@ local function mulitaSeguida(): BasePart?
 	return mulita
 end
 
+-- Gira el vector plano "desde" hacia "hasta" como mucho "maximo" radianes.
+local function girarHacia(desde: Vector3, hasta: Vector3, maximo: number): Vector3
+	local angulo = math.acos(math.clamp(desde:Dot(hasta), -1, 1))
+	if angulo <= maximo or angulo < 1e-4 then
+		return hasta
+	end
+	-- Signo del giro (a la izquierda o a la derecha), con el producto cruz.
+	local signo = if desde:Cross(hasta).Y >= 0 then 1 else -1
+	return (CFrame.Angles(0, signo * maximo, 0) * desde).Unit
+end
+
+-- El campo de visión que toca según el turbo, en la vista actual.
+local function campoDeVision(m: BasePart, primera: boolean): (number, boolean)
+	local enTurbo = Mulitas.turboActivo(m)
+	local superHasta = m:GetAttribute("SuperTurboHasta")
+	local enSuper = typeof(superHasta) == "number"
+		and Reloj.ahora() < superHasta
+		and not PreferenciasEfectos.reducidos()
+	if primera then
+		return (if enSuper then Primera.CampoVisionSuperTurbo elseif enTurbo then Primera.CampoVisionTurbo else Primera.CampoVisionNormal), enSuper
+	end
+	return (if enSuper then Camara.CampoVisionSuperTurbo elseif enTurbo then Camara.CampoVisionTurbo else Camara.CampoVisionNormal), enSuper
+end
+
+-- Primera persona: la cámara en los ojos del conductor. Devuelve dónde va.
+local function vistaPrimeraPersona(m: BasePart, plana: Vector3, dt: number, factor: number, saltar: boolean): CFrame
+	-- La cabeza sigue a la mulita suave y sin pasar de GiroMaximo: en un golpe
+	-- la mulita gira de golpe, la vista no.
+	if saltar then
+		rumboCabeza = plana
+		cabeceoPendiente = 0
+		inclinacionCurva = 0
+	else
+		local mezcla = 1 - math.exp(-Primera.SuavizadoGiro * dt)
+		local deseado = rumboCabeza:Lerp(plana, mezcla)
+		if deseado.Magnitude > 1e-3 then
+			local anterior = rumboCabeza
+			rumboCabeza = girarHacia(anterior, deseado.Unit, math.rad(Primera.GiroMaximo) * dt)
+			-- Inclinación en las curvas: según qué tan rápido gira la cabeza.
+			local giro = math.acos(math.clamp(anterior:Dot(rumboCabeza), -1, 1)) / math.max(dt, 1e-3)
+			local lado = if anterior:Cross(rumboCabeza).Y >= 0 then 1 else -1
+			local objetivo = math.clamp(giro / 2, 0, 1) * lado * math.rad(Primera.InclinacionCurva) * factor
+			inclinacionCurva += (objetivo - inclinacionCurva) * mezcla
+		end
+		-- Cabeceo por la pendiente (rampas, bajadas), limitado y suavizado:
+		-- así se ve el camino en una rampa, pero un golpe no sacude la vista.
+		local pendiente = math.clamp(math.asin(math.clamp(m.CFrame.LookVector.Y, -1, 1)), math.rad(-15), math.rad(15))
+		cabeceoPendiente += (pendiente - cabeceoPendiente) * mezcla
+	end
+
+	-- Rebote chico al correr, según los studs recorridos.
+	local velocidad = m.AssemblyLinearVelocity
+	recorrido += Vector3.new(velocidad.X, 0, velocidad.Z).Magnitude * dt
+	local rebote = math.sin(recorrido * 2 * math.pi * Primera.RebotesPorStud) * Primera.Rebote * factor
+
+	-- Los ojos, en un marco que solo gira hacia los costados (sin las
+	-- vueltas de la mulita en un golpe).
+	local marco = CFrame.lookAt(m.Position, m.Position + rumboCabeza)
+	local ojos = marco:PointToWorldSpace(Primera.Ojos) + Vector3.new(0, rebote, 0)
+	local mirar = if PreferenciasVista.mirandoAtras() then -rumboCabeza else rumboCabeza
+	local cabeceo = if PreferenciasVista.mirandoAtras() then 0 else cabeceoPendiente - math.rad(Primera.Cabeceo)
+	return CFrame.lookAt(ojos, ojos + mirar) * CFrame.Angles(cabeceo, 0, inclinacionCurva)
+end
+
 local function actualizarCamara(dt: number)
 	local m = mulitaSeguida()
 	if m == nil or m.Parent == nil then
@@ -99,39 +182,60 @@ local function actualizarCamara(dt: number)
 		ultimaPlana = plana
 	end
 
-	-- Lugar ideal de la cámara: detrás y arriba. Mira a un punto sobre la mulita.
-	-- En la cuenta regresiva, más cerca: en la parrilla el carromula de
-	-- atrás está a una fila (16 studs) y taparía la vista. Al largar, la
-	-- cámara se aleja suave hasta su distancia normal.
-	local cuenta = EstadoPartida:GetAttribute("Fase") == Nombres.Fases.CuentaRegresiva
-	local distancia = if cuenta then Camara.DistanciaCuenta else Camara.Distancia
-	local posicion = m.Position - plana * distancia + Vector3.new(0, Camara.Altura, 0)
-	local puntoMirado = m.Position + Vector3.new(0, Camara.AlturaMirada, 0)
-
-	-- CFrame.lookAt arma una posición que mira hacia otro punto.
-	local objetivo = CFrame.lookAt(posicion, puntoMirado)
-
-	-- Campo de visión: más abierto durante el turbo, y más todavía en el súper
-	-- turbo (salvo con efectos reducidos).
-	local enTurbo = Mulitas.turboActivo(m)
-	local superHasta = m:GetAttribute("SuperTurboHasta")
-	local enSuper = typeof(superHasta) == "number"
-		and Reloj.ahora() < superHasta
-		and not PreferenciasEfectos.reducidos()
-	local campoObjetivo = if enSuper
-		then Camara.CampoVisionSuperTurbo
-		elseif enTurbo then Camara.CampoVisionTurbo
-		else Camara.CampoVisionNormal
+	-- Cuánto movimiento "de adorno" se usa (Opciones; casi nada con efectos
+	-- reducidos).
+	local factor = PreferenciasVista.factorMovimiento()
+	local primera = PreferenciasVista.primeraPersona()
+	local campoObjetivo, enSuper = campoDeVision(m, primera)
 
 	-- El vaivén del súper turbo: una onda lenta (seno) que inclina la cámara
 	-- de un lado al otro y abre y cierra un poco el campo de visión.
 	local pasoVaiven = dt / Camara.TransicionVaiven
 	vaiven = if enSuper then math.min(vaiven + pasoVaiven, 1) else math.max(vaiven - pasoVaiven, 0)
 	local onda = math.sin(Reloj.ahora() * 2 * math.pi / Camara.PeriodoVaiven)
-	local inclinacion = math.rad(Camara.InclinacionSuperTurbo) * onda * vaiven
+	local inclinacion = math.rad(Camara.InclinacionSuperTurbo) * onda * vaiven * factor
 	-- La respiración va con la onda corrida un cuarto de vuelta (coseno): así
 	-- se abre cuando la cámara pasa por el medio, como un columpio.
-	campoObjetivo += Camara.RespiracionSuperTurbo * math.cos(Reloj.ahora() * 2 * math.pi / Camara.PeriodoVaiven) * vaiven
+	campoObjetivo += Camara.RespiracionSuperTurbo * math.cos(Reloj.ahora() * 2 * math.pi / Camara.PeriodoVaiven) * vaiven * factor
+
+	-- Temblor de un golpe o un choque (0 si no hay, o con efectos reducidos).
+	local temblor = SacudidaCamara.desplazamiento() * factor
+
+	if primera then
+		local saltar = saltarAlLugar
+		saltarAlLugar = false
+		local cf = vistaPrimeraPersona(m, plana, dt, factor, saltar)
+		camaraSuave = nil
+		if saltar then
+			camara.FieldOfView = campoObjetivo
+		else
+			local mezclaCampo = 1 - math.exp(-Camara.SuavizadoCampoVision * dt)
+			camara.FieldOfView += (campoObjetivo - camara.FieldOfView) * mezclaCampo
+		end
+		camara.CFrame = (cf + temblor) * CFrame.Angles(0, 0, inclinacion)
+		return
+	end
+
+	-- Tercera persona. Lugar ideal de la cámara: detrás y arriba, mirando a un
+	-- punto un poco adelante de la mulita. Mirando atrás: delante de la mulita,
+	-- mirando hacia atrás.
+	-- En la cuenta regresiva, más cerca: en la parrilla el carromula de
+	-- atrás está a una fila (16 studs) y taparía la vista. Al largar, la
+	-- cámara se aleja suave hasta su distancia normal.
+	local posicion: Vector3
+	local puntoMirado: Vector3
+	if PreferenciasVista.mirandoAtras() then
+		posicion = m.Position + plana * Atras.Distancia + Vector3.new(0, Atras.Altura, 0)
+		puntoMirado = m.Position - plana * Camara.AdelanteMirada + Vector3.new(0, Camara.AlturaMirada, 0)
+	else
+		local cuenta = EstadoPartida:GetAttribute("Fase") == Nombres.Fases.CuentaRegresiva
+		local distancia = if cuenta then Camara.DistanciaCuenta else Camara.Distancia
+		posicion = m.Position - plana * distancia + Vector3.new(0, Camara.Altura, 0)
+		puntoMirado = m.Position + plana * Camara.AdelanteMirada + Vector3.new(0, Camara.AlturaMirada, 0)
+	end
+
+	-- CFrame.lookAt arma una posición que mira hacia otro punto.
+	local objetivo = CFrame.lookAt(posicion, puntoMirado)
 
 	-- Si la mulita se teletransportó (quedó muy lejos de la cámara), saltamos.
 	local anterior = camaraSuave
@@ -157,8 +261,6 @@ local function actualizarCamara(dt: number)
 	-- final, sobre la posición ya suavizada, así nunca atraviesa un muro.
 	local haciaCamara = suave.Position - puntoMirado
 	local pared = Workspace:Raycast(puntoMirado, haciaCamara, parametrosPared)
-	-- Temblor de un golpe o un choque (0 si no hay, o con efectos reducidos).
-	local temblor = SacudidaCamara.desplazamiento()
 	if pared ~= nil then
 		local libre = math.max((pared.Position - puntoMirado).Magnitude - Camara.MargenPared, 0)
 		camara.CFrame = (suave + (haciaCamara.Unit * libre - haciaCamara) + temblor) * CFrame.Angles(0, 0, inclinacion)

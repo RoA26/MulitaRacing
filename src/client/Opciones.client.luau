@@ -6,6 +6,9 @@
 --   - Sonido: 100 % → 60 % → 30 % → apagado (PreferenciasSonido);
 --   - Música: 100 % → 50 % → apagada;
 --   - Calidad: Automática → Alta → Media → Baja (CalidadGrafica);
+--   - Vista: tercera persona / primera persona (PreferenciasVista; también
+--     con V, R1 o el botón VISTA);
+--   - Cámara: cuánto se mueve (normal → suave → quieta);
 --   - Cuadros por segundo: un contador chico al lado del botón, apagado al
 --     empezar (sirve para ver si el juego va fluido en un celular).
 -- Antes había un botón suelto solo para los efectos; juntar todo en un panel
@@ -20,6 +23,7 @@ local CalidadGrafica = require(script.Parent.CalidadGrafica)
 local EscalaInterfaz = require(script.Parent.EscalaInterfaz)
 local PreferenciasEfectos = require(script.Parent.PreferenciasEfectos)
 local PreferenciasSonido = require(script.Parent.PreferenciasSonido)
+local PreferenciasVista = require(script.Parent.PreferenciasVista)
 
 local Estilo = ConfiguracionInterfaz.Opciones
 
@@ -75,6 +79,8 @@ local filaEfectos = fila("Efectos", PreferenciasEfectos.alternar)
 local filaSonido = fila("Sonido", PreferenciasSonido.siguienteEfectos)
 local filaMusica = fila("Musica", PreferenciasSonido.siguienteMusica)
 local filaCalidad = fila("Calidad", CalidadGrafica.siguiente)
+local filaVista = fila("Vista", PreferenciasVista.alternarVista)
+local filaMovimiento = fila("MovimientoCamara", PreferenciasVista.siguienteMovimiento)
 
 -- Contador de cuadros por segundo: a la izquierda del botón Opciones.
 local contador = crearBoton(
@@ -119,6 +125,11 @@ function actualizar()
 		then "Calidad: Auto · " .. CalidadGrafica.nombre()
 		else "Calidad: " .. elegida
 	filaContador.Text = if contador.Visible then "Cuadros/s: visible" else "Cuadros/s: oculto"
+	filaVista.Text = if PreferenciasVista.primeraPersona() then "Vista: 1ª persona" else "Vista: 3ª persona"
+	-- Con efectos reducidos la cámara queda casi quieta igual: se avisa.
+	filaMovimiento.Text = if PreferenciasEfectos.reducidos()
+		then "Cámara: quieta (efectos)"
+		else "Cámara: " .. string.lower(PreferenciasVista.movimiento())
 end
 actualizar()
 PreferenciasEfectos.alCambiar(function()
@@ -126,6 +137,7 @@ PreferenciasEfectos.alCambiar(function()
 end)
 PreferenciasSonido.alCambiar(actualizar)
 CalidadGrafica.alCambiar(actualizar)
+PreferenciasVista.alCambiar(actualizar)
 
 principal.Activated:Connect(function()
 	local abrir = not filas[1].Visible
