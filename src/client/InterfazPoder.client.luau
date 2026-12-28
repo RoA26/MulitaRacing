@@ -17,6 +17,7 @@ local ConfiguracionInterfaz = require(ReplicatedStorage.Compartido.Configuracion
 local ConfiguracionMulita = require(ReplicatedStorage.Compartido.ConfiguracionMulita)
 local ConfiguracionPoderes = require(ReplicatedStorage.Compartido.ConfiguracionPoderes)
 local ControlesTactiles = require(script.Parent.ControlesTactiles)
+local Dispositivo = require(script.Parent.Dispositivo)
 local ElementosInterfaz = require(script.Parent.ElementosInterfaz)
 local MiMulita = require(script.Parent.MiMulita)
 local Reloj = require(ReplicatedStorage.Compartido.Reloj)
@@ -61,7 +62,7 @@ local textoNombre = ElementosInterfaz.crearTexto("Nombre", "", Estilo.TamanoText
 textoNombre.Size = UDim2.new(1, 0, 0.6, 0)
 local textoTecla = ElementosInterfaz.crearTexto(
 	"Tecla",
-	if ControlesTactiles.activos() then "Toca PODER" else "E para usar",
+	"",
 	Estilo.TamanoTextoTecla,
 	recuadro
 )
@@ -95,6 +96,8 @@ local function actualizar(dt: number)
 	if typeof(poder) == "string" then
 		recuadro.Visible = true
 		textoNombre.Text = nombreVisible(poder)
+		-- El botón según con qué se juega (cambia solo si agarras el mando).
+		textoTecla.Text = Dispositivo.elegir({ teclado = "E para usar", mando = "X para usar", tactil = "Toca PODER" })
 	else
 		recuadro.Visible = false
 	end

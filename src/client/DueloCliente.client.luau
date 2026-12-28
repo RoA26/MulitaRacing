@@ -27,7 +27,9 @@ local ConfiguracionDuelo = require(ReplicatedStorage.Compartido.ConfiguracionDue
 local ConfiguracionInterfaz = require(ReplicatedStorage.Compartido.ConfiguracionInterfaz)
 local Formato = require(ReplicatedStorage.Compartido.Formato)
 local Reloj = require(ReplicatedStorage.Compartido.Reloj)
+local ConfiguracionAyudas = require(ReplicatedStorage.Compartido.ConfiguracionAyudas)
 local ControlesTactiles = require(script.Parent.ControlesTactiles)
+local Dispositivo = require(script.Parent.Dispositivo)
 local ElementosInterfaz = require(script.Parent.ElementosInterfaz)
 local EscalaInterfaz = require(script.Parent.EscalaInterfaz)
 local PreferenciasEfectos = require(script.Parent.PreferenciasEfectos)
@@ -389,9 +391,10 @@ local function alEmpezar(datos: any)
 		armarFranjas(lista)
 		franjas.Visible = true
 	end
-	ayuda.Text = if ControlesTactiles.activos()
-		then "Desliza el dedo hacia donde apunta cada flecha"
-		else "Responde cada flecha: flechas, WASD o la cruz del mando"
+	-- Con qué se responde, según con qué se juega ("flechas o WASD", "la cruz
+	-- del mando", "desliza el dedo").
+	local como = Dispositivo.elegir(ConfiguracionAyudas.Flechas)
+	ayuda.Text = "Responde cada flecha: " .. como
 	escuchar(true)
 end
 

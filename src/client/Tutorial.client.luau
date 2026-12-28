@@ -1,27 +1,25 @@
 --!strict
 -- Tutorial
--- Consejos cortos durante la PRIMERA carrera de cada visita, uno a la vez:
---   1. En la cuenta regresiva: cómo manejar.
---   2. Unos segundos después del "¡YA!": cómo se hace el galope.
---   3. Después del primer galope: la estamina y qué es un perfecto.
---   4. La primera vez que agarras un poder: cómo usarlo (el pique tiene su
---      propio consejo: hay que usarlo cerca de rivales).
---   5. Más adelante: cómo reaparecer si te atascas.
---   6. Después de tu primer duelo de flechas: cómo se gana.
--- Cada consejo se muestra una sola vez, y al terminar esa carrera no aparecen
--- más. Los textos dependen de con qué se está jugando (teclado, mando o
--- pantalla táctil), mirando lo último que se usó.
--- Solo muestra texto: no cambia nada del juego.
+-- Ayudas cortas, de una línea, arriba al centro (en el cielo: no tapan la
+-- pista), una a la vez:
+--   - En la PRIMERA carrera de cada visita: cómo manejar (en la cuenta
+--     regresiva), cómo se hace el galope, qué es un perfecto y cómo
+--     reaparecer. Las tres primeras se saltan si ya hiciste la práctica.
+--   - La PRIMERA vez que te toca cada poder o entras a cada tipo de duelo:
+--     qué hace y con qué botón (ConfiguracionAyudas). Esas se guardan en tus
+--     datos (remoto MarcarAyuda): no se repiten en la próxima visita.
+-- Los textos dependen de con qué se está jugando (teclado, mando o celular;
+-- ver Dispositivo). Solo muestra texto: no cambia nada del juego.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
-local UserInputService = game:GetService("UserInputService")
 
+local ConfiguracionAyudas = require(ReplicatedStorage.Compartido.ConfiguracionAyudas)
 local ConfiguracionInterfaz = require(ReplicatedStorage.Compartido.ConfiguracionInterfaz)
 local Nombres = require(ReplicatedStorage.Compartido.Nombres)
 local Reloj = require(ReplicatedStorage.Compartido.Reloj)
-local ControlesTactiles = require(script.Parent.ControlesTactiles)
+local Dispositivo = require(script.Parent.Dispositivo)
 local ElementosInterfaz = require(script.Parent.ElementosInterfaz)
 local EscalaInterfaz = require(script.Parent.EscalaInterfaz)
 local MiMulita = require(script.Parent.MiMulita)
@@ -31,6 +29,7 @@ local jugador = Players.LocalPlayer
 local EstadoPartida = ReplicatedStorage:WaitForChild("EstadoPartida")
 local ResultadoGalope = ReplicatedStorage:WaitForChild("Remotos"):WaitForChild("ResultadoGalope") :: RemoteEvent
 local AvisoDuelo = ReplicatedStorage:WaitForChild("Remotos"):WaitForChild("AvisoDuelo") :: RemoteEvent
+local MarcarAyuda = ReplicatedStorage:WaitForChild("Remotos"):WaitForChild("MarcarAyuda") :: RemoteEvent
 
 local mulita: BasePart? = nil
 MiMulita.alAparecer(function(nueva: BasePart)
@@ -59,19 +58,7 @@ local esquinas = Instance.new("UICorner")
 esquinas.Parent = cartel
 
 -- ── Con qué se juega ─────────────────────────────────────────────────────────
-type Dispositivo = "teclado" | "mando" | "tactil"
-
-local function dispositivo(): Dispositivo
-	local ultimo = UserInputService:GetLastInputType()
-	if ultimo == Enum.UserInputType.Touch or ControlesTactiles.activos() then
-		return "tactil"
-	end
-	-- Gamepad1, Gamepad2…: cualquier mando.
-	if string.find(ultimo.Name, "Gamepad") ~= nil then
-		return "mando"
-	end
-	return "teclado"
-end
+type Dispositivo = Dispositivo.Tipo
 
 -- Los textos de cada consejo, para cada dispositivo.
 local TEXTOS: { [string]: { [Dispositivo]: string } } = {
@@ -90,21 +77,6 @@ local TEXTOS: { [string]: { [Dispositivo]: string } } = {
 		mando = "Cada galope gasta estamina. A tiempo justo = turbo perfecto",
 		tactil = "Cada galope gasta estamina. A tiempo justo = turbo perfecto",
 	},
-	Poder = {
-		teclado = "¡Agarraste un poder! Aprieta E para usarlo",
-		mando = "¡Agarraste un poder! Aprieta X para usarlo",
-		tactil = "¡Agarraste un poder! Toca PODER para usarlo",
-	},
-	Pique = {
-		teclado = "¡Pique! Aprieta E cerca de rivales: los retas a un duelo de flechas",
-		mando = "¡Pique! Aprieta X cerca de rivales: los retas a un duelo de flechas",
-		tactil = "¡Pique! Toca PODER cerca de rivales: los retas a un duelo de flechas",
-	},
-	Duelo = {
-		teclado = "Duelo: fallar no corta, sigue la próxima flecha. Gana quien acierta más",
-		mando = "Duelo: fallar no corta, sigue la próxima flecha. Gana quien acierta más",
-		tactil = "Duelo: fallar no corta, sigue la próxima flecha. Gana quien acierta más",
-	},
 	Reaparecer = {
 		teclado = "¿Atascado? R te devuelve al último checkpoint",
 		mando = "¿Atascado? Y te devuelve al último checkpoint",
@@ -121,13 +93,55 @@ local actualHasta = 0
 local terminado = false
 local corrioAlgunaVez = false
 
+-- Las ayudas guardadas que ya viste (atributo "Ayudas", lo publica el
+-- servidor) más las que se vieron en esta visita.
+local vistasAhora: { [string]: boolean } = {}
+local function yaVista(clave: string): boolean
+	if vistasAhora[clave] then
+		return true
+	end
+	local guardadas = jugador:GetAttribute("Ayudas")
+	return typeof(guardadas) == "string" and table.find(string.split(guardadas, ","), clave) ~= nil
+end
+
+-- Los consejos de la primera carrera que enseña la práctica.
+local DE_LA_PRACTICA: { [string]: boolean } = { Manejar = true, Galope = true, Estamina = true }
+
 -- Pone un consejo en la fila (si nunca se mostró).
 local function pedir(nombre: string)
 	if terminado or mostrados[nombre] then
 		return
 	end
 	mostrados[nombre] = true
+	if DE_LA_PRACTICA[nombre] and yaVista(ConfiguracionAyudas.Practica) then
+		return
+	end
 	table.insert(cola, nombre)
+end
+
+-- La ayuda de un poder o duelo, si es la primera vez: pasa adelante de la
+-- fila (sirve justo ahora) y se anota como vista.
+local function pedirAyuda(clave: string)
+	if ConfiguracionAyudas.Textos[clave] == nil or yaVista(clave) then
+		return
+	end
+	vistasAhora[clave] = true
+	MarcarAyuda:FireServer(clave)
+	table.insert(cola, 1, "Ayuda:" .. clave)
+	-- Si había otro consejo en pantalla, deja lugar a este.
+	actual = nil
+end
+
+-- El texto de un consejo o una ayuda, según con qué se juega.
+local function textoDe(nombre: string, tipo: Dispositivo): string
+	local clave = string.match(nombre, "^Ayuda:(.+)$")
+	if clave == nil then
+		return TEXTOS[nombre][tipo]
+	end
+	local texto = ConfiguracionAyudas.Textos[clave] or ""
+	texto = string.gsub(texto, "{b}", ConfiguracionAyudas.BotonPoder[tipo])
+	texto = string.gsub(texto, "{f}", ConfiguracionAyudas.Flechas[tipo])
+	return texto
 end
 
 ResultadoGalope.OnClientEvent:Connect(function(resultado: string)
@@ -138,22 +152,28 @@ ResultadoGalope.OnClientEvent:Connect(function(resultado: string)
 	end
 end)
 
--- Después del primer duelo en que estuviste, cómo se gana.
+-- Al empezar el primer duelo de cada tipo en que estás: cómo se responde.
 AvisoDuelo.OnClientEvent:Connect(function(que: any, datos: any)
-	if que ~= "Resultado" or typeof(datos) ~= "table" or typeof(datos.Tabla) ~= "table" then
+	if que ~= "Empieza" or typeof(datos) ~= "table" or typeof(datos.Participantes) ~= "table" then
 		return
 	end
-	for _, fila in datos.Tabla do
-		if typeof(fila) == "table" and fila.Nombre == jugador.DisplayName then
-			pedir("Duelo")
+	for _, p in datos.Participantes do
+		if typeof(p) == "table" and p.UserId == jugador.UserId then
+			pedirAyuda(if datos.Tipo == "Evento" then "DueloEvento" else "DueloPique")
 		end
 	end
 end)
 
-RunService.RenderStepped:Connect(function()
-	if terminado then
-		return
+-- La primera vez que te toca cada poder (en carrera o en la práctica).
+RunService.Heartbeat:Connect(function()
+	local m = mulita
+	local poder = if m ~= nil then m:GetAttribute("Poder") else nil
+	if typeof(poder) == "string" then
+		pedirAyuda(poder)
 	end
+end)
+
+RunService.RenderStepped:Connect(function()
 	local corriendo = jugador:GetAttribute("Corriendo") == true
 	local fase = EstadoPartida:GetAttribute("Fase")
 	local inicio = EstadoPartida:GetAttribute("InicioCarrera")
@@ -170,19 +190,19 @@ RunService.RenderStepped:Connect(function()
 			if desdeLargada >= Estilo.EsperaReaparecer then
 				pedir("Reaparecer")
 			end
-			local m = mulita
-			local poder = if m ~= nil then m:GetAttribute("Poder") else nil
-			if poder == "Pique" then
-				pedir("Pique")
-			elseif typeof(poder) == "string" then
-				pedir("Poder")
+		end
+	elseif corrioAlgunaVez and not terminado then
+		-- Terminó (o dejó) su primera carrera: no más consejos de la primera
+		-- carrera (las ayudas de cada poder siguen).
+		terminado = true
+		for i = #cola, 1, -1 do
+			if string.match(cola[i], "^Ayuda:") == nil then
+				table.remove(cola, i)
 			end
 		end
-	elseif corrioAlgunaVez then
-		-- Terminó (o dejó) su primera carrera: fin del tutorial.
-		terminado = true
-		cartel.Visible = false
-		return
+		if actual ~= nil and string.match(actual, "^Ayuda:") == nil then
+			actual = nil
+		end
 	end
 
 	-- Mostrar el consejo actual o pasar al siguiente de la fila.
@@ -191,14 +211,15 @@ RunService.RenderStepped:Connect(function()
 		actual = nil
 	end
 	if actual == nil and #cola > 0 then
-		actual = table.remove(cola, 1)
-		actualHasta = ahora + Estilo.Duracion
+		local siguiente = table.remove(cola, 1) :: string
+		actual = siguiente
+		actualHasta = ahora + (if string.match(siguiente, "^Ayuda:") then ConfiguracionAyudas.Duracion else Estilo.Duracion)
 	end
 	local nombre = actual
 	cartel.Visible = nombre ~= nil
 	if nombre ~= nil then
 		-- Se vuelve a elegir el texto en cada cuadro: si el jugador agarra el
 		-- mando a mitad del consejo, el texto cambia solo.
-		cartel.Text = TEXTOS[nombre][dispositivo()]
+		cartel.Text = textoDe(nombre, Dispositivo.actual())
 	end
 end)

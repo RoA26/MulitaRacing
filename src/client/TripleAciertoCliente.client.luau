@@ -16,7 +16,7 @@ local RunService = game:GetService("RunService")
 local ConfiguracionInterfaz = require(ReplicatedStorage.Compartido.ConfiguracionInterfaz)
 local ConfiguracionPoderes = require(ReplicatedStorage.Compartido.ConfiguracionPoderes)
 local Reloj = require(ReplicatedStorage.Compartido.Reloj)
-local ControlesTactiles = require(script.Parent.ControlesTactiles)
+local Dispositivo = require(script.Parent.Dispositivo)
 local ElementosInterfaz = require(script.Parent.ElementosInterfaz)
 local EscalaInterfaz = require(script.Parent.EscalaInterfaz)
 
@@ -129,7 +129,7 @@ end
 
 local tecla = ElementosInterfaz.crearTexto(
 	"Tecla",
-	if ControlesTactiles.activos() then "Toca PODER en la zona" else "E (o X) en la zona",
+	"",
 	Estilo.TamanoTecla,
 	conjunto
 )
@@ -157,6 +157,8 @@ AvisoTriple.OnClientEvent:Connect(function(tipo: string, a: any, b: any)
 		finHasta = 0
 		reiniciarLuces()
 		titulo.Text = "TRIPLE ACIERTO"
+		-- El botón según con qué se juega.
+		tecla.Text = Dispositivo.elegir({ teclado = "E en la zona", mando = "X en la zona", tactil = "Toca PODER en la zona" })
 		tecla.Visible = true
 		conjunto.Visible = true
 	elseif tipo == "Respuesta" and typeof(a) == "number" then
