@@ -15,8 +15,11 @@ local ReglasLimite = require(script.Parent.ReglasLimite)
 
 local LimiteMensajes = {}
 
--- Una cubeta por jugador y por RemoteEvent (cada remoto tiene su propio límite).
-local cubetas: { [Player]: { [RemoteEvent]: ReglasLimite.Cubeta } } = {}
+-- Una cubeta por jugador y por conexión (cada remoto tiene su propio límite).
+-- Es por conexión y no por remoto: si dos módulos escuchan el mismo remoto
+-- (el botón del poder lo escuchan ControlPoderes y ServicioPractica), cada
+-- mensaje gastaría dos veces de la misma cubeta y se perderían toques.
+local cubetas: { [Player]: { [{}]: ReglasLimite.Cubeta } } = {}
 
 Players.PlayerRemoving:Connect(function(jugador: Player)
 	cubetas[jugador] = nil
@@ -27,14 +30,16 @@ end)
 -- "..." y cada manejador debe revisarlos (nunca confiar en ellos).
 function LimiteMensajes.conectar(remoto: RemoteEvent, manejador: (Player, ...any) -> ())
 	local limite = ConfiguracionRed.LimitePorRemoto[remoto.Name] or ConfiguracionRed.LimitePorDefecto
+	-- Una llave propia de esta conexión.
+	local llave = {}
 	remoto.OnServerEvent:Connect(function(jugador: Player, ...: any)
 		local ahora = os.clock()
 		-- "or" elige la de la derecha si la de la izquierda es nil: así se crea la
 		-- cubeta la primera vez que el jugador usa este remoto.
 		local delJugador = cubetas[jugador] or {}
 		cubetas[jugador] = delJugador
-		local cubeta = delJugador[remoto] or ReglasLimite.nueva(limite, ahora)
-		delJugador[remoto] = cubeta
+		local cubeta = delJugador[llave] or ReglasLimite.nueva(limite, ahora)
+		delJugador[llave] = cubeta
 		if ReglasLimite.permitir(cubeta, limite, ahora) then
 			manejador(jugador, ...)
 		end
