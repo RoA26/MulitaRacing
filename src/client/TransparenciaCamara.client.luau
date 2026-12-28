@@ -141,7 +141,8 @@ end
 local function mulitaSeguida(): BasePart?
 	local fase = EstadoPartida:GetAttribute("Fase")
 	local hayCarrera = fase == Nombres.Fases.CuentaRegresiva or fase == Nombres.Fases.Carrera
-	if hayCarrera and jugador:GetAttribute("Corriendo") ~= true then
+	-- (Quien practica en el corral sigue viendo su mulita.)
+	if hayCarrera and jugador:GetAttribute("Corriendo") ~= true and jugador:GetAttribute("EnPractica") ~= true then
 		local primero = EstadoPartida:GetAttribute("Primero")
 		local otra = if typeof(primero) == "string" then carpetaMulitas:FindFirstChild(primero) else nil
 		if otra ~= nil and otra:IsA("BasePart") then

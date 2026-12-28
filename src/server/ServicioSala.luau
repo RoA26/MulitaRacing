@@ -50,7 +50,9 @@ end
 function ServicioSala.presentes(): { Player }
 	local lista: { Player } = {}
 	for _, jugador in Players:GetPlayers() do
-		if ServicioSala.cargado(jugador) then
+		-- Quien está en la práctica no cuenta: ni para la cuenta del lobby ni
+		-- para la largada (entra a la carrera siguiente).
+		if ServicioSala.cargado(jugador) and jugador:GetAttribute("EnPractica") ~= true then
 			table.insert(lista, jugador)
 		end
 	end

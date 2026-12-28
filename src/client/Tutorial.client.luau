@@ -122,7 +122,9 @@ end
 -- La ayuda de un poder o duelo, si es la primera vez: pasa adelante de la
 -- fila (sirve justo ahora) y se anota como vista.
 local function pedirAyuda(clave: string)
-	if ConfiguracionAyudas.Textos[clave] == nil or yaVista(clave) then
+	-- En la práctica manda su propio panel: la ayuda se guarda para la
+	-- primera vez en una carrera de verdad.
+	if ConfiguracionAyudas.Textos[clave] == nil or yaVista(clave) or jugador:GetAttribute("EnPractica") == true then
 		return
 	end
 	vistasAhora[clave] = true

@@ -10,7 +10,9 @@
 --     con V, R1 o el botón VISTA);
 --   - Cámara: cuánto se mueve (normal → suave → quieta);
 --   - Cuadros por segundo: un contador chico al lado del botón, apagado al
---     empezar (sirve para ver si el juego va fluido en un celular).
+--     empezar (sirve para ver si el juego va fluido en un celular);
+--   - Práctica: repetir la práctica de la primera vez (PracticaCliente), en
+--     el corral; no se puede mientras corres una carrera.
 -- Antes había un botón suelto solo para los efectos; juntar todo en un panel
 -- evita llenar de botones la pantalla del celular.
 
@@ -23,6 +25,7 @@ local CalidadGrafica = require(script.Parent.CalidadGrafica)
 local EscalaInterfaz = require(script.Parent.EscalaInterfaz)
 local PreferenciasEfectos = require(script.Parent.PreferenciasEfectos)
 local PreferenciasSonido = require(script.Parent.PreferenciasSonido)
+local PedidoPractica = require(script.Parent.PedidoPractica)
 local PreferenciasVista = require(script.Parent.PreferenciasVista)
 
 local Estilo = ConfiguracionInterfaz.Opciones
@@ -100,6 +103,21 @@ local filaContador = fila("ContadorFps", function()
 	contador.Visible = not contador.Visible
 	actualizar()
 end)
+-- Repetir la práctica: cierra el panel para que se vea el corral.
+local avisoPracticaHasta = 0
+local filaPractica = fila("Practica", function()
+	if Players.LocalPlayer:GetAttribute("Corriendo") == true then
+		avisoPracticaHasta = os.clock() + 3
+		actualizar()
+		task.delay(3, actualizar)
+		return
+	end
+	PedidoPractica.pedir()
+	for _, boton in filas do
+		boton.Visible = false
+	end
+	principal.Text = "Opciones"
+end)
 task.spawn(function()
 	while true do
 		if contador.Visible then
@@ -125,6 +143,7 @@ function actualizar()
 		then "Calidad: Auto · " .. CalidadGrafica.nombre()
 		else "Calidad: " .. elegida
 	filaContador.Text = if contador.Visible then "Cuadros/s: visible" else "Cuadros/s: oculto"
+	filaPractica.Text = if os.clock() < avisoPracticaHasta then "Práctica: al terminar" else "Práctica: repetir"
 	filaVista.Text = if PreferenciasVista.primeraPersona() then "Vista: 1ª persona" else "Vista: 3ª persona"
 	-- Con efectos reducidos la cámara queda casi quieta igual: se avisa.
 	filaMovimiento.Text = if PreferenciasEfectos.reducidos()

@@ -25,6 +25,7 @@ local ValidarVelocidad = require(Servidor.ValidarVelocidad)
 local RegistroVelocidad = require(Servidor.RegistroVelocidad)
 local Partida = require(Servidor.Partida)
 local ServicioCopa = require(Servidor.ServicioCopa)
+local ServicioPractica = require(Servidor.ServicioPractica)
 local Pilotos = require(Servidor.Pilotos)
 
 -- 1. Las pistas y el lobby primero: todo lo demás necesita saber dónde están
@@ -52,6 +53,7 @@ ControlDuelo.iniciar()
 ControlTripleAcierto.iniciar()
 ServicioTiempos.iniciar()
 ServicioCopa.iniciar()
+ServicioPractica.iniciar(mundo)
 
 -- Los remotos que van solo del servidor al cliente: lo que manden los clientes
 -- por ahí se descarta.

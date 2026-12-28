@@ -522,7 +522,8 @@ RunService.RenderStepped:Connect(function()
 		TweenService:Create(filtro, info, { Saturation = if lento then C.Desaturacion else 0 }):Play()
 	end
 	-- Fuera de carrera no queda nada a medias.
-	if participo and jugador:GetAttribute("Corriendo") ~= true then
+	-- (El duelo de la práctica se juega sin correr.)
+	if participo and jugador:GetAttribute("Corriendo") ~= true and jugador:GetAttribute("EnPractica") ~= true then
 		terminar()
 	end
 end)
