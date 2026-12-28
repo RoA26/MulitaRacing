@@ -259,7 +259,7 @@ end
 
 do -- Los golpes reales de los poderes (con la configuración de los poderes):
 	-- a toda velocidad y con turbo, varias veces seguidas.
-	local R, H, G = ConfiguracionPoderes.Rebuzno, ConfiguracionPoderes.Herradura, ConfiguracionPoderes.Globo
+	local R, H, G = ConfiguracionPoderes.Rebuzno, ConfiguracionPoderes.Penon, ConfiguracionPoderes.Globo
 	for _, conTurbo in { false, true } do
 		local m = nueva()
 		correr(m, 5)
@@ -272,9 +272,10 @@ do -- Los golpes reales de los poderes (con la configuración de los poderes):
 			local rx, ry, rz = ReglasPoderes.empujeRebuzno(5, 0, R.Radio, R.Fuerza, R.Arriba)
 			empujar(m, rx or 0, ry, rz, R.SinControl)
 			correr(m, 1)
-			-- Herradura: frena según la velocidad que lleva.
+			-- Peñón (como todos los golpes que mandan a volar): frena según
+			-- la velocidad que lleva.
 			local vz = -m.rapidez
-			local hx, hy, hz = ReglasPoderes.golpeHerradura(0, vz, H.Frenado, H.Arriba)
+			local hx, hy, hz = ReglasPoderes.golpe(0, vz, H.Frenado, H.Arriba)
 			empujar(m, hx, hy, hz, H.SinControl)
 			correr(m, 1)
 			-- Globo (lo usa ella misma).

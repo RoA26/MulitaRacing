@@ -14,6 +14,7 @@ local RunService = game:GetService("RunService")
 local Workspace = game:GetService("Workspace")
 
 local ConfiguracionMulita = require(ReplicatedStorage.Compartido.ConfiguracionMulita)
+local ConfiguracionPoderes = require(ReplicatedStorage.Compartido.ConfiguracionPoderes)
 local Mulitas = require(ReplicatedStorage.Compartido.Mulitas)
 local Reloj = require(ReplicatedStorage.Compartido.Reloj)
 local VientosPista = require(ReplicatedStorage.Compartido.VientosPista)
@@ -147,6 +148,24 @@ function ServicioMulitas.colocar(piloto: Piloto, destino: CFrame)
 	end)
 end
 
+-- ¿Este golpe de otro no le hace nada a la mulita? Pasa si:
+--   - la protege la gorra o está en un duelo (Mulitas.protegida);
+--   - acaba de salir volando (protección corta tras un golpe, para que nadie
+--     quede tumbado en cadena);
+--   - tiene el caldero: lo bloquea, pero el caldero se rompe (solo uno).
+-- Lo usan todos los poderes que golpean, también las pulgas y el bostezo.
+function ServicioMulitas.bloqueaGolpe(mulita: BasePart): boolean
+	if Mulitas.protegida(mulita) or Mulitas.efectoActivo(mulita, "ProteccionGolpeHasta") then
+		return true
+	end
+	if mulita:GetAttribute("Caldero") == true then
+		mulita:SetAttribute("Caldero", nil)
+		AvisoEfecto:FireAllClients("CalderoRoto", mulita)
+		return true
+	end
+	return false
+end
+
 -- Empuja o lanza la mulita (golpe de un poder). "velocidad" se SUMA a la que
 -- tiene. "esGolpe" dice si fue otro quien la golpeó (para el sonido y el
 -- temblor de cámara); el globo, que te lanza a ti mismo, no es golpe.
@@ -155,16 +174,18 @@ end
 --     dueña, ignoraría el empujón) y el manejo no la controla (SinControlHasta);
 --   - la validación de velocidad acepta el extra (Autorizaciones), más un rato de
 --     gracia mientras frena.
-function ServicioMulitas.aplicarImpulso(piloto: Piloto, velocidad: Vector3, duracion: number, esGolpe: boolean?)
+-- Devuelve si el empujón se aplicó (false si la mulita no está o el golpe
+-- fue bloqueado).
+function ServicioMulitas.aplicarImpulso(piloto: Piloto, velocidad: Vector3, duracion: number, esGolpe: boolean?): boolean
 	local mulita = mulitaDe[piloto]
 	-- Anclada (congelada o reapareciendo): no se la empuja.
 	if mulita == nil or mulita.Anchored then
-		return
+		return false
 	end
-	-- Con el poncho giratorio, los golpes de otros no la mueven (el salto de su
-	-- propio globo, que no es golpe, sí).
-	if esGolpe ~= false and Mulitas.protegida(mulita) then
-		return
+	-- Los golpes de otros pueden no hacerle nada (gorra, caldero, recién
+	-- golpeada). El salto de su propio globo, que no es golpe, siempre va.
+	if esGolpe ~= false and ServicioMulitas.bloqueaGolpe(mulita) then
+		return false
 	end
 	-- Autorizamos ANTES de mover: la validación corre en cada cuadro.
 	-- Se autoriza el largo completo del empujón (no solo lo horizontal) porque
@@ -185,6 +206,10 @@ function ServicioMulitas.aplicarImpulso(piloto: Piloto, velocidad: Vector3, dura
 	local anteriorHasta = mulita:GetAttribute("SinControlHasta")
 	if typeof(anteriorHasta) ~= "number" or anteriorHasta < hasta then
 		mulita:SetAttribute("SinControlHasta", hasta)
+	end
+	-- Después de un golpe, un rato en que ningún otro la toca.
+	if esGolpe ~= false then
+		mulita:SetAttribute("ProteccionGolpeHasta", hasta + ConfiguracionPoderes.Equilibrio.ProteccionTrasGolpe)
 	end
 	if piloto.jugador ~= nil then
 		mulita:SetNetworkOwner(nil)
@@ -207,6 +232,7 @@ function ServicioMulitas.aplicarImpulso(piloto: Piloto, velocidad: Vector3, dura
 			mulita:SetNetworkOwner(piloto.jugador)
 		end
 	end)
+	return true
 end
 
 -- Lleva al piloto a su punto de reaparición.

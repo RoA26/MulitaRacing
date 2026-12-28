@@ -25,7 +25,7 @@ local ConfiguracionSonido = {
 		GalopePerfecto = sonido(9120718279, 0.8),
 		GalopeDebil = sonido(9126283592, 0.6),
 		GalopeFallido = sonido(9118873669, 0.7),
-		-- Un golpe a una mulita (rebuzno, herradura, choque fuerte).
+		-- Un golpe a una mulita (rebuzno, peñón, batazo, choque fuerte).
 		Golpe = sonido(9118167346, 0.9),
 		-- Cuenta regresiva: el mismo pitido para 3, 2 y 1, y más agudo en "¡YA!".
 		Cuenta = sonido(9126132982, 0.7),
@@ -41,21 +41,59 @@ local ConfiguracionSonido = {
 	-- Un sonido por poder, cuando alguien lo usa.
 	Poderes = table.freeze({
 		Rebuzno = sonido(9118862163, 1),
-		Herradura = sonido(9119072660, 0.8),
+		-- El peñón: piedra contra piedra al soltarlo.
+		Penon = sonido(9118608146, 0.9),
 		Pulgas = sonido(9117960506, 0.6),
 		Globo = sonido(9126284289, 0.8, 0.7),
 		Alfalfa = sonido(9113248001, 0.9),
-		-- Sin audios oficiales de bostezo ni de remolino: el bostezo es el
-		-- rebuzno muy lento y el poncho, el silbido del globo más rápido.
+		-- Sin audios oficiales de bostezo: el bostezo es el rebuzno muy lento.
 		Bostezo = sonido(9118862163, 0.9, 0.45),
-		Poncho = sonido(9126284289, 0.8, 1.4),
-		-- El bate: el golpe de siempre, más lento y grave ("¡plonk!").
-		Bate = sonido(9118167346, 1, 0.7),
+		-- La gorra: el silbido del globo, más rápido.
+		Gorra = sonido(9126284289, 0.8, 1.4),
+		-- El batazo: un golpe de madera grande al salir el muñeco.
+		Batazo = sonido(9126267420, 0.9, 0.9),
 		-- El pique: el rebuzno, más agudo y rápido (un desafío).
 		Pique = sonido(9118862163, 1, 1.3),
-		-- El triple acierto: el brillo de la alfalfa, un poco más agudo.
-		TripleAcierto = sonido(9113248001, 0.9, 1.25),
+		-- MaxSpeed: el brillo de la alfalfa, un poco más agudo. (No hay un
+		-- audio oficial de lata que se abre.)
+		MaxSpeed = sonido(9113248001, 0.9, 1.25),
+		-- La varilla al caer al piso: un golpe metálico chico.
+		Varilla = sonido(9116524438, 0.6, 1.3),
+		-- El martillo, al levantarse: piedra pesada muy lenta (un retumbo).
+		Martillo = sonido(9118608146, 1, 0.45),
+		-- La tapa al lanzarse: el golpe de un tapacubos.
+		Tapa = sonido(9119072660, 0.7, 1.2),
+		-- El caldero: un golpe de metal hueco.
+		Caldero = sonido(9116524438, 0.8, 0.8),
 	} :: { [string]: Sonido }),
+
+	-- Lo que pasa después de usar algunos poderes (los avisa el servidor).
+	-- Suenan según la distancia, salvo la varilla, que se oye más lejos.
+	Golpes = table.freeze({
+		-- El peñón al romperse.
+		PenonRoto = sonido(9118588165, 1),
+		-- Alguien chocó una varilla: "¡CLANG!" fuerte.
+		Varilla = sonido(9119072674, 1.6),
+		-- Los golpes de aviso del muñeco del batazo ("¡toc!").
+		BatazoToc = sonido(9120918417, 1),
+		BatazoEsquivado = sonido(9126284289, 0.8, 1.6),
+		-- El martillo al caer: piedra pesada y grave.
+		Martillo = sonido(9118588165, 1.3, 0.6),
+		-- La tapa al pegarle a alguien.
+		Tapa = sonido(9119072660, 0.9),
+		-- El caldero al romperse.
+		CalderoRoto = sonido(9116554603, 1),
+	} :: { [string]: Sonido }),
+	-- La varilla se oye entera hasta esta distancia (studs) y se apaga del todo
+	-- en VarillaSilencio: es la más fuerte.
+	VarillaPlena = 60,
+	VarillaSilencio = 260,
+
+	-- La voz de MaxSpeed: un audio por cada acierto (el 1.º, el 2.º y el 3.º).
+	-- Están vacíos (0) hasta que se grabe la voz: con 0 no suena nada. Para
+	-- ponerla, sube el audio a Roblox y escribe aquí su número.
+	VozMaxSpeed = table.freeze({ 0, 0, 0 }),
+	VolumenVoz = 1,
 
 	-- ── Cascos ──
 	-- Un sonido de cascos en bucle mientras tu mulita corre. Se acelera con la

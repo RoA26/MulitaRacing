@@ -25,7 +25,7 @@ prueba.igual(ReglasPoderes.grupo(1, 1), "Medio", "solo")
 prueba.igual(ReglasPoderes.grupo(1, 2), "Adelante", "1º de 2")
 prueba.igual(ReglasPoderes.grupo(2, 2), "Atras", "2º de 2")
 
--- Cada grupo tiene peso para los 5 poderes, y ninguno negativo.
+-- Cada grupo tiene peso para todos los poderes, y ninguno negativo.
 for nombreGrupo, grupo in Pesos :: any do
 	for _, nombre in Lista do
 		local peso = grupo[nombre]
@@ -50,35 +50,40 @@ end
 prueba.comprobar(validos[ReglasPoderes.elegir(1, 8, Lista, Pesos, function() return 0 end)] == true, "azar 0")
 prueba.comprobar(validos[ReglasPoderes.elegir(1, 8, Lista, Pesos, function() return 0.9999999 end)] == true, "azar casi 1")
 
--- Quien va atrás recibe mejores poderes: pulgas y alfalfa salen más seguido
--- para el último que para el primero.
-local function chanceBuenos(posicion: number): number
+-- Equilibrio: quien va atrás recibe los poderes fuertes más seguido que el
+-- del medio, y este más que el primero.
+local fuertes: { [string]: boolean } = {}
+for _, nombre in ConfiguracionPoderes.Fuertes do
+	fuertes[nombre] = true
+	prueba.comprobar(validos[nombre] == true, "poder fuerte que no está en la lista: " .. nombre)
+end
+local function chanceFuertes(posicion: number): number
 	local buenos = 0
 	local veces = 20000
 	for _ = 1, veces do
-		local poder = ReglasPoderes.elegir(posicion, 8, Lista, Pesos, aleatorio)
-		if poder == "Pulgas" or poder == "Alfalfa" then
+		if fuertes[ReglasPoderes.elegir(posicion, 8, Lista, Pesos, aleatorio)] then
 			buenos += 1
 		end
 	end
 	return buenos / veces
 end
-local primero, medio, ultimo = chanceBuenos(1), chanceBuenos(4), chanceBuenos(8)
-print(string.format("  pulgas o alfalfa: 1º %.0f%%, 4º %.0f%%, 8º %.0f%%", primero * 100, medio * 100, ultimo * 100))
-prueba.comprobar(ultimo > medio and medio > primero, "los de atrás reciben mejores poderes")
+local primero, medio, ultimo = chanceFuertes(1), chanceFuertes(4), chanceFuertes(8)
+print(string.format("  poderes fuertes: 1º %.0f%%, 4º %.0f%%, 8º %.0f%%", primero * 100, medio * 100, ultimo * 100))
+prueba.comprobar(ultimo > medio and medio > primero, "los de atrás reciben más poderes fuertes")
+prueba.comprobar(ultimo >= 2 * primero, "el último recibe al menos el doble de fuertes que el primero")
 
 -- Objetivos.
-prueba.igual(ReglasPoderes.objetivoHerradura(3, 8), 2, "herradura del 3º va al 2º")
-prueba.igual(ReglasPoderes.objetivoHerradura(1, 8), 2, "herradura del 1º va al 2º")
-prueba.igual(ReglasPoderes.objetivoHerradura(1, 1), nil, "herradura solo")
 prueba.igual(ReglasPoderes.objetivoPulgas(5, 8), 1, "pulgas del 5º van al 1º")
 prueba.igual(ReglasPoderes.objetivoPulgas(1, 8), 2, "pulgas del 1º van al 2º")
 prueba.igual(ReglasPoderes.objetivoPulgas(1, 1), nil, "pulgas solo")
+prueba.igual(ReglasPoderes.objetivoBatazo(1), nil, "batazo del 1º: no hay nadie adelante")
+prueba.igual(ReglasPoderes.objetivoBatazo(2), 1, "batazo del 2º va al 1º")
+prueba.igual(ReglasPoderes.objetivoBatazo(8), 7, "batazo del 8º va al 7º")
 -- Nadie se golpea a sí mismo.
 for total = 1, 8 do
 	for posicion = 1, total do
-		prueba.comprobar(ReglasPoderes.objetivoHerradura(posicion, total) ~= posicion, "herradura a sí mismo")
 		prueba.comprobar(ReglasPoderes.objetivoPulgas(posicion, total) ~= posicion, "pulgas a sí mismo")
+		prueba.comprobar(ReglasPoderes.objetivoBatazo(posicion) ~= posicion, "batazo a sí mismo")
 	end
 end
 
@@ -90,16 +95,33 @@ prueba.igual((ReglasPoderes.empujeRebuzno(R.Radio + 1, 0, R.Radio, R.Fuerza, R.A
 local x0 = ReglasPoderes.empujeRebuzno(0, 0, R.Radio, R.Fuerza, R.Arriba)
 prueba.comprobar(x0 ~= nil, "justo encima también empuja")
 
--- Herradura: frena (la velocidad horizontal queda menor) y lanza hacia arriba.
-local H = ConfiguracionPoderes.Herradura
-local hx, hy, hz = ReglasPoderes.golpeHerradura(0, -45, H.Frenado, H.Arriba)
-prueba.comprobar(hx == 0 and hz > 0 and hy == H.Arriba, "herradura frena y lanza")
-prueba.comprobar(math.abs(-45 + hz) < 45, "queda más lenta")
+-- Los golpes que mandan a volar: frenan (la velocidad horizontal queda
+-- menor, sin darla vuelta) y lanzan hacia arriba.
+local GOLPES = {
+	Penon = ConfiguracionPoderes.Penon,
+	Batazo = ConfiguracionPoderes.Batazo,
+	Varilla = ConfiguracionPoderes.Varilla,
+	Martillo = ConfiguracionPoderes.Martillo,
+	Tapa = ConfiguracionPoderes.Tapa,
+}
+for nombre, C in GOLPES do
+	local gx, gy, gz = ReglasPoderes.golpe(0, -45, C.Frenado, C.Arriba)
+	prueba.comprobar(gx == 0 and gy == C.Arriba, nombre .. ": la manda hacia arriba")
+	prueba.comprobar(-45 + gz < 0 and -45 + gz > -45, nombre .. ": sigue para adelante, más lenta")
+	prueba.comprobar(C.SinControl <= 1.5, nombre .. ": devuelve el control pronto")
+end
+-- Aunque la configuración se pase, el frenado queda entre 0 y 1.
+local _, _, raro = ReglasPoderes.golpe(0, -60, 3, 50)
+prueba.comprobar(-60 + raro <= 0, "un frenado raro no la da vuelta")
 
 -- Saltos (globo y herradura) por debajo de la altura de los checkpoints: si no,
 -- se podría saltar un checkpoint sin que cuente. Se suma el alto de la mulita.
 local altoMulita = ConfiguracionMulita.Apariencia.Tamano.Y
-for nombre, arriba in { Globo = ConfiguracionPoderes.Globo.Arriba, Herradura = H.Arriba, Rebuzno = R.Arriba, Bate = ConfiguracionPoderes.Bate.Arriba } do
+local saltos: { [string]: number } = { Globo = ConfiguracionPoderes.Globo.Arriba, Rebuzno = R.Arriba }
+for nombre, C in GOLPES do
+	saltos[nombre] = C.Arriba
+end
+for nombre, arriba in saltos do
 	local altura = ReglasPoderes.alturaSalto(arriba, GRAVEDAD) + altoMulita
 	prueba.comprobar(altura < ConfiguracionPista.AlturaCheckpoint, string.format("%s salta %.1f studs", nombre, altura))
 	-- Y por debajo de la barrera invisible de los muros: si no, sale de la pista.
@@ -115,32 +137,105 @@ local function largo(a: number, b: number, c: number): number
 end
 local rx, ry, rz = ReglasPoderes.empujeRebuzno(1, 0, R.Radio, R.Fuerza, R.Arriba)
 prueba.comprobar(largo(rx or 0, ry, rz) <= tope, "rebuzno dentro del tope")
-prueba.comprobar(largo(ReglasPoderes.golpeHerradura(0, -velocidadConTurbo, H.Frenado, H.Arriba)) <= tope, "herradura dentro del tope")
+for nombre, C in GOLPES do
+	prueba.comprobar(largo(ReglasPoderes.golpe(0, -velocidadConTurbo, C.Frenado, C.Arriba)) <= tope, nombre .. " dentro del tope")
+end
 local G = ConfiguracionPoderes.Globo
 prueba.comprobar(largo(ReglasPoderes.saltoGlobo(0, -1, G.Adelante, G.Arriba)) <= tope, "globo dentro del tope")
 
--- Bate: le pega solo al de justo adelante; el primero le pega al aire.
-local B = ConfiguracionPoderes.Bate
-prueba.igual(ReglasPoderes.objetivoBate(1), nil, "bate del 1º: no hay nadie adelante")
-prueba.igual(ReglasPoderes.objetivoBate(2), 1, "bate del 2º va al 1º")
-prueba.igual(ReglasPoderes.objetivoBate(8), 7, "bate del 8º va al 7º")
-prueba.comprobar(largo(ReglasPoderes.golpeBate(0, -velocidadConTurbo, B.Frenado, B.Arriba)) <= tope, "bate dentro del tope")
+-- ── Varilla de aluminio ──
 do
-	-- Sale volando hacia arriba, más lenta, y nunca hacia atrás ni adelante
-	-- de más: después del golpe va en la misma dirección, más despacio.
-	local bx, by, bz = ReglasPoderes.golpeBate(0, -60, B.Frenado, B.Arriba)
-	local despuesZ = -60 + bz
-	prueba.comprobar(bx == 0 and by == B.Arriba, "bate: la manda hacia arriba")
-	prueba.comprobar(despuesZ < 0 and despuesZ > -60, "bate: sigue para adelante, más lenta")
-	-- Aunque la configuración se pase, el frenado queda entre 0 y 1 (nunca
-	-- la da vuelta).
-	local _, _, raro = ReglasPoderes.golpeBate(0, -60, 3, B.Arriba)
-	prueba.comprobar(-60 + raro <= 0, "bate: un frenado raro no la da vuelta")
-	-- Vuelve pronto: el vuelo (subir y bajar) y el tiempo sin control son
-	-- cortos.
-	local vuelo = 2 * B.Arriba / GRAVEDAD
-	prueba.comprobar(vuelo < 1 and B.SinControl <= 1.5, string.format("bate: vuela %.2f s y vuelve pronto", vuelo))
-	prueba.comprobar(B.Alcance > 0 and B.Alcance <= 100, "bate: alcance razonable")
+	local V = ConfiguracionPoderes.Varilla
+	-- Varilla de (-6, 0) a (6, 0).
+	prueba.cerca(ReglasPoderes.distanciaASegmento(0, 2, -6, 0, 6, 0), 2, 1e-9, "varilla: distancia al medio")
+	prueba.cerca(ReglasPoderes.distanciaASegmento(5.5, 1, -6, 0, 6, 0), 1, 1e-9, "varilla: cerca de una punta también")
+	prueba.cerca(ReglasPoderes.distanciaASegmento(9, 4, -6, 0, 6, 0), 5, 1e-9, "varilla: pasada la punta, a la punta")
+	prueba.cerca(ReglasPoderes.distanciaASegmento(1, 1, 3, 3, 3, 3), math.sqrt(8), 1e-9, "varilla de largo 0")
+	prueba.comprobar(ReglasPoderes.chocaVarilla(1, 0, V.RadioChoque, V.AlturaSalto), "varilla: pasar por encima en el piso choca")
+	prueba.comprobar(not ReglasPoderes.chocaVarilla(V.RadioChoque + 0.5, 0, V.RadioChoque, V.AlturaSalto), "varilla: por el costado se esquiva")
+	prueba.comprobar(not ReglasPoderes.chocaVarilla(0, V.AlturaSalto + 1, V.RadioChoque, V.AlturaSalto), "varilla: saltando por encima se esquiva")
+	-- Saltarla de verdad se puede: el globo sube mucho más que la altura
+	-- de salto (y el camino mide 40: la varilla tapa solo una parte).
+	prueba.comprobar(ReglasPoderes.alturaSalto(ConfiguracionPoderes.Globo.Arriba, GRAVEDAD) > V.AlturaSalto, "varilla: el globo la salta")
+	prueba.comprobar(V.Largo < ConfiguracionPista.Ancho * 0.5, "varilla: deja lugar para esquivarla por el costado")
+	prueba.comprobar(V.Armado > 0, "varilla: no le pega a su dueño al soltarla")
+end
+
+-- ── Tapa de olla ──
+do
+	local T = ConfiguracionPoderes.Tapa
+	-- 5 corredores en fila sobre el eje Z, cada 30 studs (el 1º adelante).
+	local fila = {}
+	for i = 1, 5 do
+		table.insert(fila, { x = 0, z = -(5 - i) * 30 })
+	end
+	local lista = ReglasPoderes.objetivosTapa(fila, 4, 3, T.Alcance, T.AlcanceRebote)
+	prueba.igual(#lista, 3, "tapa: toca 3")
+	prueba.igual(lista[1], 3, "tapa: primero al de adelante")
+	local vistos: { [number]: boolean } = {}
+	for _, indice in lista do
+		prueba.comprobar(indice ~= 4, "tapa: nunca a quien la lanzó")
+		prueba.comprobar(not vistos[indice], "tapa: nunca dos veces al mismo")
+		vistos[indice] = true
+	end
+	-- El primero se la tira al de atrás.
+	prueba.igual(ReglasPoderes.objetivosTapa(fila, 1, 3, T.Alcance, T.AlcanceRebote)[1], 2, "tapa del 1º va al 2º")
+	-- Nadie al alcance: no toca a nadie (queda guardada).
+	local lejos = { { x = 0, z = 0 }, { x = 0, z = 1000 } }
+	prueba.igual(#ReglasPoderes.objetivosTapa(lejos, 2, 3, T.Alcance, T.AlcanceRebote), 0, "tapa: lejos no toca")
+	-- Solo, tampoco.
+	prueba.igual(#ReglasPoderes.objetivosTapa({ { x = 0, z = 0 } }, 1, 3, T.Alcance, T.AlcanceRebote), 0, "tapa: solo no toca")
+	-- Rebota solo si el siguiente está al alcance del rebote.
+	local separados = { { x = 0, z = 0 }, { x = 0, z = 10 }, { x = 0, z = 500 } }
+	prueba.igual(#ReglasPoderes.objetivosTapa(separados, 2, 3, T.Alcance, T.AlcanceRebote), 1, "tapa: no salta a uno lejano")
+	-- Con muchos al azar, nunca más de 3 ni repetidos.
+	for _ = 1, 300 do
+		local puntos = {}
+		for _ = 1, 8 do
+			table.insert(puntos, { x = aleatorio() * 120 - 60, z = aleatorio() * 300 })
+		end
+		local quien = math.random(1, 8)
+		local tocados = ReglasPoderes.objetivosTapa(puntos, quien, T.Rebotes, T.Alcance, T.AlcanceRebote)
+		prueba.comprobar(#tocados <= T.Rebotes, "tapa: más rebotes de la cuenta")
+		local unicos: { [number]: boolean } = {}
+		for _, indice in tocados do
+			prueba.comprobar(indice ~= quien and not unicos[indice], "tapa: repetido o a sí mismo")
+			unicos[indice] = true
+		end
+	end
+end
+
+-- ── Batazo: esquivar en el tercer golpe ──
+do
+	local B = ConfiguracionPoderes.Batazo
+	local golpe = 100
+	local m = B.MargenLagMaximo
+	prueba.comprobar(ReglasPoderes.esquivaBatazo(golpe, golpe, golpe, B.AntesEsquivar, B.DespuesEsquivar, m), "batazo: justo en el golpe esquiva")
+	prueba.comprobar(ReglasPoderes.esquivaBatazo(golpe - 0.1, golpe, golpe, B.AntesEsquivar, B.DespuesEsquivar, m), "batazo: un poco antes esquiva")
+	prueba.comprobar(not ReglasPoderes.esquivaBatazo(golpe - B.EntreGolpes, golpe - B.EntreGolpes, golpe, B.AntesEsquivar, B.DespuesEsquivar, m), "batazo: en el segundo golpe no esquiva")
+	prueba.comprobar(not ReglasPoderes.esquivaBatazo(golpe + 0.5, golpe + 0.5, golpe, B.AntesEsquivar, B.DespuesEsquivar, m), "batazo: tarde no esquiva")
+	-- Con lag: apretó en el golpe, pero el mensaje llegó 0,12 s después.
+	prueba.comprobar(ReglasPoderes.esquivaBatazo(golpe, golpe + 0.12, golpe, B.AntesEsquivar, B.DespuesEsquivar, m), "batazo: con lag esquiva")
+	-- Un tramposo no puede decir que apretó mucho antes: se recorta al margen.
+	prueba.comprobar(not ReglasPoderes.esquivaBatazo(golpe, golpe + 2, golpe, B.AntesEsquivar, B.DespuesEsquivar, m), "batazo: hora vieja cuela")
+	-- Ni del futuro, ni basura.
+	prueba.comprobar(not ReglasPoderes.esquivaBatazo(golpe, golpe - 1, golpe, B.AntesEsquivar, B.DespuesEsquivar, m), "batazo: hora del futuro cuela")
+	prueba.comprobar(ReglasPoderes.esquivaBatazo("hola", golpe, golpe, B.AntesEsquivar, B.DespuesEsquivar, m), "batazo: sin hora vale la de llegada")
+	prueba.comprobar(not ReglasPoderes.esquivaBatazo(0 / 0, golpe - 1, golpe, B.AntesEsquivar, B.DespuesEsquivar, m), "batazo: NaN cuela")
+	-- La ventana es justa: más chica que la pausa entre golpes.
+	prueba.comprobar(B.AntesEsquivar + B.DespuesEsquivar < B.EntreGolpes, "batazo: la ventana no tapa el golpe anterior")
+	for _, chances in B.EsquivaIA :: any do
+		prueba.comprobar(chances >= 0 and chances < 1, "batazo: la IA no siempre esquiva")
+	end
+end
+
+-- ── Equilibrio ──
+do
+	local E = ConfiguracionPoderes.Equilibrio
+	prueba.comprobar(ReglasPoderes.puedeAtaqueGrande(0, E.AtaquesGrandesMaximos), "equilibrio: sin ataques, se puede")
+	prueba.comprobar(not ReglasPoderes.puedeAtaqueGrande(E.AtaquesGrandesMaximos, E.AtaquesGrandesMaximos), "equilibrio: con el máximo, no")
+	prueba.comprobar(E.AtaquesGrandesMaximos >= 1 and E.AtaquesGrandesMaximos <= 4, "equilibrio: un máximo razonable")
+	prueba.comprobar(E.ProteccionTrasGolpe > 0 and E.ProteccionTrasGolpe <= 3, "equilibrio: protección corta tras un golpe")
 end
 
 -- Las cajas, dentro del camino (los tramos los revisa la prueba de Pistas).
@@ -148,7 +243,7 @@ for _, lateral in ConfiguracionPoderes.Cajas.Laterales do
 	prueba.comprobar(math.abs(lateral) < ConfiguracionPista.Ancho / 2, "caja fuera del camino")
 end
 
--- ── Bostezo contagioso y poncho giratorio ──
+-- ── Bostezo contagioso y gorra del Pupi ──
 do
 	local B = ConfiguracionPoderes.Bostezo
 	prueba.comprobar(ReglasPoderes.dentroDelRadio(0, 0, B.Radio), "bostezo: encima contagia")
@@ -157,14 +252,24 @@ do
 	prueba.comprobar(ReglasPoderes.dentroDelRadio(-30, -30, B.Radio), "bostezo: atrás también")
 	prueba.comprobar(B.FactorVelocidad > 0.3 and B.FactorVelocidad < 1, "bostezo: frena pero no para")
 	prueba.comprobar(B.Duracion <= 4, "bostezo: el sueño dura poco")
-	local P = ConfiguracionPoderes.Poncho
-	prueba.comprobar(P.Duracion > 0 and P.Duracion <= 6, "poncho: dura un rato, no toda la carrera")
+	local P = ConfiguracionPoderes.Gorra
+	prueba.comprobar(P.Duracion > 0 and P.Duracion <= 6, "gorra: dura un rato, no toda la carrera")
+	prueba.comprobar(P.Apagado > 0 and P.Apagado < P.Duracion, "gorra: se apaga de a poco al final")
+	-- Sin destellos: una vuelta de colores tarda más de un segundo.
+	prueba.comprobar(P.VueltaColores >= 1, "gorra: los colores cambian suave")
 	-- El sonido de cada poder existe (si falta uno, no suena).
 	local ConfiguracionSonido = require("../.herramientas/pruebas/ConfiguracionSonido")
 	for _, nombre in Lista do
 		prueba.comprobar((ConfiguracionSonido.Poderes :: any)[nombre] ~= nil, "sonido de " .. nombre)
 		prueba.comprobar(typeof((ConfiguracionPoderes :: any)[nombre].Nombre) == "string", "nombre visible de " .. nombre)
 	end
+	-- Cada poder tiene su ayuda de la primera vez.
+	local ConfiguracionAyudas = require("../.herramientas/pruebas/ConfiguracionAyudas")
+	for _, nombre in Lista do
+		prueba.comprobar((ConfiguracionAyudas.Textos :: any)[nombre] ~= nil, "ayuda de " .. nombre)
+	end
+	-- La voz de MaxSpeed: un lugar por acierto.
+	prueba.igual(#ConfiguracionSonido.VozMaxSpeed, #ConfiguracionPoderes.MaxSpeed.Pruebas, "un audio de voz por acierto")
 end
 
 prueba.terminar()

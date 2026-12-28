@@ -12,15 +12,19 @@
 -- por tipo de duelo.
 local TEXTOS: { [string]: string } = {
 	Rebuzno = "Rebuzno: {b} y empujas a los que están cerca",
-	Herradura = "Herradura: {b} y vuela hacia el de adelante",
+	Penon = "Peñón: {b} y rueda derecho hasta chocar con alguien o un muro",
 	Pulgas = "Pulgas: {b} y al primero se le da vuelta el volante",
 	Globo = "Globo: {b} y das un salto largo hacia adelante",
 	Alfalfa = "Alfalfa: {b} llena tu estamina; haz 3 perfectos",
 	Bostezo = "Bostezo: {b} y los de alrededor se duermen",
-	Poncho = "Poncho: {b} y ningún poder te toca por un rato",
-	Bate = "Bate: {b} y mandas a volar al de adelante",
+	Gorra = "Gorra del Pupi: {b} y ningún poder te toca por un rato",
+	Batazo = "Batazo: {b} y un muñeco persigue al de adelante",
 	Pique = "¡Pique!: {b} cerca de rivales para retarlos",
-	TripleAcierto = "Triple acierto: {b} cuando la aguja pase por lo dorado",
+	MaxSpeed = "MaxSpeed: {b} cuando la aguja pase por lo dorado, 3 veces",
+	Varilla = "Varilla: {b} y queda en el piso detrás; ¡no la choques tú!",
+	Martillo = "Martillo: {b} y tumbas a los que están cerca",
+	Tapa = "Tapa de olla: {b} y rebota en hasta 3 rivales",
+	Caldero = "Caldero: {b} y te salva de un golpe",
 	DueloPique = "Duelo: {f} hacia donde apunta cada flecha",
 	DueloEvento = "Duelo de todos: {f} hacia donde apunta cada flecha",
 }

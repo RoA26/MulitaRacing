@@ -51,7 +51,7 @@ function Mulitas.efectoActivo(mulita: BasePart, atributo: string): boolean
 	return typeof(hasta) == "number" and Reloj.ahora() < hasta
 end
 
--- ¿La protege el poncho giratorio? Entonces ningún poder de otro la toca.
+-- ¿La protege la gorra del Pupi? Entonces ningún poder de otro la toca.
 -- También la protege estar en un duelo de flechas (atributo EnDuelo, lo pone
 -- ControlDuelo): mientras aprietas flechas no te pueden pegar.
 function Mulitas.protegida(mulita: BasePart): boolean

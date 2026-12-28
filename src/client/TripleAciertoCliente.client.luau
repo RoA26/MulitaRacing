@@ -1,8 +1,8 @@
 --!strict
 -- TripleAciertoCliente
--- Lo que ve el jugador en el poder "Triple acierto": un dial redondo y
--- violeta a la derecha de la pantalla, con la zona marcada en dorado y una
--- aguja que gira. Abajo, tres luces con el resultado de cada prueba.
+-- Lo que ve el jugador en el poder "MaxSpeed" (las tres pruebas de tiempo del
+-- viejo "Triple acierto"): un dial redondo y violeta a la derecha, con la zona
+-- marcada en dorado y una aguja que gira. Abajo, tres luces con el resultado.
 -- Se aprieta con el mismo botón del poder (E, X del mando o PODER en el
 -- celular): eso lo manda InterfazPoder. Aquí solo se dibuja; quien decide si
 -- acertaste es el servidor (ControlTripleAcierto), que avisa por AvisoTriple.
@@ -21,7 +21,7 @@ local ElementosInterfaz = require(script.Parent.ElementosInterfaz)
 local EscalaInterfaz = require(script.Parent.EscalaInterfaz)
 
 local Estilo = ConfiguracionInterfaz.TripleAcierto
-local Poder = ConfiguracionPoderes.TripleAcierto
+local Poder = ConfiguracionPoderes.MaxSpeed
 local AvisoTriple = ReplicatedStorage:WaitForChild("Remotos"):WaitForChild("AvisoTriple") :: RemoteEvent
 
 type Prueba = { Abre: number, Cierra: number, Centro: number, Ancho: number, Velocidad: number }
@@ -156,7 +156,7 @@ AvisoTriple.OnClientEvent:Connect(function(tipo: string, a: any, b: any)
 		dibujada = 0
 		finHasta = 0
 		reiniciarLuces()
-		titulo.Text = "TRIPLE ACIERTO"
+		titulo.Text = "MAXSPEED"
 		-- El botón según con qué se juega.
 		tecla.Text = Dispositivo.elegir({ teclado = "E en la zona", mando = "X en la zona", tactil = "Toca PODER en la zona" })
 		tecla.Visible = true
@@ -169,7 +169,7 @@ AvisoTriple.OnClientEvent:Connect(function(tipo: string, a: any, b: any)
 			luz.TextColor3 = if bien then Estilo.ColorAcierto else Estilo.ColorFallo
 		end
 	elseif tipo == "Fin" and typeof(a) == "number" then
-		local textos = { [0] = "Sin turbo", "Turbo chico", "Turbo medio", "¡TURBO BRUTAL!" }
+		local textos = { [0] = "Sin turbo", "Turbo chico", "Turbo medio", "¡SÚPER TURBO!" }
 		titulo.Text = string.format("%d/%d · %s", a, #Poder.Pruebas, textos[a] or "")
 		tecla.Visible = false
 		pruebas = {}

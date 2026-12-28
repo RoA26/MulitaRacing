@@ -71,7 +71,7 @@ function ReglasRegistro.recientes(lista: { Evento }, ahora: number, ventana: num
 end
 
 -- El informe, en una línea: quién, dónde, por qué, a cuánto iba, el límite,
--- y lo que le pasó antes ("-1,2 s golpe de Herradura"). Lo lee una persona en
+-- y lo que le pasó antes ("-1,2 s golpe de Peñón"). Lo lee una persona en
 -- la consola del servidor.
 function ReglasRegistro.informe(s: Sospecha, eventos: { Evento }, ahora: number): string
 	local partes: { string } = {}

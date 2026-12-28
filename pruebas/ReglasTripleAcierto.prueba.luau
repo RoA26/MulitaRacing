@@ -9,7 +9,7 @@ local ConfiguracionPoderes = require("../.herramientas/pruebas/ConfiguracionPode
 local ConfiguracionDuelo = require("../.herramientas/pruebas/ConfiguracionDuelo")
 
 local prueba = Prueba.nueva("ReglasTripleAcierto")
-local C = (ConfiguracionPoderes :: any).TripleAcierto
+local C = (ConfiguracionPoderes :: any).MaxSpeed
 local T0 = 500
 
 local function azarFijo(semilla: number): () -> number
@@ -105,9 +105,16 @@ local i2b = Reglas.responder(r, Reglas.momentoIA(p2), Reglas.momentoIA(p2), marg
 prueba.igual(i2b, nil, "un segundo toque en la misma prueba cuenta")
 prueba.igual(tocarEnCentro(r, 3, 0), "acierto", "después de un fallo la tercera no se juega")
 prueba.igual(Reglas.aciertos(r), 2, "no cuenta 2 aciertos")
--- Tocar entre pruebas (en la pausa) no hace nada.
-local enPausa = r.pruebas[1].cierra + C.Pausa / 2
-prueba.igual((Reglas.responder(Reglas.nuevo(T0, azarFijo(7), C), enPausa, enPausa, margen, C)), nil, "tocar en la pausa cuenta")
+-- Tocar entre pruebas (en la pausa) no hace nada. MaxSpeed no tiene pausa:
+-- una prueba empieza justo cuando cierra la anterior, y un toque en ese
+-- borde cuenta para una de las dos (nunca se pierde).
+if C.Pausa > 0 then
+	local enPausa = r.pruebas[1].cierra + C.Pausa / 2
+	prueba.igual((Reglas.responder(Reglas.nuevo(T0, azarFijo(7), C), enPausa, enPausa, margen, C)), nil, "tocar en la pausa cuenta")
+else
+	local borde = r.pruebas[1].cierra
+	prueba.comprobar((Reglas.responder(Reglas.nuevo(T0, azarFijo(7), C), borde, borde, margen, C)) ~= nil, "sin pausa, un toque en el borde se pierde")
+end
 
 -- ── Lag ──
 -- Con 0,12 s de lag (dentro del margen), el toque se juzga donde estaba la

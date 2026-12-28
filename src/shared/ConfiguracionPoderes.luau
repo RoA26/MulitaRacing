@@ -1,6 +1,6 @@
 --!strict
 -- ConfiguracionPoderes
--- Las cajas de poderes de la pista y los 10 poderes. Todo lo ajustable está aquí.
+-- Las cajas de poderes de la pista y los 14 poderes. Todo lo ajustable está aquí.
 -- Los poderes son ideas propias del juego (nada de personajes ni marcas ajenas).
 -- El servidor decide qué poder toca, a quién golpea y con cuánta fuerza
 -- (ControlPoderes); los clientes solo muestran.
@@ -34,17 +34,40 @@ local Cajas = {
 -- Quien va atrás recibe los mejores (pulgas contra el primero y alfalfa para el
 -- súper turbo); quien va adelante, sobre todo los de defensa y empujón.
 local Pesos = {
-	-- El poncho (defensa) sale más adelante; el bostezo (frena a los de
-	-- alrededor), más atrás.
-	-- El bate sale poco adelante (el primero no tiene a quién pegarle) y más
-	-- en el medio, donde siempre hay alguien justo adelante.
+	-- Equilibrio: los poderes fuertes (peñón, batazo, martillo, tapa de olla,
+	-- pulgas y MaxSpeed) salen mucho más atrás y casi nada adelante; adelante
+	-- salen sobre todo los de defensa (gorra, caldero) y la varilla, que se
+	-- deja para los que vienen detrás.
+	-- El batazo sale poco adelante (el primero no tiene a quién perseguir).
 	-- El pique sale más en el medio, donde casi siempre hay rivales cerca.
 	-- Poco: cada pique pone toda la carrera en cámara lenta un rato.
-	-- El triple acierto (un turbo que hay que ganarse) sale más atrás, donde
-	-- más falta hace.
-	Adelante = table.freeze({ Rebuzno = 35, Herradura = 20, Globo = 20, Pulgas = 5, Alfalfa = 5, Bostezo = 5, Poncho = 10, Bate = 5, Pique = 4, TripleAcierto = 5 }),
-	Medio = table.freeze({ Rebuzno = 20, Herradura = 25, Globo = 15, Pulgas = 15, Alfalfa = 10, Bostezo = 10, Poncho = 5, Bate = 15, Pique = 6, TripleAcierto = 10 }),
-	Atras = table.freeze({ Rebuzno = 10, Herradura = 20, Globo = 10, Pulgas = 20, Alfalfa = 20, Bostezo = 15, Poncho = 5, Bate = 10, Pique = 5, TripleAcierto = 15 }),
+	Adelante = table.freeze({
+		Rebuzno = 20, Penon = 8, Pulgas = 2, Globo = 15, Alfalfa = 4, Bostezo = 5, Gorra = 12,
+		Batazo = 2, Pique = 4, MaxSpeed = 2, Varilla = 18, Martillo = 3, Tapa = 3, Caldero = 15,
+	}),
+	Medio = table.freeze({
+		Rebuzno = 12, Penon = 14, Pulgas = 8, Globo = 10, Alfalfa = 8, Bostezo = 8, Gorra = 6,
+		Batazo = 10, Pique = 6, MaxSpeed = 8, Varilla = 10, Martillo = 8, Tapa = 10, Caldero = 8,
+	}),
+	Atras = table.freeze({
+		Rebuzno = 5, Penon = 12, Pulgas = 14, Globo = 6, Alfalfa = 10, Bostezo = 8, Gorra = 4,
+		Batazo = 14, Pique = 4, MaxSpeed = 16, Varilla = 3, Martillo = 12, Tapa = 14, Caldero = 4,
+	}),
+}
+
+-- Los poderes fuertes (para el equilibrio y la prueba).
+local Fuertes = table.freeze({ "Penon", "Batazo", "Martillo", "Tapa", "Pulgas", "MaxSpeed" })
+
+-- Equilibrio entre golpes.
+local Equilibrio = {
+	-- Después de salir volando por un golpe, segundos (contados desde que
+	-- vuelve el control) en que ningún golpe más te toca: nadie queda tumbado
+	-- en cadena.
+	ProteccionTrasGolpe = 1.5,
+	-- Cuántos ataques grandes (peñón rodando, batazo persiguiendo, tapa
+	-- volando, martillo por caer) puede haber a la vez en la carrera. Si ya
+	-- están todos, el poder no se gasta: queda guardado para después.
+	AtaquesGrandesMaximos = 3,
 }
 
 -- ── Los poderes ──────────────────────────────────────────────────────────────
@@ -64,23 +87,33 @@ local Rebuzno = {
 	Color = Color3.fromRGB(120, 200, 255),
 }
 
--- Herradura bumerán: vuela hasta el corredor de adelante más cercano, lo lanza
--- por el aire y lo frena; después vuelve hacia ti (solo adorno).
--- Si vas primero, se la lanza al que viene detrás.
-local Herradura = {
-	Nombre = "Herradura bumerán",
-	-- Studs/s a los que vuela (para saber cuánto tarda en llegar).
-	Velocidad = 120,
-	-- Si el objetivo está más lejos que esto, no lo alcanza.
-	Alcance = 250,
-	-- Studs/s hacia arriba con que lanza al golpeado.
+-- Peñón: una piedra grande que sale rodando hacia adelante, rebota en el
+-- camino levantando polvo y se rompe al chocar contra un muro (o al pegarle a
+-- alguien). A quien toca lo lanza por el aire y lo frena. Va derecho hacia
+-- donde mirabas: en las rectas llega lejos, en las curvas se rompe pronto.
+local Penon = {
+	Nombre = "Peñón",
+	-- Diámetro (studs) y velocidad a la que rueda (studs/s, sobre la tuya).
+	Tamano = 4.5,
+	Velocidad = 85,
+	-- Rebotes: altura (studs) y cuántos por segundo.
+	AlturaRebote = 2.2,
+	RebotesPorSegundo = 2.5,
+	-- Distancia (studs, entre centros) a la que golpea a una mulita.
+	RadioGolpe = 5.5,
+	-- Segundos en que no le pega a quien lo tiró (sale de su lado).
+	GraciaDueno = 0.5,
+	-- Segundos que rueda como mucho antes de deshacerse solo.
+	Vida = 5,
+	-- El golpe: hacia arriba, qué parte de su velocidad le quita y sin control.
 	Arriba = 55,
-	-- Qué parte de su velocidad horizontal le quita (0,7 = el 70 %).
 	Frenado = 0.7,
 	SinControl = 1,
-	-- Tamaño de la herradura que se ve volar (studs).
-	Tamano = 2,
-	Color = Color3.fromRGB(190, 190, 200),
+	-- Pedazos al romperse (solo adorno) y segundos que duran.
+	Pedazos = 6,
+	DuracionPedazos = 1.2,
+	Color = Color3.fromRGB(125, 115, 105),
+	ColorPolvo = Color3.fromRGB(200, 180, 150),
 }
 
 -- Nube de pulgas: persigue al primero (o al segundo, si el primero eres tú) y le
@@ -136,44 +169,63 @@ local Bostezo = {
 	Color = Color3.fromRGB(170, 140, 230),
 }
 
--- Poncho giratorio: un poncho gira alrededor de tu mulita como un remolino y,
--- mientras gira, ningún poder te toca (rebuzno, herradura, pulgas ni bostezo).
-local Poncho = {
-	Nombre = "Poncho giratorio",
+-- La gorra del Pupi: mientras dura, ningún poder de otro te toca. Corredor,
+-- mula y carreta brillan con colores que cambian suave y dejan una estela; en
+-- el último tramo el brillo se apaga poco a poco para avisar que se termina.
+-- (Es el mismo poder de inmunidad que antes era el poncho.)
+local Gorra = {
+	Nombre = "La gorra del Pupi",
 	Duracion = 4,
-	-- Ancho del poncho (el disco que gira) y vueltas por segundo.
-	Tamano = 7,
-	VueltasPorSegundo = 1.5,
-	Color = Color3.fromRGB(200, 60, 50),
+	-- Segundos que tarda una vuelta completa de colores (suave, sin destellos).
+	VueltaColores = 2.5,
+	-- Los últimos segundos, el brillo se apaga de a poco.
+	Apagado = 1.2,
+	-- Qué tan fuerte brilla (0 = nada, 1 = color pleno encima).
+	Brillo = 0.45,
+	-- Largo de la estela (segundos que dura cada punto).
+	DuracionEstela = 0.5,
+	-- La gorra que se ve en la cabeza del conductor.
+	ColorGorra = Color3.fromRGB(40, 90, 200),
+	ColorVisera = Color3.fromRGB(240, 240, 240),
 }
 
--- Bate absurdo: de tu mulita sale un bate de madera gigante que se estira
--- como un telescopio hasta la mulita que va justo adelante y la manda a volar
--- ("¡PLONK!"). Cae enseguida sobre la pista y sigue corriendo: el golpe le
--- quita parte de la velocidad, no la saca de la carrera. Si vas primero o el de
--- adelante está muy lejos, el bate le pega al aire.
-local Bate = {
-	Nombre = "Bate absurdo",
-	-- Hasta dónde se estira el bate (studs). Más lejos, no llega.
-	Alcance = 60,
-	-- Studs/s hacia arriba con que sale volando. El salto (unos 9 studs, más
-	-- el alto de la mulita) debe quedar debajo de la barrera de los muros
-	-- (ReglasPoderes.prueba lo comprueba), para que caiga dentro de la pista.
+-- Batazo: sale un muñeco de madera con un bate que persigue al rival de
+-- adelante. Al alcanzarlo suenan tres golpes de aviso ("¡TOC! ¡TOC!") y en el
+-- tercero lo manda a volar. Se esquiva apretando el botón del poder justo en
+-- el tercer golpe. Si vas primero, no hay a quién perseguir: no se gasta.
+local Batazo = {
+	Nombre = "Batazo",
+	-- Studs/s que el muñeco corre más rápido que su objetivo, y velocidad
+	-- mínima (para alcanzar a alguien que va lento).
+	VentajaVelocidad = 25,
+	VelocidadMinima = 60,
+	-- Si el objetivo está más lejos que esto al tirarlo, no lo alcanza.
+	Alcance = 220,
+	-- Segundos que persigue como mucho; si no lo alcanza, se rinde.
+	Vida = 8,
+	-- Distancia (studs) a la que empieza a avisar.
+	DistanciaAviso = 9,
+	-- Segundos entre un golpe de aviso y el siguiente (el tercero pega).
+	EntreGolpes = 0.6,
+	-- Ventana para esquivar: el toque vale si llega desde AntesEsquivar
+	-- segundos antes del tercer golpe hasta DespuesEsquivar después. Con
+	-- margen por lag, como el duelo.
+	AntesEsquivar = 0.3,
+	DespuesEsquivar = 0.12,
+	MargenLagMinimo = 0.05,
+	MargenLagMaximo = 0.15,
+	-- Probabilidad de que una IA lo esquive, según su dificultad.
+	EsquivaIA = table.freeze({ Facil = 0.15, Normal = 0.35, Dificil = 0.6 }),
+	-- El golpe.
 	Arriba = 60,
-	-- Qué parte de su velocidad horizontal le quita (0,5 = la mitad).
 	Frenado = 0.5,
-	-- Segundos sin manejar (casi lo que dura el vuelo): vuelve pronto.
 	SinControl = 0.9,
-	-- Segundos que tarda el bate en estirarse hasta el golpeado (el golpe
-	-- llega al final), y lo que tarda en encogerse y desaparecer.
-	Estirarse = 0.25,
-	Encogerse = 0.35,
-	-- Grosor del bate (studs) y lo que mide al salir, antes de estirarse.
-	Grosor = 1.6,
-	LargoInicial = 5,
-	Color = Color3.fromRGB(200, 150, 90),
-	-- El cartelito sobre el golpeado.
+	-- El muñeco: alto (studs) y colores.
+	Alto = 4,
+	ColorMadera = Color3.fromRGB(180, 130, 80),
+	ColorBate = Color3.fromRGB(120, 80, 45),
 	TextoGolpe = "¡PLONK!",
+	TextoEsquiva = "¡ESQUIVADO!",
 	DuracionCartel = 1.2,
 }
 
@@ -185,18 +237,20 @@ local Pique = {
 	Color = Color3.fromRGB(255, 120, 60),
 }
 
--- Triple acierto: tres pruebas de reflejos seguidas. En cada una una aguja
+-- MaxSpeed: una lata de energizante. Al tomarla salen tres pruebas de tiempo
+-- seguidas, sin pausa (es el viejo "Triple acierto"): en cada una una aguja
 -- gira en un dial y hay que apretar el botón del poder (E, X del mando o
 -- PODER en el celular) cuando pasa por la zona marcada. Cada prueba tiene la
--- zona más chica y la aguja más rápida. Cuantos más aciertos, más turbo; fallar
--- una no corta las siguientes. Mientras tanto se sigue manejando.
+-- zona más chica y la aguja más rápida. Cuantos más aciertos, más turbo; con
+-- los tres, el súper turbo completo. Fallar una no corta las siguientes.
+-- Mientras tanto se sigue manejando.
 -- El servidor juzga cada toque (ReglasTripleAcierto) con margen por el lag.
-local TripleAcierto = {
-	Nombre = "Triple acierto",
+local MaxSpeed = {
+	Nombre = "MaxSpeed",
 	-- Segundos entre usar el poder y que empiece a girar la primera aguja
-	-- (para ver el dial antes), y entre una prueba y la siguiente.
+	-- (para ver el dial antes), y entre una prueba y la siguiente (sin pausa).
 	Aviso = 0.8,
-	Pausa = 0.45,
+	Pausa = 0,
 	-- Las tres pruebas, de la más fácil a la de reflejos extremos:
 	--   Ancho: ancho de la zona marcada (grados del dial);
 	--   Velocidad: grados por segundo que gira la aguja;
@@ -216,7 +270,7 @@ local TripleAcierto = {
 	MargenLagMinimo = 0.05,
 	MargenLagMaximo = 0.15,
 	-- Premio según los aciertos: turbo extra (studs/s) y segundos.
-	-- Con 3 es el "brutal": además se ve como súper turbo (estela arcoíris).
+	-- Con 3 es el súper turbo completo (estela arcoíris).
 	Premios = table.freeze({
 		table.freeze({ Extra = 15, Duracion = 1.5 }),
 		table.freeze({ Extra = 30, Duracion = 2.2 }),
@@ -234,23 +288,102 @@ local TripleAcierto = {
 	ColorZona = Color3.fromRGB(255, 205, 60),
 }
 
+-- Varilla de aluminio: una trampa que se deja en el piso, atravesada en el
+-- camino detrás tuyo. Quien la choca (también su dueño) sale volando con un
+-- "¡CLANG!" fuerte que oyen los cercanos, y la varilla desaparece. Se ve
+-- (brilla plateada), se puede esquivar por el costado o saltar por encima.
+local Varilla = {
+	Nombre = "Varilla de aluminio",
+	-- Largo y grosor (studs). El camino mide 40: tapa un pedazo, no todo.
+	Largo = 12,
+	Grosor = 0.8,
+	-- Studs detrás de la mulita donde cae.
+	Atras = 7,
+	-- Segundos hasta que funciona (para que no la choque su dueño al soltarla).
+	Armado = 0.8,
+	-- Choca a una mulita cuyo centro pasa a menos de esto (studs) de la
+	-- varilla, y que no va por encima (saltando) más alto que AlturaSalto.
+	RadioChoque = 2.8,
+	AlturaSalto = 3,
+	-- Cuántas puede haber a la vez en la pista: con más, la más vieja se va.
+	Maximas = 8,
+	Arriba = 55,
+	Frenado = 0.6,
+	SinControl = 0.9,
+	Color = Color3.fromRGB(200, 205, 215),
+}
+
+-- Martillo del Trueno: un martillo enorme sube sobre tu mulita y golpea el
+-- piso: tumba a los rivales cercanos. Antes de caer avisa con un círculo en el
+-- piso y un trueno, para que los demás alcancen a alejarse.
+local Martillo = {
+	Nombre = "Martillo del Trueno",
+	Radio = 28,
+	-- Segundos entre el aviso y el golpe.
+	Aviso = 0.9,
+	-- El golpe: hacia arriba, qué parte de su velocidad le quita y sin control.
+	Arriba = 50,
+	Frenado = 0.6,
+	SinControl = 1,
+	Color = Color3.fromRGB(255, 230, 90),
+	ColorMango = Color3.fromRGB(120, 80, 45),
+	ColorCabeza = Color3.fromRGB(150, 150, 165),
+}
+
+-- Tapa de olla: se lanza como un platillo hacia el de adelante y rebota de
+-- rival en rival, hasta 3. Cada uno que toca sale volando un poco.
+local Tapa = {
+	Nombre = "Tapa de olla",
+	-- Rivales que toca como mucho.
+	Rebotes = 3,
+	-- Distancia (studs) a la que alcanza al primero, y de un rival al siguiente.
+	Alcance = 150,
+	AlcanceRebote = 70,
+	Velocidad = 130,
+	Arriba = 45,
+	Frenado = 0.5,
+	SinControl = 0.8,
+	Tamano = 3.5,
+	Color = Color3.fromRGB(175, 180, 190),
+}
+
+-- Caldero: un escudo que bloquea un solo golpe y se rompe. Mientras no te
+-- peguen, dura hasta el final de la carrera.
+local Caldero = {
+	Nombre = "Caldero",
+	-- Diámetro (studs): cuelga atrás de la carreta, chico para no tapar.
+	Tamano = 2.2,
+	Color = Color3.fromRGB(45, 45, 50),
+	-- Segundos que duran los pedazos al romperse.
+	DuracionPedazos = 1,
+}
+
 local ConfiguracionPoderes = {
 	-- Interruptor general: false = no hay cajas ni poderes.
 	Activados = true,
 	-- Orden en que se muestran (y se prueban).
-	Lista = table.freeze({ "Rebuzno", "Herradura", "Pulgas", "Globo", "Alfalfa", "Bostezo", "Poncho", "Bate", "Pique", "TripleAcierto" }),
+	Lista = table.freeze({
+		"Rebuzno", "Penon", "Pulgas", "Globo", "Alfalfa", "Bostezo", "Gorra",
+		"Batazo", "Pique", "MaxSpeed", "Varilla", "Martillo", "Tapa", "Caldero",
+	}),
+	Fuertes = Fuertes,
+	Equilibrio = table.freeze(Equilibrio),
 	Cajas = table.freeze(Cajas),
 	Pesos = table.freeze(Pesos),
 	Rebuzno = table.freeze(Rebuzno),
-	Herradura = table.freeze(Herradura),
+	Penon = table.freeze(Penon),
 	Pulgas = table.freeze(Pulgas),
 	Globo = table.freeze(Globo),
 	Alfalfa = table.freeze(Alfalfa),
 	Bostezo = table.freeze(Bostezo),
-	Poncho = table.freeze(Poncho),
-	Bate = table.freeze(Bate),
+	Gorra = table.freeze(Gorra),
+	Batazo = table.freeze(Batazo),
 	Pique = table.freeze(Pique),
-	TripleAcierto = table.freeze(TripleAcierto),
+	MaxSpeed = table.freeze(MaxSpeed),
+	Varilla = table.freeze(Varilla),
+	Martillo = table.freeze(Martillo),
+	Tapa = table.freeze(Tapa),
+	Caldero = table.freeze(Caldero),
 }
 
 return table.freeze(ConfiguracionPoderes)

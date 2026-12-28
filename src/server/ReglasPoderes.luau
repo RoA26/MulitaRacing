@@ -55,21 +55,9 @@ function ReglasPoderes.elegir(posicion: number, total: number, lista: { string }
 	return lista[1]
 end
 
--- A quién lanza la herradura: el de adelante más cercano (posición - 1); si vas
--- primero, el que viene detrás. nil si corres solo.
-function ReglasPoderes.objetivoHerradura(posicion: number, total: number): number?
-	if total < 2 then
-		return nil
-	end
-	if posicion > 1 then
-		return posicion - 1
-	end
-	return 2
-end
-
--- A quién le pega el bate: al que va justo adelante (posición - 1). Si vas
--- primero no hay nadie adelante: nil (el bate le pega al aire).
-function ReglasPoderes.objetivoBate(posicion: number): number?
+-- A quién persigue el muñeco del batazo: al que va justo adelante
+-- (posición - 1). Si vas primero no hay nadie adelante: nil (no se gasta).
+function ReglasPoderes.objetivoBatazo(posicion: number): number?
 	if posicion <= 1 then
 		return nil
 	end
@@ -104,16 +92,11 @@ function ReglasPoderes.dentroDelRadio(dx: number, dz: number, radio: number): bo
 	return dx * dx + dz * dz <= radio * radio
 end
 
--- Golpe de la herradura a una mulita que va a (vx, vz): le quita parte de la
--- velocidad horizontal y la lanza hacia arriba.
-function ReglasPoderes.golpeHerradura(vx: number, vz: number, frenado: number, arriba: number): (number, number, number)
-	return -vx * frenado, arriba, -vz * frenado
-end
-
--- Golpe del bate a una mulita que va a (vx, vz): sale volando hacia arriba y
--- pierde parte de su velocidad horizontal (nunca la empuja hacia atrás ni
--- hacia adelante: así no la saca de la pista ni le da ventaja).
-function ReglasPoderes.golpeBate(vx: number, vz: number, frenado: number, arriba: number): (number, number, number)
+-- Un golpe que manda a volar a una mulita que va a (vx, vz): sale hacia
+-- arriba y pierde parte de su velocidad horizontal (nunca la empuja hacia
+-- atrás ni hacia adelante: así no la saca de la pista ni le da ventaja).
+-- Lo usan el peñón, el batazo, la varilla, el martillo y la tapa de olla.
+function ReglasPoderes.golpe(vx: number, vz: number, frenado: number, arriba: number): (number, number, number)
 	local f = math.clamp(frenado, 0, 1)
 	return -vx * f, arriba, -vz * f
 end
@@ -127,6 +110,86 @@ end
 -- esa gravedad (fórmula de tiro vertical: v² / 2g).
 function ReglasPoderes.alturaSalto(velocidad: number, gravedad: number): number
 	return velocidad * velocidad / (2 * gravedad)
+end
+
+-- Distancia en el plano del punto (px, pz) al segmento que va de (ax, az) a
+-- (bx, bz). La varilla es un segmento: choca quien pasa cerca de cualquier
+-- parte de ella, no solo del centro.
+function ReglasPoderes.distanciaASegmento(px: number, pz: number, ax: number, az: number, bx: number, bz: number): number
+	local dx, dz = bx - ax, bz - az
+	local largo2 = dx * dx + dz * dz
+	local f = if largo2 > 0 then math.clamp(((px - ax) * dx + (pz - az) * dz) / largo2, 0, 1) else 0
+	local cx, cz = ax + dx * f, az + dz * f
+	return math.sqrt((px - cx) ^ 2 + (pz - cz) ^ 2)
+end
+
+-- ¿Choca la varilla a una mulita? Si pasa cerca en el plano y no va por
+-- encima saltando ("altura" = cuánto más alta que la varilla está la mulita).
+function ReglasPoderes.chocaVarilla(distancia: number, altura: number, radio: number, alturaSalto: number): boolean
+	return distancia <= radio and altura <= alturaSalto
+end
+
+-- A quiénes toca la tapa de olla, en orden. "puntos" son las posiciones (x, z)
+-- de los corredores en orden de carrera (1 = primero) y "posicion" la de quien
+-- la lanza. El primero es el de adelante (o, si vas primero, el de atrás) si
+-- está al alcance; después salta cada vez al rival más cercano que todavía no
+-- tocó, si está al alcance del rebote. Nunca a quien la lanzó.
+function ReglasPoderes.objetivosTapa(
+	puntos: { { x: number, z: number } },
+	posicion: number,
+	rebotes: number,
+	alcance: number,
+	alcanceRebote: number
+): { number }
+	local lista: { number } = {}
+	local total = #puntos
+	if total < 2 or rebotes < 1 or puntos[posicion] == nil then
+		return lista
+	end
+	local primero = if posicion > 1 then posicion - 1 else 2
+	local function distancia(a: number, b: number): number
+		local pa, pb = puntos[a], puntos[b]
+		return math.sqrt((pa.x - pb.x) ^ 2 + (pa.z - pb.z) ^ 2)
+	end
+	if distancia(posicion, primero) > alcance then
+		return lista
+	end
+	table.insert(lista, primero)
+	local tocado: { [number]: boolean } = { [posicion] = true, [primero] = true }
+	while #lista < rebotes do
+		local desde = lista[#lista]
+		local mejor, mejorDistancia = nil, alcanceRebote
+		for i = 1, total do
+			if not tocado[i] then
+				local d = distancia(desde, i)
+				if d <= mejorDistancia then
+					mejor, mejorDistancia = i, d
+				end
+			end
+		end
+		if mejor == nil then
+			break
+		end
+		table.insert(lista, mejor)
+		tocado[mejor] = true
+	end
+	return lista
+end
+
+-- ¿Esquivó el batazo? "horaCliente" es cuándo dice el jugador que apretó (con
+-- el reloj compartido); "golpe" es la hora del tercer golpe. Vale si apretó
+-- dentro de la ventana alrededor del golpe. Como en el duelo, no se le cree
+-- del todo: una hora más vieja que "ahora - margen" (el margen por su ping) o
+-- del futuro se recorta.
+function ReglasPoderes.esquivaBatazo(horaCliente: any, ahora: number, golpe: number, antes: number, despues: number, margen: number): boolean
+	local hora = if typeof(horaCliente) == "number" and horaCliente == horaCliente then horaCliente else ahora
+	hora = math.clamp(hora, ahora - margen, ahora)
+	return hora >= golpe - antes and hora <= golpe + despues
+end
+
+-- ¿Se puede lanzar otro ataque grande? (Equilibrio: hay un máximo a la vez.)
+function ReglasPoderes.puedeAtaqueGrande(activos: number, maximo: number): boolean
+	return activos < maximo
 end
 
 return ReglasPoderes

@@ -95,7 +95,7 @@ local function estadoEnTexto(mulita: BasePart, dueno: Player?, ahora: number): {
 		table.insert(estado, "física del servidor")
 	end
 	if Mulitas.efectoActivo(mulita, "ProtegidaHasta") then
-		table.insert(estado, "poncho")
+		table.insert(estado, "gorra")
 	end
 	if mulita:GetAttribute("EnDuelo") == true then
 		table.insert(estado, "en duelo")

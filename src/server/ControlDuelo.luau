@@ -15,7 +15,7 @@
 --     y el control de velocidad no castiga (ValidarVelocidad);
 --   - cada flecha se manda a los jugadores recién cuando sale, y se juzga con
 --     la hora del servidor. El cliente solo dice "en la flecha 3 apreté ▶".
--- Ningún duelo empieza mientras alguien juega un "Triple acierto" (el evento
+-- Ningún duelo empieza mientras alguien toma un MaxSpeed (el evento
 -- espera a que termine; el pique queda guardado): nunca van a la vez.
 -- Al final da los premios (ControlGalope) y avisa a todos.
 
@@ -81,7 +81,7 @@ local function puedeParticipar(piloto: Piloto): boolean
 	return mulita ~= nil and not mulita.Anchored
 end
 
--- ¿Hay un duelo en curso? (ControlPoderes no deja empezar un triple acierto.)
+-- ¿Hay un duelo en curso? (ControlPoderes no deja empezar un MaxSpeed.)
 function ControlDuelo.enCurso(): boolean
 	return duelo ~= nil
 end
@@ -233,7 +233,7 @@ local function revisarEvento()
 	if primero < momentoEvento then
 		return
 	end
-	-- Alguien juega un triple acierto: el evento espera a que termine.
+	-- Alguien juega un MaxSpeed: el evento espera a que termine.
 	if ControlTripleAcierto.alguno() then
 		return
 	end

@@ -25,7 +25,7 @@ local ServicioMulitas = require(script.Parent.ServicioMulitas)
 
 type Piloto = Pilotos.Piloto
 
-local C = ConfiguracionPoderes.TripleAcierto
+local C = ConfiguracionPoderes.MaxSpeed
 local EstadoPartida = ReplicatedStorage:WaitForChild("EstadoPartida")
 local AvisoTriple = ReplicatedStorage:WaitForChild("Remotos"):WaitForChild("AvisoTriple") :: RemoteEvent
 
