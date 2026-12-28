@@ -1059,3 +1059,104 @@ y cambiarla si no convence.
     duelo), su sonido y sus efectos de pantalla, y `llenarEstamina` (la usa
     la práctica). La ayuda "Alfalfa" que alguien ya vio queda guardada en
     sus datos sin molestar.
+
+131. **Meteorito** (ControlMeteorito, ReglasMeteorito, EfectosEventos;
+    tanda 20).
+    - Uno por carrera, en un momento al azar entre el 20 % y el 85 % de la
+      carrera (contado con el primero). Nunca durante un duelo ni en los 3 s
+      después; si empieza un duelo mientras cae, no cae y se intenta después.
+    - Apunta a donde va a estar un corredor al azar dentro de 2 s, siguiendo
+      la línea central de la pista a su velocidad (RutaPista.objetivo). En
+      línea recta caía fuera del camino en las curvas (visto en Studio).
+    - Círculo de 12 studs de radio en un camino de 40: se esquiva por un
+      costado. Visto en Studio: al que estaba a 7-8 studs del centro lo
+      lanzó; al que pasó a 16, no.
+    - Es un golpe como los de los poderes: la gorra y el caldero lo paran y
+      después hay protección. Devuelve el control en 0,8 s.
+    - El cráter es un borde redondo de cuñas espalda con espalda (rampa por
+      fuera y por dentro), así se salta desde cualquier lado y nadie queda
+      encerrado. Dura 10 s y se desvanece en 1 s.
+    - El servidor pone el círculo y la sombra; cada pantalla dibuja la roca
+      que baja. Con el streaming de Roblox las piezas nuevas pueden llegar
+      después que el aviso, así que los modelos son persistentes y el aviso
+      lleva también la posición.
+    - Sonidos con licencia: piedra pesada muy lenta (retumbo) y piedra que se
+      rompe, grave (impacto), que se oyen de lejos como la varilla.
+
+132. **Rebufo** (ControlRebufo, ReglasRebufo; tanda 20). Detrás de un rival
+    (entre 4 y 28 studs adelante, a lo sumo 4 de costado, los dos a más de
+    25 studs/s en la misma dirección) durante 0,8 s se carga; cargado da
+    6 studs/s más (la máxima es 45) mientras sigues detrás y 1,2 s después.
+    Lo decide el servidor cada décima de segundo y lo escribe en la mulita
+    (RebufoHasta), renovándolo de a saltos para no gastar red. Lo usan
+    también las IA (mismo ManejoArcade). La validación lo suma a lo
+    permitido con 1,5 s de gracia mientras frena. Es menos que un galope
+    perfecto: ayuda a alcanzar, no lo reemplaza.
+
+133. **Sensación de velocidad** (SensacionVelocidad, ReglasSensacion,
+    CamaraMulita, SonidosCarrera; tanda 20). Desde la mitad de la máxima
+    hasta 1,3 veces la máxima: el campo de visión suma hasta 7 grados (10 en
+    el súper turbo, nunca más de 110 en total), pasan líneas de viento
+    finas y casi transparentes, los cascos levantan polvo y suenan más
+    fuertes y rápidos con turbo. El súper turbo tiene además líneas de
+    colores, el doble de densas. La opción Cámara achica el campo de visión
+    (quieta = casi nada); con efectos reducidos no hay líneas, polvo ni
+    cambio de campo; en calidad Baja no hay partículas y en Media la mitad.
+    Las partículas usan una textura que viene con Roblox (humo), sin brillo.
+
+134. **Golpes con peso** (ImpactoCarrera, ConfiguracionImpacto; tanda 20). Al
+    recibir un golpe, la mulita da una vuelta entera de costado en el aire
+    (0,6 s, con efectos reducidos no), la cámara tiembla más (1 en vez de
+    0,6, igual de corto) y, si te pegaron a ti, suena además un golpe de
+    madera gigante y grave. El control vuelve antes: todos los golpes
+    quitan el control 0,8 s como mucho (antes hasta 1 s). La carreta no da
+    la vuelta (se mece más con el tambaleo): girarla entera necesitaría
+    soltarla de la mulita.
+
+135. **Tramo final** (Partida, ReglasCarrera.tramoFinal, EfectosEventos,
+    SonidosCarrera; tanda 20). El servidor marca al jugador con TramoFinal
+    al empezar su última vuelta (en una carrera de una sola vuelta, desde
+    su último tercio; hoy todas son de 3). La pantalla muestra
+    "¡ÚLTIMA VUELTA!" arriba del centro (entra creciendo, sin parpadear) y
+    la música sube de a poco a 1,12 de velocidad.
+
+136. **Ayudas nuevas**: "Meteorito" (la primera vez que ves caer uno) y
+    "Rebufo" (la primera vez que vas en el rebufo de alguien).
+
+137. **Manejar durante el duelo** (ReglasManejo, PreferenciasManejo,
+    ManejoMulita, DueloCliente; tanda 21). Se quitó el manejo automático:
+    en un duelo el jugador sigue manejando y responde a la vez.
+    - Opción "Manejo" en Opciones: WASD (por defecto) o Flechas. En un
+      duelo, las teclas elegidas solo manejan y las otras solo responden;
+      fuera del duelo, las dos manejan como siempre. Se guarda en los datos
+      (campo Manejo; solo se guarda "Flechas", WASD es la falta de dato) por
+      el remoto ElegirManejo, que el servidor valida.
+    - Mando: la palanca maneja y la cruz responde (fuera del duelo la cruz
+      sigue girando). Celular: la mitad derecha de la pantalla es para
+      deslizar y sus botones (galope, frenar, poder, atrás) se esconden
+      durante el duelo; los de girar, a la izquierda, siguen. Como el
+      celular acelera solo, esconder FRENAR no deja a nadie quieto.
+    - Teclas sostenidas: cuando cambia el papel de las teclas (empieza o
+      termina un duelo, o cambias la opción), las que estaban apretadas no
+      cuentan hasta soltarlas, salvo las que manejaban y siguen manejando
+      (W apretada al empezar sigue acelerando). Así una flecha sostenida no
+      responde ni deja la mulita girando, ni al empezar ni al terminar.
+    - Ayuda suave: en el duelo, si no tocas la dirección, la mulita gira
+      hacia la línea central con la mitad del giro como tope; en cuanto
+      giras, mandas tú. No acelera por ti: nunca es más rápida que manejar
+      bien. Fuera del duelo no hay ayuda.
+    - Los símbolos siguen la opción: con WASD responden las flechas y se
+      ven ▲▶▼◀; con Flechas responde WASD y se ven las letras W A S D. El
+      texto de ayuda dice "las flechas" o "W A S D".
+    - La flecha grande y el aviso subieron a la franja del cielo (altura
+      0,11 y 0,12, flecha de 100 en vez de 130, el contador al costado): en
+      0,3 tapaban el camino de adelante, que ahora hay que ver. Visto en las
+      dos vistas.
+    - Las IA ya manejaban solas en el duelo y responden con su plan: no
+      cambió nada para ellas.
+
+138. **Cuadros por segundo de la tanda 20**: la medición de "después" dio
+    unos 30 en vez de 38, pero apagando los efectos nuevos en la misma
+    carrera el número no cambia (29,8 contra 29,0; 32,3 contra 32,5). La
+    baja vino de Studio, abierto muchas horas (1,2 GB), no de la tanda. Hay
+    que volver a medir con Studio recién abierto.

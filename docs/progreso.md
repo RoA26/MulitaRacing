@@ -1528,3 +1528,111 @@ de lo nuevo desde la copa"). Sin mecánicas, pistas ni diseños nuevos.
 - Dos personas a la vez (la varilla de una chocada por la otra, el sonido
   metálico que oyen los cercanos).
 - La voz de MaxSpeed: falta grabarla (ConfiguracionSonido.VozMaxSpeed).
+
+## Vigésima tanda — eventos y sensación de carrera
+
+### Qué cambió
+1. **Meteorito**: uno por carrera, en un momento al azar y nunca durante un
+   duelo. Una sombra que crece y un círculo rojo que se llena avisan 2 s
+   antes dónde cae (apunta adonde va a estar alguien, siguiendo la pista);
+   quien queda adentro sale volando y queda un cráter con borde de rampa
+   que dura 10 s y se desvanece.
+2. **Sensación de velocidad**: el campo de visión se abre según la
+   velocidad, pasan líneas de viento finas, los cascos levantan polvo y
+   suenan más fuerte con turbo. El súper turbo tiene líneas de colores, el
+   doble de densas, y abre más la vista.
+3. **Golpes con peso**: vuelta entera en el aire, cámara que tiembla más y
+   golpe grave en la propia mulita; el control vuelve en 0,8 s como mucho.
+4. **Rebufo**: 0,8 s detrás de un rival da 6 studs/s más mientras sigues
+   detrás y 1,2 s después, con aviso "¡Rebufo!". La validación lo permite.
+5. **Última vuelta**: aviso grande "¡ÚLTIMA VUELTA!" (entra creciendo, sin
+   parpadear) y la música se acelera a 1,12. Con una sola vuelta sería en
+   el último tercio (hoy todas tienen 3).
+6. Todo respeta "Efectos reducidos", "Cámara" y la calidad gráfica. Ayudas
+   de la primera vez para el meteorito y el rebufo.
+
+### Probado en Studio
+- Antes de cada prueba se comprobó que el cambio había llegado a Studio.
+  Rojo tenía los dos complementos conectados (cada archivo nuevo quedaba
+  duplicado): se desconectaron, se borraron los 18 duplicados y quedó uno.
+- **Meteorito**: aviso, sombra, roca que cae y cráter de rampa (capturas
+  meteorito-aviso.jpg y meteorito-crater.jpg). A quienes estaban a 7-8
+  studs del centro los lanzó; al que pasó a 16, no. Durante un duelo se
+  negó a caer. Con el streaming, las piezas llegaban tarde a la pantalla:
+  se arregló con modelos persistentes. En línea recta caía fuera del camino
+  en las curvas: ahora sigue la pista.
+- **Una carrera por pista** con 8 mulitas y piloto automático: 0 errores.
+  "¡ÚLTIMA VUELTA!" en las 4 pistas que llegaron a la vuelta 3, música a
+  1,12, 2 rebufos y 4 meteoritos.
+- Campo de visión 75 (base 70) a 45 studs/s, líneas y polvo encendidos;
+  la vuelta en el aire se vio al recibir un golpe.
+- **Cuadros por segundo** (8 mulitas, promedio y peor segundo):
+
+  | Pista   | Antes       | Después     |
+  |---------|-------------|-------------|
+  | Cielo   | 38,4 (23,0) | 29,8 (19,8) |
+  | Pradera | 36,4 (30,8) | —           |
+  | Volcán  | 39,7 (34,9) | 31,7 (22,4) |
+  | Glaciar | 36,4 (31,8) | 30,5 (25,5) |
+  | Cañón   | 38,4 (32,9) | 28,6 (25,5) |
+
+  La baja NO viene de la tanda: en la misma carrera, apagando partículas y
+  scripts nuevos, da igual (29,8 contra 29,0; 32,3 contra 32,5). Studio
+  llevaba horas abierto (1,2 GB). Hay que volver a medir con Studio recién
+  abierto. (En Pradera la medición de "después" duró 4 s: no cuenta.)
+
+### Sin probar
+- La música acelerada y los sonidos nuevos, de oído (solo se comprobó el
+  valor de velocidad de la música).
+- Las opciones "Efectos reducidos", "Cámara quieta" y calidad Baja una por
+  una en Studio (están en las pruebas de ReglasSensacion).
+- Celular y mando de verdad; dos personas a la vez.
+
+## Vigesimoprimera tanda — manejar durante el duelo
+
+### Qué cambió
+1. En el evento y el pique sigues manejando mientras respondes; ya no hay
+   manejo automático.
+2. Opciones → **Manejo**: WASD (por defecto) o Flechas. En un duelo, las
+   elegidas solo manejan y las otras solo responden; fuera, las dos
+   manejan. Se guarda en tus datos.
+3. Mando: la palanca maneja y la cruz responde. Celular: botones de girar a
+   la izquierda y deslizar en la mitad derecha, con dos dedos a la vez; los
+   botones de la derecha se esconden durante el duelo.
+4. Ayuda suave: si no tocas la dirección, la mulita gira hacia la pista con
+   medio giro como tope; en cuanto giras, mandas tú. No acelera por ti.
+5. Una tecla apretada al empezar (o al terminar, o al cambiar la opción) no
+   cuenta ni deja la mulita girando hasta que la sueltes.
+6. La flecha muestra ▲▶▼◀ o W A S D según la opción, y el texto dice "las
+   flechas" o "W A S D". Flecha y aviso subieron al cielo (no tapan el
+   camino).
+7. Pruebas nuevas (ReglasManejo y ReglasTienda): las dos opciones, teclas
+   sostenidas y cambio de opción a mitad de carrera, más la ayuda.
+
+### Probado en Studio (con teclas de verdad)
+- Comprobado antes que el cambio había llegado (0 duplicados, 21 remotos).
+- **WASD**: las flechas respondieron; A, D y S, apretadas dentro del tiempo
+  de una flecha, no contaron; W sostenida siguió acelerando.
+- **Flechas**: W A S D respondieron (fallo, acierto, fallo) y las flechas
+  no contaron; flecha arriba sostenida siguió acelerando. El aviso dijo
+  "Responde cada flecha: W A S D". La fila de Opciones y el atributo
+  guardado cambiaron a "Flechas".
+- **Flecha sostenida al empezar**: el duelo terminó 0 de 8 (no contó) y la
+  mulita no siguió girando; tampoco giró al terminar con la flecha todavía
+  apretada. Sin tocar la dirección, la ayuda la fue enderezando.
+- Las IA siguieron corriendo en cámara lenta y respondiendo (podio con IA).
+- Flecha en el cielo en 3.ª y 1.ª persona (capturas duelo-flecha-tercera,
+  duelo-flecha-primera y duelo-aviso-wasd).
+- **Una carrera por pista** con 8 mulitas: 0 errores en servidor y cliente,
+  7 duelos y 5 meteoritos. Cuadros/s: Cielo 29,5 · Pradera 29,1 · Volcán
+  29,0 · Glaciar 27,8 · Cañón 29,4 (igual que la tanda 20 en el mismo
+  Studio cansado).
+- La cuenta de prueba quedó exactamente como antes de las dos tandas.
+
+### Sin probar
+- Celular y mando de verdad (Studio no simula el mando, y en el simulador
+  los clics no cuentan como toques en los botones del juego).
+- En la carrera por pista corría el piloto automático (no el script de
+  manejo); el manejo de verdad en el duelo se probó a mano en 4 pistas.
+- Que la opción se recuerde entrando de nuevo al juego (se comprobó que se
+  guarda en los datos y vuelve como atributo, no saliendo y entrando).

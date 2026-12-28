@@ -1139,3 +1139,37 @@ así, cada cuadro, desde el servidor.
 la "normal", la dirección hacia la que mira la superficie que tocó. Si la
 normal casi no apunta hacia arriba, es una pared y no el piso: así sabe el
 peñón cuándo romperse.
+
+**Streaming y modelos persistentes**: con StreamingEnabled, cada pantalla
+recibe solo las piezas que tiene cerca, y una pieza nueva puede llegar
+después que un RemoteEvent que la nombra (llega como nil). Un Model con
+`ModelStreamingMode = Persistent` se manda siempre a todos. Igual conviene
+mandar también la posición en el aviso, por si acaso.
+
+**WedgePart (cuña)**: una pieza con una cara en rampa. Es alta en su lado +Z
+y baja en su lado -Z. Con `CFrame.lookAt(centro, centro + direccion)` su -Z
+mira hacia "direccion", así que lo alto queda del otro lado. El borde del
+cráter son cuñas espalda con espalda.
+
+**ParticleEmitter: Squash y Orientation**: `Orientation = VelocityParallel`
+alinea cada partícula con su movimiento y `Squash` negativo la estira a lo
+largo: con una textura de humo salen líneas de viento. `Rate` es cuántas
+salen por segundo; `:Emit(n)` suelta n de una vez (el polvo del impacto).
+
+**AudioPlayer.PlaybackSpeed**: la velocidad de reproducción (1 = normal).
+Subirla un poco acelera la música (y la vuelve un poco más aguda): así suena
+la última vuelta.
+
+**ContextActionResult.Pass y Sink**: una función conectada con
+`BindActionAtPriority` devuelve `Sink` para "esta tecla es mía, nadie más
+la usa" o `Pass` para "no es para mí, que siga". En el duelo, las teclas que
+responden hacen Sink y las que manejan hacen Pass.
+
+**IsKeyDown y las teclas sostenidas**: `UserInputService:IsKeyDown` dice si
+una tecla está apretada AHORA, aunque se haya apretado hace rato. Por eso,
+cuando cambia lo que hace una tecla, hay que recordar las que ya estaban
+apretadas y no contarlas hasta que se suelten.
+
+**IsGamepadButtonDown**: lo mismo para los botones del mando (la cruz:
+`DPadUp`, `DPadLeft`...). `Enum.KeyCode[nombre]` convierte un texto como
+"DPadLeft" en el código de la tecla.
