@@ -240,3 +240,57 @@ Errores encontrados y arreglados **durante** las fases (ya no están):
 - F1 (bloqueo de sesión);
 - las bajas de la primera auditoría que no se tocaron: B1, B2, B4, B5 (se deja hasta
   probar con lag), B7, B11, B12 y B15.
+
+## Auditoría de lo nuevo desde la copa (tanda 18)
+
+Revisión, intentando romperlo, de todo lo agregado desde la copa de 4 carreras:
+la copa con pistas sorteadas, la pista Cielo y sus vientos, el poder Triple
+acierto, las cámaras (primera persona, mirar atrás, transparencias), y la
+práctica y las ayudas de esta tanda. Se probó en Studio lo que dice "probado".
+
+### Grave (arreglado)
+
+| # | Dónde | Problema | Estado |
+|---|-------|----------|--------|
+| G1 | LimiteMensajes | El límite de mensajes guardaba una sola cubeta por remoto y jugador. Si dos módulos escuchan el mismo remoto (el botón del poder lo escuchan ControlPoderes y la práctica), cada toque gastaba dos veces y el Triple acierto podía perder toques. | Arreglado: una cubeta por conexión. |
+| G2 | Tutorial y práctica | Durante la práctica saltaban las ayudas de "primera vez" del Globo y del duelo: se pisaban con el panel y gastaban la ayuda que debía salir en la primera carrera de verdad. | Arreglado: en la práctica no salen. |
+
+### Casos pedidos
+
+- **Trampas.** Lo que el cliente puede pedir de nuevo: la práctica (empezar,
+  caja, duelo, triple, terminar) y marcar ayudas vistas. Ninguno da monedas,
+  misiones ni ventaja en la carrera: quien practica no cuenta para la
+  largada, y su turbo de práctica sirve solo en el corral. Las ayudas solo
+  aceptan las claves de ConfiguracionAyudas, con límite de mensajes. Las
+  respuestas del Triple acierto se juzgan con la hora del servidor y margen
+  por lag (de la tanda 16). Sin problemas nuevos.
+- **Desconexiones.** Salir durante la práctica la cierra (caja, poder y duelo
+  de práctica se borran). Salir durante un Triple acierto o un duelo los
+  cierra (Pilotos.alQuitar). Revisado leyendo el código.
+- **Entrar tarde.** Quien entra con una carrera en curso y nunca hizo la
+  práctica la empieza en el corral mientras espera: la cámara sigue a su
+  mulita y no a la carrera. Probado: el lobby espera ("Esperando
+  jugadores…") mientras el único jugador practica.
+- **Reaparecer en un duelo.** Probado: la mulita vuelve al último punto de
+  control, el duelo sigue y termina normal, sin errores.
+- **Dos poderes a la vez.** Probado: durante un Triple acierto se agarra
+  otro poder (Globo); los toques siguen contando para el triple y el Globo
+  queda guardado hasta que termina. Un pique no empieza durante un triple
+  (ni propio ni ajeno).
+- **Cambiar de vista en un salto.** Probado en la pista Cielo: V tres veces
+  en pleno vuelo; la cámara queda bien en la vista elegida y sin errores.
+- **Empates en la copa.** El desempate ya estaba: más puntos, más victorias
+  (después segundos puestos, etc.), mejor puesto en la última carrera
+  corrida, y por último el nombre (nunca al azar). Tiene prueba en
+  ReglasCopa.prueba.
+
+### Menores (anotados, sin arreglar)
+
+| # | Dónde | Qué pasa | Por qué se deja |
+|---|-------|----------|-----------------|
+| M18-1 | ServicioPractica + ControlDuelo | Si hay un duelo de verdad en la carrera mientras alguien hace el duelo de práctica en el corral, su pantalla recibe el aviso del duelo ajeno y deja de mostrar las flechas de práctica. El paso igual se completa al terminar. | Muy raro (practicar justo mientras otros corren y se arma un duelo). |
+| M18-2 | ServicioPractica + ControlDuelo | Un Triple acierto de práctica hace que, por unos 4 s, no empiece un duelo en la carrera de los demás (ControlTripleAcierto.alguno). | Raro y corto. |
+| M18-3 | Opciones | Repetir la práctica entre dos carreras de una copa hace perder la carrera siguiente de la copa a quien practica (los demás corren sin esperarlo). | Lo elige el jugador; se puede bloquear durante la copa si molesta. |
+| M18-4 | Lobby | El panel del poder de práctica ("Mulita globo · E para usar") queda encima de los botones de votar pista, abajo a la derecha. | Se ve solo unos segundos en la práctica. |
+| M18-5 | PracticaCliente | Si el jugador entra en medio de una copa, la práctica empieza igual; mientras practica no corre las carreras de la copa. | Es lo esperado para alguien nuevo. |
+| M18-6 | Studio | Al apretar Stop en Studio, el guardado final puede no llegar a tiempo antes de que la lectura lo vea (y el candado de sesión queda unos minutos). Al volver a entrar los datos estaban bien. En un servidor real, quien sale guarda con el servidor andando: probado sacando al jugador, se guardó todo y se soltó el candado. | Es de Studio, no del juego. |
