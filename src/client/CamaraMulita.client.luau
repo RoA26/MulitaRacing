@@ -271,10 +271,14 @@ local function actualizarCamara(dt: number)
 	-- ¿Hay una pared entre la mulita y la cámara? Entonces la cámara se pone
 	-- delante de la pared, para no ver desde adentro del muro. Se revisa al
 	-- final, sobre la posición ya suavizada, así nunca atraviesa un muro.
-	local haciaCamara = suave.Position - puntoMirado
-	local pared = Workspace:Raycast(puntoMirado, haciaCamara, parametrosPared)
+	-- El rayo sale de la mulita (no del punto mirado): con el hocico contra un
+	-- muro, el punto mirado queda del otro lado, y la cámara se iba afuera de
+	-- la pista, sin la mulita a la vista.
+	local origen = m.Position + Vector3.new(0, Camara.AlturaMirada, 0)
+	local haciaCamara = suave.Position - origen
+	local pared = Workspace:Raycast(origen, haciaCamara, parametrosPared)
 	if pared ~= nil then
-		local libre = math.max((pared.Position - puntoMirado).Magnitude - Camara.MargenPared, 0)
+		local libre = math.max((pared.Position - origen).Magnitude - Camara.MargenPared, 0)
 		camara.CFrame = (suave + (haciaCamara.Unit * libre - haciaCamara) + temblor) * CFrame.Angles(0, 0, inclinacion)
 	else
 		camara.CFrame = (suave + temblor) * CFrame.Angles(0, 0, inclinacion)

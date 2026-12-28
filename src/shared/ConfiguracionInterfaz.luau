@@ -381,6 +381,9 @@ local ConfiguracionInterfaz = {
 		-- Angosto para que en un celular no pise el panel de la izquierda ni el
 		-- botón de efectos de la derecha; los textos entran en dos líneas.
 		Arriba = 56,
+		-- Mientras corres un duelo, el consejo baja hasta quedar debajo de la
+		-- flecha y su barra (allá arriba se pisaban), con este espacio (px).
+		MargenBajoFlecha = 12,
 		Ancho = 460,
 		Alto = 64,
 		TamanoTexto = 22,

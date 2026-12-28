@@ -1766,3 +1766,60 @@ Probado en Studio (después de comprobar que el cambio llegó):
   rivales muy cerca, sin tiempo para esquivar. Que esquive está probado en
   las pruebas, no visto en carrera.
 - Celular y mando.
+
+## Vigesimocuarta tanda — revisar en pantalla lo de la tanda 23
+
+Esta vez Studio sí dibujaba (60 cuadros por segundo). Antes de cada prueba
+comprobé que el último cambio había llegado a Studio.
+
+### Visto en pantalla y bien
+- **Varilla**: el cuadro dice "Varilla de aluminio ×3", y con E baja a ×2.
+- **Gorra**: "La gorra del difunto Pupi" entra en dos líneas en su cuadro.
+  Al usarla, la mulita brilla en colores y sale el aviso "intocable".
+- **Peñón**: el cartel "¡Cuidado! Un peñón va hacia ti" se lee bien (lo
+  mostré a mano: el de carrera pasó muy rápido para la captura).
+- **Tapa**: se ve volar y rebotar contra el muro (un disco de metal).
+- **Teclas**: T cambia a la vista de cerca y vuelve, R mantenida mira
+  atrás y Retroceso hace reaparecer.
+
+### Arreglado
+1. **Las chispas de la tapa no se veían nunca.** El servidor las soltaba
+   con `:Emit()`, y eso no llega a las pantallas (probado: 60 partículas
+   grandes soltadas desde el servidor no se vieron; las mismas desde el
+   cliente, sí). Ahora cada pantalla las suelta con el aviso `TapaRebote`
+   (EfectosPoderes). También las agrandé (de 0,25 a 0,5): a la distancia de
+   la cámara casi no se notaban. El tamaño está en
+   `ConfiguracionPoderes.Tapa.TamanoChispa`.
+2. **El polvo del peñón al romperse**, mismo problema: ahora lo suelta
+   cada pantalla con el aviso `PenonRoto`. La cantidad está en
+   `ConfiguracionPoderes.Penon.PolvoRoto`. Las chispas y el polvo no salen
+   con efectos reducidos, en calidad Baja ni fuera de cámara, como los
+   golpes de ImpactoCarrera.
+3. **La cámara se iba afuera de la pista** cuando la mulita chocaba de
+   frente contra un muro: se veía el paisaje de afuera y la mulita no. El
+   rayo que busca muros salía de un punto adelante de la mulita, que con el
+   hocico contra el muro queda del otro lado. Ahora sale de la mulita
+   (CamaraMulita). Probado: 6 s apretando W contra un muro, la mulita
+   siempre en cámara.
+4. **El consejo del primer duelo tapaba la flecha**: salía justo cuando
+   aparece la flecha, en el mismo lugar. Mientras estás en un duelo, el
+   consejo baja hasta debajo de la flecha y su barra (Tutorial;
+   `ConfiguracionInterfaz.Tutorial.MargenBajoFlecha`). Probado con el
+   evento GO BEYOND.
+5. Comentarios que todavía decían "reaparecer con R".
+
+### Sin arreglar (decisión para Aatenea)
+- **"La carrera termina en N" queda tapado por la flecha del duelo** si un
+  duelo coincide con la cuenta final. La flecha está arriba a propósito
+  (más abajo tapa el camino). Opciones: bajar ese aviso mientras hay
+  duelo, o correrlo a un costado.
+
+### Sin probar
+- Que la IA esquive el peñón en carrera (sigue igual que en la tanda 23).
+- Mi propio pique no arrancó con rivales a 27 studs en una carrera;
+  el evento GO BEYOND y los piques de las IA sí funcionaron. No lo
+  investigué más.
+- Celular y mando.
+- **La cuenta de prueba no quedó como antes**: no guardé una copia al
+  empezar. Las monedas pasaron de 5853 a 5923 (carreras y la misión
+  "usa 5 poderes" que se cumplió durante las pruebas).

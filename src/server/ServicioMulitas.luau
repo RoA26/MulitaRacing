@@ -50,7 +50,7 @@ local carpeta: Folder? = nil
 -- cae) hasta que Principal la defina con los datos de la pista.
 local alturaCaida = -math.huge
 
--- Hora en que cada piloto podrá volver a pedir reaparecer con R.
+-- Hora en que cada piloto podrá volver a pedir reaparecer (Retroceso, Y o VOLVER).
 local proximaReaparicionManual: { [Piloto]: number? } = {}
 
 -- Cuántas veces se teletransportó cada mulita (ver colocar).

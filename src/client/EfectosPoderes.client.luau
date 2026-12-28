@@ -11,7 +11,11 @@
 --     carreta. Al romperse (aviso CalderoRoto) salen pedazos.
 --   - El batazo, cuando el muñeco TE alcanza (aviso BatazoAviso): un cartel
 --     grande con tres puntos, uno por golpe, y el botón para esquivar.
--- Con efectos reducidos: la gorra cambia de color más despacio y sin estela.
+--   - Las chispas de cada rebote de la tapa (aviso TapaRebote) y la nube de
+--     polvo del peñón al romperse (aviso PenonRoto). Van aquí porque un
+--     :Emit() hecho en el servidor no se ve en ninguna pantalla.
+-- Con efectos reducidos: la gorra cambia de color más despacio y sin estela,
+-- y no hay chispas ni polvo (como los golpes de ImpactoCarrera).
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -25,10 +29,12 @@ local ConfiguracionInterfaz = require(ReplicatedStorage.Compartido.Configuracion
 local ConfiguracionPoderes = require(ReplicatedStorage.Compartido.ConfiguracionPoderes)
 local Mulitas = require(ReplicatedStorage.Compartido.Mulitas)
 local Reloj = require(ReplicatedStorage.Compartido.Reloj)
+local CalidadGrafica = require(script.Parent.CalidadGrafica)
 local Dispositivo = require(script.Parent.Dispositivo)
 local ElementosInterfaz = require(script.Parent.ElementosInterfaz)
 local EscalaInterfaz = require(script.Parent.EscalaInterfaz)
 local PreferenciasEfectos = require(script.Parent.PreferenciasEfectos)
+local VistaCamara = require(script.Parent.VistaCamara)
 
 local jugador = Players.LocalPlayer
 local AvisoEfecto = ReplicatedStorage:WaitForChild("Remotos"):WaitForChild("AvisoEfecto") :: RemoteEvent
@@ -224,6 +230,60 @@ local function actualizarCaldero(mulita: BasePart)
 	calderos[mulita] = pieza
 end
 
+-- ── Chispas y polvo ──────────────────────────────────────────────────────────
+-- Una pieza invisible en ese punto que suelta todas sus partículas de una vez
+-- (:Emit) y se borra cuando ya se apagaron. Nada si el jugador pidió efectos
+-- reducidos, en calidad Baja, o si pasa fuera de cámara (nadie lo vería).
+local function soltarParticulas(posicion: Vector3, cantidad: number, armar: (ParticleEmitter) -> ())
+	if PreferenciasEfectos.reducidos() or not CalidadGrafica.nivel().Particulas then
+		return
+	end
+	if not VistaCamara.seVe(posicion, CalidadGrafica.nivel().DistanciaAnimar) then
+		return
+	end
+	local pieza = adorno("Particulas", Enum.PartType.Block, Vector3.new(0.2, 0.2, 0.2), Color3.new(1, 1, 1))
+	pieza.Anchored = true
+	pieza.Transparency = 1
+	pieza.Position = posicion
+	pieza.Parent = Workspace
+	local emisor = Instance.new("ParticleEmitter")
+	emisor.Rate = 0
+	armar(emisor)
+	emisor.Parent = pieza
+	emisor:Emit(cantidad)
+	task.delay(emisor.Lifetime.Max + 0.2, function()
+		pieza:Destroy()
+	end)
+end
+
+-- Chispas de metal: rápidas, brillantes, para todos lados y caen.
+local function chispasTapa(posicion: Vector3)
+	local T = ConfiguracionPoderes.Tapa
+	soltarParticulas(posicion, T.Chispas, function(emisor: ParticleEmitter)
+		emisor.Color = ColorSequence.new(T.ColorChispas)
+		emisor.LightEmission = 1
+		emisor.Lifetime = NumberRange.new(0.2, 0.45)
+		emisor.Speed = NumberRange.new(12, 24)
+		emisor.SpreadAngle = Vector2.new(180, 180)
+		emisor.Size = NumberSequence.new(T.TamanoChispa, 0)
+		emisor.Acceleration = Vector3.new(0, -40, 0)
+	end)
+end
+
+-- Polvo del peñón roto: lento, grande y se desvanece.
+local function polvoPenon(posicion: Vector3)
+	local P = ConfiguracionPoderes.Penon
+	soltarParticulas(posicion, P.PolvoRoto, function(emisor: ParticleEmitter)
+		emisor.Color = ColorSequence.new(P.ColorPolvo)
+		emisor.Lifetime = NumberRange.new(0.4, 0.8)
+		emisor.Speed = NumberRange.new(2, 4)
+		emisor.SpreadAngle = Vector2.new(60, 60)
+		emisor.Size = NumberSequence.new(1, 2.5)
+		emisor.Transparency = NumberSequence.new(0.4, 1)
+		emisor.EmissionDirection = Enum.NormalId.Bottom
+	end)
+end
+
 -- ── El aviso del batazo ──────────────────────────────────────────────────────
 local pantalla = Instance.new("ScreenGui")
 pantalla.Name = "AvisoBatazo"
@@ -277,10 +337,18 @@ end
 
 -- ── Avisos del servidor ──────────────────────────────────────────────────────
 AvisoEfecto.OnClientEvent:Connect(function(tipo: any, mulita: any, dato: any)
+	-- El rebote de la tapa no trae mulita: trae dónde fue (en el tercer dato).
+	if tipo == "TapaRebote" and typeof(dato) == "Vector3" then
+		chispasTapa(dato)
+		return
+	end
 	if typeof(mulita) ~= "Instance" or not mulita:IsA("BasePart") then
 		return
 	end
-	if tipo == "CalderoRoto" then
+	if tipo == "PenonRoto" then
+		-- Aquí "mulita" es el peñón mismo (sigue en su lugar un segundo).
+		polvoPenon(mulita.Position)
+	elseif tipo == "CalderoRoto" then
 		quitarCaldero(mulita, true)
 	elseif tipo == "BatazoAviso" and typeof(dato) == "number" then
 		if mulita.Name == Mulitas.nombreDe(jugador) then

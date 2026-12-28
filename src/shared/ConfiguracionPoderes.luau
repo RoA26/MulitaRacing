@@ -134,6 +134,8 @@ local Penon = {
 	-- Pedazos al romperse (solo adorno) y segundos que duran.
 	Pedazos = 6,
 	DuracionPedazos = 1.2,
+	-- Partículas de la nube de polvo al romperse (las suelta cada pantalla).
+	PolvoRoto = 25,
 	Color = Color3.fromRGB(125, 115, 105),
 	ColorPolvo = Color3.fromRGB(200, 180, 150),
 }
@@ -369,8 +371,10 @@ local Tapa = {
 	DuracionSalto = 0.45,
 	-- Distancia (studs) a la que le pega a un rival.
 	RadioGolpe = 4,
-	-- Chispas en cada rebote.
+	-- Chispas en cada rebote: cuántas y su tamaño (studs) al salir. Con
+	-- 0,25 casi no se veían desde la cámara.
 	Chispas = 18,
+	TamanoChispa = 0.5,
 	ColorChispas = Color3.fromRGB(255, 220, 120),
 	-- Distancia (studs) a la que alcanza al primero, y de un rival al siguiente.
 	Alcance = 150,

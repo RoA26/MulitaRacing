@@ -48,7 +48,7 @@ pantalla.Parent = jugador:WaitForChild("PlayerGui")
 
 local cartel = ElementosInterfaz.crearTexto("Consejo", "", Estilo.TamanoTexto, pantalla)
 cartel.AnchorPoint = Vector2.new(0.5, 0)
-cartel.Position = UDim2.new(0.5, 0, 0, Estilo.Arriba)
+cartel.Position = UDim2.new(0.5, 0, 0, Estilo.Arriba) -- en un duelo baja: ver posicionEnDuelo
 cartel.Size = UDim2.fromOffset(Estilo.Ancho, Estilo.Alto)
 cartel.TextColor3 = Estilo.ColorTexto
 cartel.BackgroundColor3 = Estilo.ColorFondo
@@ -156,13 +156,27 @@ ResultadoGalope.OnClientEvent:Connect(function(resultado: string)
 	end
 end)
 
+-- ¿Estás en un duelo ahora? Mientras dura, la flecha ocupa el lugar del
+-- consejo y el consejo baja (ver más abajo).
+local enMiDuelo = false
+local Duelo = ConfiguracionInterfaz.Duelo
+local posicionNormal = UDim2.new(0.5, 0, 0, Estilo.Arriba)
+-- Debajo de la flecha (su centro está en AlturaFlecha) y de la barra que
+-- cuelga 10 px por debajo de ella (ver DueloCliente).
+local posicionEnDuelo = UDim2.new(0.5, 0, Duelo.AlturaFlecha, Duelo.TamanoFlecha / 2 + 10 + Duelo.AltoBarra + Estilo.MargenBajoFlecha)
+
 -- Al empezar el primer duelo de cada tipo en que estás: cómo se responde.
 AvisoDuelo.OnClientEvent:Connect(function(que: any, datos: any)
+	if que == "Resultado" or que == "Cancelado" then
+		enMiDuelo = false
+		return
+	end
 	if que ~= "Empieza" or typeof(datos) ~= "table" or typeof(datos.Participantes) ~= "table" then
 		return
 	end
 	for _, p in datos.Participantes do
 		if typeof(p) == "table" and p.UserId == jugador.UserId then
+			enMiDuelo = true
 			pedirAyuda(if datos.Tipo == "Evento" then "DueloEvento" else "DueloPique")
 		end
 	end
@@ -233,6 +247,7 @@ RunService.RenderStepped:Connect(function()
 	end
 	local nombre = actual
 	cartel.Visible = nombre ~= nil
+	cartel.Position = if enMiDuelo then posicionEnDuelo else posicionNormal
 	if nombre ~= nil then
 		-- Se vuelve a elegir el texto en cada cuadro: si el jugador agarra el
 		-- mando a mitad del consejo, el texto cambia solo.

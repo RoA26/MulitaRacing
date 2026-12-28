@@ -1203,3 +1203,16 @@ vueltas imposibles, y se puede esquivar.
 corre cuando la pantalla se dibuja. Si la ventana de Studio está minimizada
 o tapada, no corre (cero veces por segundo), aunque el juego siga:
 `Heartbeat` y `PreSimulation` sí siguen.
+
+**`ParticleEmitter:Emit()` en el servidor no se ve**: las partículas las
+dibuja cada computadora. Un emisor con `Rate` encendido sí se ve en todas
+(porque el emisor existe en todas y suelta solo), pero un `:Emit(n)` hecho
+en el servidor es una orden que no viaja por la red: nadie ve esas
+partículas. Para un estallido de un momento (chispas, polvo), el servidor
+manda un aviso por un `RemoteEvent` y cada cliente hace su propio `:Emit()`.
+
+**Rayo de la cámara contra los muros**: para saber si un muro tapa la
+mulita, el rayo tiene que salir de la mulita hacia la cámara. Si sale de
+un punto que puede quedar del otro lado del muro (por ejemplo, un poco
+adelante del hocico), choca con la cara de afuera del muro y la cámara
+termina afuera de la pista.

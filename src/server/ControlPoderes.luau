@@ -298,7 +298,8 @@ local function penon(piloto: Piloto, mulita: BasePart, lista: { SeguimientoCarre
 		conexion:Disconnect()
 		fin()
 		if conPedazos then
-			polvo:Emit(25)
+			-- La nube de polvo la suelta cada pantalla con el aviso PenonRoto
+			-- (EfectosPoderes): un :Emit() hecho en el servidor no llega a nadie.
 			pedazos(pieza.Position, P.Color, Enum.Material.Slate, P.Pedazos, P.DuracionPedazos, radio)
 			AvisoEfecto:FireAllClients("PenonRoto", pieza)
 		end
@@ -814,29 +815,6 @@ local function martillo(piloto: Piloto, mulita: BasePart, fin: () -> ())
 end
 
 -- ── Tapa de olla ──
--- Chispas en un punto (un rebote): una pieza invisible que las suelta de una
--- vez y se borra.
-local function chispas(posicion: Vector3, color: Color3, cantidad: number)
-	local pieza = piezaAdorno("Chispas", color, Enum.PartType.Block, 0.2)
-	pieza.Anchored = true
-	pieza.Transparency = 1
-	pieza.Position = posicion
-	pieza.Parent = carpetaEfectos
-	local emisor = Instance.new("ParticleEmitter")
-	emisor.Color = ColorSequence.new(color)
-	emisor.LightEmission = 1
-	emisor.Rate = 0
-	emisor.Lifetime = NumberRange.new(0.2, 0.45)
-	emisor.Speed = NumberRange.new(12, 24)
-	emisor.SpreadAngle = Vector2.new(180, 180)
-	emisor.Size = NumberSequence.new(0.25, 0)
-	emisor.Acceleration = Vector3.new(0, -40, 0)
-	emisor.Parent = pieza
-	emisor:Emit(cantidad)
-	task.delay(1, function()
-		pieza:Destroy()
-	end)
-end
 
 -- Vuela como un platillo: dobla de a poco hacia su objetivo (GiroMaximo),
 -- rebota en los muros (como una pelota de billar) y, al pegarle a un rival,
@@ -874,7 +852,8 @@ local function tapa(piloto: Piloto, mulita: BasePart, primero: Piloto, fin: () -
 		end)
 	end
 	local function rebote(donde: Vector3)
-		chispas(donde, T.ColorChispas, T.Chispas)
+		-- El sonido y las chispas los pone cada pantalla (SonidosCarrera y
+		-- EfectosPoderes): un :Emit() hecho en el servidor no llega a nadie.
 		AvisoEfecto:FireAllClients("TapaRebote", false, donde)
 		saltoDesde = os.clock()
 	end

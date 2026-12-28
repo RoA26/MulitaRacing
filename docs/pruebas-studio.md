@@ -214,7 +214,7 @@ Todo lo de este documento, y en especial:
   dejar que la validación de velocidad la devuelva justo después de reaparecer).
 - Esperado: la mulita queda quieta medio segundo en el lugar nuevo y después se
   maneja normal; nunca "vuelve" sola al lugar anterior.
-- Con *Incoming Replication Lag* en 0,3: reaparecer con R varias veces. Si la mulita
+- Con *Incoming Replication Lag* en 0,3: reaparecer con Retroceso varias veces. Si la mulita
   vuelve sola al lugar donde estaba, es el problema B4 (anotarlo).
 
 ### M4 — Un error dentro de la partida
