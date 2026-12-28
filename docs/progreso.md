@@ -1713,3 +1713,56 @@ Probado en Studio (después de comprobar que el cambio llegó):
   de prueba.
 - Celular y mando.
 - La cuenta de prueba quedó exactamente como antes (comprobado desde Edit).
+
+## Vigesimotercera tanda — poderes, teclas y GO BEYOND
+
+### Hecho
+1. **Tapa de olla**: vuela de verdad, rebota en los muros y salta de un rival
+   a otro, hasta 3 golpes. Cada rebote tiene sonido y chispas.
+2. **Varilla de aluminio**: trae 3 cargas y se sueltan de a una. El cuadro
+   dice "×3". Hay un límite de 3 en la pista por jugador y 12 en total; se
+   van las más viejas.
+3. **Peñón**: rueda por la pista, curvas incluidas, y se desvía un poco hacia
+   el rival cercano. A quien va a golpear le avisa con un retumbo y un
+   cartel. Se rompe al pegar, contra un muro o a los 6 s.
+4. **La gorra del difunto Pupi**: ese es su nombre completo y dura 5 s.
+5. **Teclas**:
+   - T cambia de vista y R mira atrás mientras se mantiene (antes V y Q);
+   - reaparecer pasa de R a **Retroceso**;
+   - mando y celular quedan igual;
+   - las teclas están en ConfiguracionControles.Teclas.
+6. **GO BEYOND** en todo el juego.
+7. **IA**: suelta las cargas cuando tiene un rival detrás y esquiva el peñón
+   a veces. Pruebas nuevas en ReglasPoderes y ReglasIA.
+
+### Probado en Studio (después de comprobar que el cambio llegó: 0 duplicados)
+- **Varilla**:
+  - 3 cargas, que bajan a 2, 1 y nada;
+  - dos toques juntos sueltan una sola;
+  - las 3 que solté las chocaron rivales que venían detrás.
+- **Tapa** (a todas las IA): 5 tapas, 19 rebotes con chispas y 6 golpes. En
+  el cliente llegaron los avisos de rebote para el sonido.
+- **Peñón**: uno rodó 6,1 s sin alejarse más de 2 studs de la línea central
+  y dobló 194° de curvas.
+- **Una carrera por pista** (las 5), con todos usando poderes:
+  - 0 errores en el servidor y en el cliente;
+  - 65 choques con varillas, 83 rebotes de tapa y 30 avisos de peñón;
+  - **nadie quedó tumbado en cadena**: ninguna mulita recibió dos golpes en
+    menos de 2,2 s.
+- La cuenta de prueba quedó exactamente como antes.
+
+### Sin probar
+- **Nada de lo que se ve en pantalla**: durante esta prueba Studio no dibujaba
+  (RenderStepped en 0 y las capturas fallaban; la ventana estaba minimizada
+  o tapada). Falta ver:
+  - el "×3" del cuadro;
+  - el cartel del peñón;
+  - las chispas;
+  - el saltito de la tapa;
+  - el nombre largo de la gorra.
+- **Las teclas T, R y Retroceso**: están cambiadas en el código, pero no las
+  apreté en Studio.
+- **Que la IA esquive el peñón**: la mayoría de los peñones les pegaban a
+  rivales muy cerca, sin tiempo para esquivar. Que esquive está probado en
+  las pruebas, no visto en carrera.
+- Celular y mando.

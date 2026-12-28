@@ -1196,3 +1196,42 @@ y cambiarla si no convence.
       "Sonidos chistosos: 100 %" y "Cámara: quieta (efectos)".
     - Los audios provisionales se eligieron por su nombre en la tienda, sin
       escucharlos (las herramientas no reproducen sonido): hay que oírlos.
+
+141. **Poderes nuevos y cambiados** (tanda 23):
+    - **Tapa de olla**: ya no va "teledirigida" a cada rival. Vuela con un
+      giro máximo (4 rad/s) hacia su objetivo, rebota en los muros como una
+      pelota de billar (6 rebotes como mucho) y, al pegar, da un saltito y
+      sigue hacia el rival más cercano que no tocó (hasta 3 golpes). Cada
+      rebote saca chispas y suena (aviso "TapaRebote" con el lugar, como el
+      meteorito). Si se queda sin nadie a quien seguir 1,2 s, se acaba. Sigue
+      sin lanzarse si no hay nadie al alcance (queda guardada).
+    - **Varilla**: 3 cargas, una por toque, con 0,35 s mínimo entre cargas
+      (un toque largo o doble no suelta dos). Límite de 3 por jugador y 12 en
+      total; se van las más viejas (ReglasPoderes.varillasSobrantes). La
+      misión "usa poderes" la cuenta una vez, no por carga. Las cargas
+      viajan en el atributo "Cargas" y el cuadro dice "Varilla de aluminio
+      ×3".
+    - **Peñón**: sigue la línea central con RutaPista (mira 16 studs
+      adelante), gira como mucho 2,2 rad/s y se desvía hacia el rival más
+      cercano adelante (35 studs, cono de 60°) con peso 0,35: es un empujón
+      hacia el rival, no una persecución. Al más cercano adelante a 75 studs
+      le avisa una vez: retumbo de piedra y el cartel "¡Cuidado! Un peñón va
+      hacia ti". Vive 6 s (antes 5) porque ahora no se rompe en la primera
+      curva.
+    - **IA**: suelta cada carga cuando tiene un rival detrás a menos de 45
+      studs, nunca antes de 0,8 s de la anterior y, si nadie la sigue, a los
+      5 s. Esquiva el peñón avisado con 20/40/65 % (fácil/normal/difícil):
+      se corre 13 studs de costado durante 1 s, hacia el lado contrario de
+      donde viene. ControladorIA se entera por ControlPoderes.alAmenazarPenon
+      (una lista de funciones), porque ControladorIA ya requiere a
+      ControlPoderes y al revés sería un círculo.
+    - **Teclas**: T para la vista y R para mirar atrás (antes V y Q).
+      Reaparecer estaba en la R y pasó a **Retroceso (Backspace)**: está
+      lejos de WASD y de las flechas, así que no se aprieta sin querer, y
+      combina con el botón VOLVER del celular. Las teclas quedaron en
+      ConfiguracionControles.Teclas. Mando y celular, iguales.
+    - **La gorra del difunto Pupi**: 5 s. El cartel dice "Gorra del difunto
+      Pupi: intocable" porque la frase larga no entraba. El nombre del cuadro
+      del poder se achica solo si no entra.
+    - **GO BEYOND** reemplaza a "LAS PALABRAS NO IMPORTAN" en todo el juego
+      y en las listas de prueba (no en el historial de decisiones y progreso).

@@ -1187,3 +1187,19 @@ coma entre 0 y 1. Sirve para elegir un audio al azar y variar el tono.
 `ServerStart()` y `ServerStop()` miden cuánto tiempo gasta cada script del
 servidor; `ServerRequestData()` pide el resultado y `DeserializeJSON` lo
 convierte en una tabla. Sirve para saber qué script hace lento el juego.
+
+**Reflejar una dirección (rebotar)**: si algo va en la dirección `d` y choca
+una pared cuya normal (la flecha que sale de la pared) es `n`, sale en
+`d - 2·(d·n)·n`. Es lo que hace una pelota de billar: lo que iba hacia la
+pared se da vuelta y lo que iba de costado sigue igual. `RaycastResult.Normal`
+da esa `n`.
+
+**Girar de a poco hacia un objetivo**: en vez de apuntar de golpe, se calcula
+la diferencia de ángulo (con `math.atan2`) y se gira como mucho
+`giroMaximo × dt` en cada cuadro. Así un proyectil dobla curvas pero no da
+vueltas imposibles, y se puede esquivar.
+
+**RenderStepped y la ventana minimizada**: `RunService.RenderStepped` solo
+corre cuando la pantalla se dibuja. Si la ventana de Studio está minimizada
+o tapada, no corre (cero veces por segundo), aunque el juego siga:
+`Heartbeat` y `PreSimulation` sí siguen.
