@@ -1160,3 +1160,39 @@ y cambiarla si no convence.
     carrera el número no cambia (29,8 contra 29,0; 32,3 contra 32,5). La
     baja vino de Studio, abierto muchas horas (1,2 GB), no de la tanda. Hay
     que volver a medir con Studio recién abierto.
+
+139. **Cuadros por segundo con Studio recién abierto** (tanda 22): mismas
+    condiciones para las dos versiones (calidad Alta, 8 carromulas, las 5
+    pistas, Play reiniciado entre mediciones, mismo piloto automático).
+    Antes de la tanda E: 31,1 de media. Ahora: 30,0 y, repitiendo, 30,6. Las
+    dos mediciones de la versión actual se separan tanto como las dos
+    versiones entre sí. Además, apagar en la misma carrera los dos scripts
+    nuevos del cliente no cambia nada (30,90 contra 30,89), las partículas
+    tampoco (31,27 contra 31,35) y el perfilador del servidor marca a
+    ControlRebufo y ControlMeteorito casi en cero (la IA gasta 10 veces
+    más). Conclusión: no hay una lentitud que corregir, así que no se tocó
+    nada. El 38 de la medición vieja fue con calidad Automática y otro
+    estado de Studio: no sirve para comparar.
+
+140. **Sonidos chistosos** (QuejidosChistosos, ReglasQuejidos,
+    ConfiguracionSonido.Quejidos):
+    - Suenan **además** del golpe de siempre, no en su lugar: el golpe es el
+      ruido del impacto y el quejido es la "voz" del corredor. Si falla un
+      audio en un golpe, el golpe de siempre ya sonó y no se agrega nada; en
+      una caída, que antes no tenía sonido, suena el golpe de siempre.
+    - El servidor elige el grupo porque es el único que sabe cuánto levantó
+      el golpe: "salir volando" desde 40 studs/s hacia arriba (el rebuzno
+      empuja con 20; el martillo, el peñón y el batazo, con 45 o más).
+      Cualquier golpe en el último tramo es "tumbado en el último tramo".
+      Viaja en el mismo aviso "Golpe" que ya existía (un dato más), sin
+      mensajes nuevos.
+    - El último tramo lo sigue ServicioMulitas con lo que le pasa Partida
+      (también para las IA, que no tienen atributos de jugador).
+    - Límites: 1,2 s por corredor, 0,15 s entre dos cualesquiera, 3 a la vez
+      y 2,5 s como máximo cada uno. Tono ±12 %.
+    - Volumen propio en Opciones (100/60/30 % o apagados). Es solo de esa
+      sesión, como los otros volúmenes (ninguno se guarda todavía).
+    - Las filas de Opciones pasaron de 200 a 260 de ancho para que entren
+      "Sonidos chistosos: 100 %" y "Cámara: quieta (efectos)".
+    - Los audios provisionales se eligieron por su nombre en la tienda, sin
+      escucharlos (las herramientas no reproducen sonido): hay que oírlos.

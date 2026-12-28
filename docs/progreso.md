@@ -1636,3 +1636,80 @@ de lo nuevo desde la copa"). Sin mecánicas, pistas ni diseños nuevos.
   manejo); el manejo de verdad en el duelo se probó a mano en 4 pistas.
 - Que la opción se recuerde entrando de nuevo al juego (se comprobó que se
   guarda en los datos y vuelve como atributo, no saliendo y entrando).
+
+## Vigesimosegunda tanda — cuadros por segundo, Manejo guardado, efectos reducidos y sonidos chistosos
+
+### Cuadros por segundo (Studio recién abierto, calidad Alta, 8 carromulas)
+Mismo piloto automático en las 5 pistas, Play reiniciado entre mediciones.
+Se cambió de versión con `git switch` (el árbol estaba limpio, no se perdió
+nada) y se comprobó en Edit que el código viejo llegó (sin ControlMeteorito,
+sin PreferenciasManejo, 0 duplicados) antes de medir.
+
+| Pista | Antes de la tanda E | Ahora (1.ª) | Ahora (2.ª) |
+|---|---|---|---|
+| Cielo | 32,0 | 30,6 | 31,4 |
+| Pradera | 30,3 | 30,6 | 30,8 |
+| Volcán | 31,4 | 30,2 | 30,7 |
+| Glaciar | 30,3 | 29,9 | 30,0 |
+| Cañón | 31,3 | 28,8 | 30,0 |
+| **Media** | **31,1** | **30,0** | **30,6** |
+
+- La diferencia entre versiones (0,5 a 1 cuadro) es del tamaño de la que hay
+  entre dos mediciones de la misma versión.
+- En una misma carrera: los scripts nuevos del cliente encendidos o apagados
+  dan 30,90 contra 30,89, y las partículas de velocidad, 31,27 contra 31,35.
+- Perfilador del servidor: ControlRebufo 0,1 y ControlMeteorito 0,0, contra
+  1,3 de la IA.
+- No hay una lentitud que corregir: no se cambió código (decisión 139).
+- 0 errores en las 15 carreras.
+- Al cambiar de versión, Rojo se cayó y lo volví a levantar. Al volver,
+  el complemento local se había reconectado solo y había 13 duplicados:
+  borré las dos copias de cada uno y conecté solo el de la nube.
+
+### Manejo, efectos reducidos y calidad Baja
+- **Manejo se recuerda**: elegí Flechas, salí del juego (se guardó
+  "Flechas" en los datos) y volví a entrar. La fila decía "Manejo:
+  Flechas" y el atributo también.
+- **Efectos reducidos + calidad Baja**, en 2 carreras (Pradera y Cañón):
+  - las líneas de viento y el polvo quedaron siempre en 0, yendo a 101
+    studs/s;
+  - el campo de visión no pasó de 85, que es el del galope (ya existía);
+    se quitaron el extra por velocidad y el del súper turbo;
+  - 0 errores;
+  - 28 cuadros por segundo: en Studio, la calidad Baja no subió los
+    cuadros.
+
+### Sonidos chistosos
+1. Al recibir un golpe, el corredor suelta un sonido al azar de su grupo,
+   sin repetir el anterior. Además del golpe de siempre.
+2. Grupos: golpe leve, salir volando, caída de la pista y tumbado en el
+   último tramo. Cada uno es una lista de ID en
+   `ConfiguracionSonido.Quejidos.Grupos`.
+3. Tono ±12 %, 1,2 s de espera por corredor, 0,15 s entre dos cualesquiera,
+   máximo 3 a la vez y 2,5 s cada uno. Se oyen más bajo según la distancia.
+4. Si una lista está vacía o un audio no carga, suena el golpe de siempre y
+   no hay error.
+5. Opciones: "Sonidos chistosos: 100 % / 60 % / 30 % / apagados". Las filas
+   pasaron de 200 a 260 de ancho.
+6. `docs/sonidos.md`: ID, autor, dónde se usa y los pasos para subir
+   grabaciones propias.
+
+Probado en Studio (después de comprobar que el cambio llegó):
+- los 17 audios cargaron (todos con permiso de uso);
+- en 2 carreras hubo 7 golpes (SalirVolando 3, GolpeLeve 1,
+  TumbadoFinal 3) y sonaron 6 quejidos; uno lo frenó la espera, que es lo
+  esperado;
+- cada quejido salió del grupo correcto, con el tono variado (0,93 a 1,12)
+  y más bajo de lejos (0,28 a 0,90);
+- 0 errores.
+
+### Sin probar
+- **Cómo suenan los audios**: mis herramientas no reproducen sonido. Los
+  elegí por el nombre en la tienda. Hay que escucharlos.
+- **Caída de la pista**: no hubo ninguna en las carreras; el código está
+  pero no sonó en la prueba.
+- **Opciones a 260 de ancho**: la captura es de antes del cambio (la fila
+  partida en dos). No volví a abrir Play para no tocar otra vez la cuenta
+  de prueba.
+- Celular y mando.
+- La cuenta de prueba quedó exactamente como antes (comprobado desde Edit).
