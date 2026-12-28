@@ -29,7 +29,7 @@ después con 4 a 8. Anota lo que pase (con la hora, si puedes) y pásamelo.
 | 0–3 | **Entrar por primera vez** | A quien nunca jugó le empieza sola la **práctica** en el corral: 3 arcos, un galope perfecto, una caja de poder, un duelo de flechas y un triple acierto. Tiene que entenderla sin que le expliques nada. Alguien puede tocar "Saltar práctica" para probar que se salta. |
 | 3–5 | **Sala de espera** | Todos aparecen en la lista y las IA bajan ("+ 6 mulitas IA", etc.). Todos tocan "¡Listo!" y la cuenta baja. Voten pistas distintas: se corre la que dice el aviso. |
 | 5–10 | **Una carrera suelta** | Usen el galope y los poderes. La **primera vez** que a cada uno le toca un poder, arriba sale una línea con qué hace y su botón (E, X del mando o PODER en el celular). Prueben **T** (o R1, o el botón VISTA) para la primera persona y **R** (o L1, o ATRÁS) para mirar atrás. Si se atascan, **Retroceso** (o Y, o VOLVER) los devuelve al último punto de control. |
-| 10–12 | **Duelo** | A mitad de carrera llega el duelo de todos ("LAS PALABRAS NO IMPORTAN"). Si a alguien le sale "¡Pique!", que lo use cerca de otro. |
+| 10–12 | **Duelo** | A mitad de carrera llega el duelo de todos ("GO BEYOND"). Si a alguien le sale "¡Pique!", que lo use cerca de otro. |
 | 12–13 | **Entrar tarde** | Que uno salga y vuelva con la carrera empezada: mira la carrera y corre la siguiente. |
 | 13–20 | **Una copa** | Voten "Copa": 4 carreras, la primera en la pista votada y las otras sorteadas. Que uno salga en la carrera 2 y vuelva en la 3: en la tabla aparece "(se fue)" y sigue con sus puntos al volver. Al final, cada uno sale y vuelve a entrar: sus monedas y skins tienen que estar. |
 

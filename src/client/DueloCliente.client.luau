@@ -1,7 +1,7 @@
 --!strict
 -- DueloCliente
--- Lo que ve y aprieta el jugador en un duelo de flechas (el evento "LAS
--- PALABRAS NO IMPORTAN" y el poder "¡PIQUE!"):
+-- Lo que ve y aprieta el jugador en un duelo de flechas (el evento "GO
+-- BEYOND" y el poder "¡PIQUE!"):
 --   - el aviso: pantalla oscurecida y la frase en grande;
 --   - la flecha que toca, grande en el centro, con una barra del tiempo que
 --     queda; se pone verde o roja según lo que diga el servidor;

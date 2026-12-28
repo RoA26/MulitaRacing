@@ -109,8 +109,8 @@ Marca cada cosa al probarla. Entre paréntesis, por qué no la probé yo.
       gastan 1 a 3 ms por cuadro; lo que más pesa es dibujar la pista).
 
 ### Con otra persona (con cuentas de verdad y lag de verdad)
-- [ ] Una carrera con 2 o más personas: el evento "LAS PALABRAS NO
-      IMPORTAN" y un pique entre ellas.
+- [ ] Una carrera con 2 o más personas: el evento "GO BEYOND" y un
+      pique entre ellas.
 - [ ] Que una se vaya en medio de un duelo.
 - [ ] Salir y volver a entrar: las monedas y las skins siguen ahí.
 - [ ] La tabla de mejores tiempos con récords de las dos cuentas.
