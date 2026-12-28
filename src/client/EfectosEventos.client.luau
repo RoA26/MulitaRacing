@@ -220,7 +220,8 @@ local turnoCartel = 0
 local function mostrarCartel()
 	turnoCartel += 1
 	local miTurno = turnoCartel
-	cartel.Text = if ConfiguracionCarrera.Vueltas > 1 then T.TextoUltimaVuelta else T.TextoRectaFinal
+	local vueltas = ConfiguracionCarrera.vueltasDe(ReplicatedStorage:WaitForChild("EstadoPartida"):GetAttribute("Pista"))
+	cartel.Text = if vueltas > 1 then T.TextoUltimaVuelta else T.TextoRectaFinal
 	cartel.TextTransparency = 0
 	cartel.TextStrokeTransparency = 0
 	cartel.Visible = true

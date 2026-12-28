@@ -109,6 +109,8 @@ function ServicioMulitas.congelar(piloto: Piloto, congelar: boolean)
 	if mulita == nil then
 		return
 	end
+	-- Congelar o descongelar termina cualquier salida lanzada (ver rodar).
+	mulita:SetAttribute("Rodando", nil)
 	if congelar then
 		mulita.Anchored = true
 		mulita.AssemblyLinearVelocity = Vector3.zero
@@ -127,6 +129,7 @@ function ServicioMulitas.colocar(piloto: Piloto, destino: CFrame)
 	end
 	-- Misma clave que la reaparición (que llama a colocar): una sola línea.
 	RegistroVelocidad.anotar(piloto, "teletransporte", "lugar")
+	mulita:SetAttribute("Rodando", nil)
 	mulita.Anchored = true
 	mulita.AssemblyLinearVelocity = Vector3.zero
 	mulita.AssemblyAngularVelocity = Vector3.zero
@@ -151,6 +154,27 @@ function ServicioMulitas.colocar(piloto: Piloto, destino: CFrame)
 			ServicioMulitas.devolverControl(piloto)
 		end
 	end)
+end
+
+-- Salida lanzada (Óvalo): suelta una mulita congelada para que ruede hacia la
+-- línea durante la cuenta regresiva. Su física la calcula el servidor (que la
+-- empuja en cada cuadro, ver Partida) y nadie la maneja: el atributo
+-- "Rodando" hace que ManejoArcade no la toque. Sigue "congelada" para todo lo
+-- demás: nadie le devuelve el control hasta que Partida la descongela con la
+-- bandera verde (congelar(false) borra "Rodando").
+function ServicioMulitas.rodar(piloto: Piloto)
+	local mulita = mulitaDe[piloto]
+	if mulita == nil or mulita.Parent == nil then
+		return
+	end
+	-- Se cancela el "soltar luego" del último colocar: si no, a mitad de la
+	-- cuenta le daría la física al jugador mientras el servidor sigue
+	-- creyendo que la empuja él (visto en Studio: la validación de velocidad
+	-- veía posiciones que no cuadraban y avisaba sin trampa).
+	turnoColocar[piloto] = (turnoColocar[piloto] or 0) + 1
+	mulita:SetAttribute("Rodando", true)
+	mulita.Anchored = false
+	mulita:SetNetworkOwner(nil)
 end
 
 -- ¿Este golpe de otro no le hace nada a la mulita? Pasa si:

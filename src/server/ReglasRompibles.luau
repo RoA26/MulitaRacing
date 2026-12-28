@@ -35,4 +35,23 @@ function ReglasRompibles.rompe(dx: number, dz: number, radio: number, distancia:
 	return dx * dx + dz * dz <= alcance * alcance
 end
 
+-- Medidas de un objeto según su forma: su alto y su radio (la mitad de lo más
+-- ancho, visto desde arriba). Un cilindro de Roblox está acostado sobre el
+-- eje X; parado, su alto es X y su diámetro, Y.
+function ReglasRompibles.medidas(forma: string, x: number, y: number, z: number): (number, number)
+	if forma == "Cylinder" then
+		return x, math.max(y, z) / 2
+	end
+	return y, math.max(x, z) / 2
+end
+
+-- La distancia al centro del camino (con signo, + = derecha) del objeto
+-- número n: la de su lista si la tiene, o "lateral" alternando lados.
+function ReglasRompibles.lateralDe(n: number, laterales: { number }?, lateral: number): number
+	if laterales ~= nil and laterales[n] ~= nil then
+		return laterales[n]
+	end
+	return lateral * ReglasRompibles.lado(n)
+end
+
 return ReglasRompibles

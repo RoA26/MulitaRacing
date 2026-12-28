@@ -18,6 +18,7 @@ local ConfiguracionCarrera = require(ReplicatedStorage.Compartido.ConfiguracionC
 local ConfiguracionEventos = require(ReplicatedStorage.Compartido.ConfiguracionEventos)
 local ConfiguracionPista = require(ReplicatedStorage.Compartido.ConfiguracionPista)
 local Autorizaciones = require(script.Parent.Autorizaciones)
+local ConstruirPeralte = require(script.Parent.ConstruirPeralte)
 local ConstruirPista = require(script.Parent.ConstruirPista)
 local ReglasCarrera = require(script.Parent.ReglasCarrera)
 local Pilotos = require(script.Parent.Pilotos)
@@ -59,6 +60,12 @@ local inicioCarrera = 0
 
 -- Las cuentas (vueltas, siguiente checkpoint, orden) viven en ReglasCarrera,
 -- que se prueba fuera de Studio. Aquí solo les pasamos los datos.
+-- Vueltas de la pista actual (el Óvalo tiene más: ConfiguracionCarrera).
+local function vueltas(): number
+	local d = datos
+	return ConfiguracionCarrera.vueltasDe(if d ~= nil then d.nombre else nil)
+end
+
 local function cantidadCheckpoints(): number
 	local d = datos
 	return if d ~= nil then #d.checkpoints else 1
@@ -66,7 +73,7 @@ end
 
 -- Vuelta en la que va (1, 2, 3), sin pasarse del total.
 function SeguimientoCarrera.vueltaActual(corredor: Corredor): number
-	return ReglasCarrera.vueltaActual(corredor.cruces, cantidadCheckpoints(), ConfiguracionCarrera.Vueltas)
+	return ReglasCarrera.vueltaActual(corredor.cruces, cantidadCheckpoints(), vueltas())
 end
 
 -- ¿Está en el tramo final (la última vuelta)? Para el aviso grande y la
@@ -75,7 +82,7 @@ function SeguimientoCarrera.tramoFinal(corredor: Corredor): boolean
 	return ReglasCarrera.tramoFinal(
 		corredor.cruces,
 		cantidadCheckpoints(),
-		ConfiguracionCarrera.Vueltas,
+		vueltas(),
 		ConfiguracionEventos.TramoFinal.FraccionUnaVuelta
 	)
 end
@@ -111,7 +118,16 @@ local function puntoJuntoACheckpoint(checkpoint: CFrame, lugarSalida: number): C
 	local centro = (ConfiguracionPista.Parrilla.Lugares + 1) / 2
 	local lateral = (lugarSalida - centro) * Reaparicion.SeparacionLateral
 	-- En el espacio del checkpoint, -Z es "adelante".
-	return checkpoint * CFrame.new(lateral, Reaparicion.AlturaAparicion, -Reaparicion.AdelantoCheckpoint)
+	local punto = checkpoint * CFrame.new(lateral, Reaparicion.AlturaAparicion, -Reaparicion.AdelantoCheckpoint)
+	-- En un peralte, correrse de costado cambia la altura del camino: la
+	-- volvemos a calcular en el lugar exacto (si no, del lado alto quedaría
+	-- enterrada en la curva).
+	local d = datos
+	if d ~= nil and d.tema.Peralte ~= nil then
+		local altura = d.tema.Origen.Y + ConstruirPeralte.alturaEn(d.tema, punto.Position) + Reaparicion.AlturaAparicion
+		punto = punto.Rotation + Vector3.new(punto.X, altura, punto.Z)
+	end
+	return punto
 end
 
 -- ── Ciclo de la carrera ─────────────────────────────────────────────────────
@@ -223,7 +239,7 @@ function SeguimientoCarrera.actualizar(ahora: number, dt: number)
 		if cruzo(d.checkpoints[indice], anterior, posicion) then
 			corredor.cruces += 1
 			corredor.ultimoPunto = puntoJuntoACheckpoint(d.checkpoints[indice], corredor.lugarSalida)
-			if ReglasCarrera.termino(corredor.cruces, cantidadCheckpoints(), ConfiguracionCarrera.Vueltas) then
+			if ReglasCarrera.termino(corredor.cruces, cantidadCheckpoints(), vueltas()) then
 				corredor.terminado = true
 				corredor.tiempoFinal = ahora - inicioCarrera
 			end
@@ -279,7 +295,7 @@ end
 -- Qué parte de la carrera lleva hecha (0 = largada, 1 = meta), contando
 -- checkpoints. Lo usa el evento de duelo para caer en la mitad de la carrera.
 function SeguimientoCarrera.fraccion(corredor: Corredor): number
-	local total = cantidadCheckpoints() * ConfiguracionCarrera.Vueltas
+	local total = cantidadCheckpoints() * vueltas()
 	return math.clamp(corredor.cruces / math.max(total, 1), 0, 1)
 end
 

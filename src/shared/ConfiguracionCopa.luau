@@ -12,8 +12,8 @@ local ConfiguracionCopa = {
 	Activada = true,
 
 	-- Carreras de una copa. La primera, en la pista del lobby; las demás, al
-	-- azar entre las otras, sin repetir (ReglasCopa.sortearPistas). Con 5
-	-- pistas, cada copa deja afuera una distinta.
+	-- azar entre las otras, sin repetir (ReglasCopa.sortearPistas). Con 6
+	-- pistas, cada copa deja afuera dos distintas.
 	Carreras = 4,
 
 	-- Puntos por puesto en cada carrera (1º, 2º, …). Del último valor para

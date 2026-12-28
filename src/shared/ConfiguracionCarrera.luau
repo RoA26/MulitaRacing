@@ -4,9 +4,23 @@
 -- Está en "shared" porque el servidor los usa para las reglas y el cliente para
 -- mostrarlos (por ejemplo, "Vuelta 2/3").
 
+-- Vueltas para terminar la carrera.
+local VUELTAS = 3
+-- Pistas con otra cantidad de vueltas, por su nombre. El Óvalo tiene vueltas
+-- cortas (≈30 s): con 3 la carrera se acababa enseguida.
+local VUELTAS_POR_PISTA: { [string]: number } = table.freeze({ ["Óvalo del Pelero"] = 4 })
+
 local ConfiguracionCarrera = {
-	-- Vueltas para terminar la carrera.
-	Vueltas = 3,
+	Vueltas = VUELTAS,
+	VueltasPorPista = VUELTAS_POR_PISTA,
+	-- Cuántas vueltas tiene la pista de este nombre (la general si no tiene
+	-- otra). Acepta cualquier valor, como el atributo "Pista" (podría faltar).
+	vueltasDe = function(pista: any): number
+		if typeof(pista) == "string" then
+			return VUELTAS_POR_PISTA[pista] or VUELTAS
+		end
+		return VUELTAS
+	end,
 
 	-- ── Lobby ──
 	-- Jugadores necesarios para que empiece la cuenta regresiva del lobby.
@@ -40,7 +54,8 @@ local ConfiguracionCarrera = {
 	-- pruebas quedaban afuera 3 de 8 corredores que sí iban a terminar.
 	-- 50 s es la misma proporción (un tercio de la carrera) que 30 s en las
 	-- otras pistas.
-	TiempoLimitePorPista = table.freeze({ Cielo = 50 } :: { [string]: number }),
+	-- El Óvalo (≈125 s con sus 4 vueltas) también un poco más.
+	TiempoLimitePorPista = table.freeze({ Cielo = 50, ["Óvalo del Pelero"] = 40 } :: { [string]: number }),
 	-- Por las dudas, ninguna carrera dura más que esto (por ejemplo, si nadie
 	-- llega nunca).
 	TiempoMaximoCarrera = 300,

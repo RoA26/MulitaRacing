@@ -38,6 +38,9 @@ export type Estado = {
 	rumbo: number,
 	-- Sentido de marcha: 1 = adelante, -1 = marcha atrás.
 	sentido: number,
+	-- Velocidad extra que dio la parte alta de un peralte (studs/s). Se
+	-- recuerda entre cuadros porque al salir de la curva se pierde de a poco.
+	impulsoPeralte: number,
 }
 
 -- Lo que quiere hacer quien maneja en este cuadro.
@@ -49,7 +52,7 @@ export type Entradas = {
 }
 
 function ManejoArcade.nuevoEstado(): Estado
-	return { rumbo = 0, sentido = 1 }
+	return { rumbo = 0, sentido = 1, impulsoPeralte = 0 }
 end
 
 -- Toma como rumbo la dirección hacia donde mira la mulita ahora.
@@ -94,6 +97,13 @@ function ManejoArcade.paso(
 	-- regresiva, teletransporte). No la manejamos; solo copiamos su rumbo.
 	if mulita.Anchored then
 		ManejoArcade.tomarRumboDe(estado, mulita)
+		estado.impulsoPeralte = 0
+		return
+	end
+
+	-- Salida lanzada (Óvalo): mientras la cuenta regresiva hace rodar a las
+	-- mulitas, las mueve el servidor (Partida). Nadie maneja.
+	if mulita:GetAttribute("Rodando") == true then
 		return
 	end
 
@@ -142,8 +152,12 @@ function ManejoArcade.paso(
 	end
 
 	-- ¿Toca el suelo? Lanzamos un rayo hacia abajo desde el centro de la mulita.
+	-- (En el peralte más empinado, ~33°, el suelo queda solo 0,4 studs más
+	-- lejos del centro: DistanciaSuelo alcanza.)
 	local largoRayo = mulita.Size.Y / 2 + Manejo.DistanciaSuelo
 	local golpe = Workspace:Raycast(mulita.Position, Vector3.new(0, -largoRayo, 0), parametrosRayo)
+	-- El extra del peralte se va perdiendo de a poco (también en el aire).
+	estado.impulsoPeralte = math.max(estado.impulsoPeralte - Manejo.PeralteDecaimiento * dt, 0)
 	if golpe == nil then
 		-- En el aire no hay de dónde empujar: dejamos que la física la haga caer.
 		return
@@ -157,6 +171,21 @@ function ManejoArcade.paso(
 	local velocidad = mulita.AssemblyLinearVelocity
 	local horizontal = Vector3.new(velocidad.X, 0, velocidad.Z)
 	local adelante = ManejoArcade.direccionDeRumbo(estado.rumbo)
+
+	-- Inclinación de COSTADO del suelo (la de adelante es la pendiente, más
+	-- abajo): la parte horizontal de la normal que no va hacia adelante. En
+	-- las rectas es 0; en un peralte apunta hacia el lado bajo de la curva.
+	local normalPlana = Vector3.new(normal.X, 0, normal.Z)
+	local costado = normalPlana - adelante * normalPlana:Dot(adelante)
+	-- Peralte: cuanto más inclinado de costado, más velocidad extra (sube
+	-- rápido; al salir se pierde con PeralteDecaimiento). Nunca en cámara lenta.
+	local objetivoPeralte = Manejo.PeralteVelocidadExtra * math.clamp(costado.Magnitude / Manejo.PeralteInclinacionCompleta, 0, 1)
+	if objetivoPeralte > estado.impulsoPeralte then
+		estado.impulsoPeralte = math.min(estado.impulsoPeralte + Manejo.PeralteSubida * dt, objetivoPeralte)
+	end
+	if not lento then
+		velocidadMaxima += estado.impulsoPeralte
+	end
 
 	-- ¿Va hacia adelante o hacia atrás? Solo cambiamos de opinión si casi toda la
 	-- velocidad va a lo largo de la mulita (ver ProporcionCambioSentido).
@@ -237,10 +266,29 @@ function ManejoArcade.paso(
 		nuevaDireccion = direccionObjetivo
 	end
 	local nuevaHorizontal = nuevaDireccion.Unit * math.abs(rapidez)
+	-- Peralte: el suelo inclinado empuja a la mulita hacia el lado bajo (la
+	-- física de Roblox le suma Gravity × normal.Y × "costado" por segundo, y
+	-- sin roce no hay nada que la frene). Se lo restamos por adelantado: así,
+	-- después de la física, queda justo la velocidad que pedimos y la mulita
+	-- sigue su línea. En las rectas "costado" es 0 y esto no hace nada.
+	nuevaHorizontal -= costado * (Workspace.Gravity * normal.Y * dt * Manejo.CompensacionPeralte)
 
-	-- Aplicamos la velocidad. La parte vertical (Y) la dejamos como estaba para
-	-- que la gravedad y los saltos sigan funcionando.
-	mulita.AssemblyLinearVelocity = Vector3.new(nuevaHorizontal.X, velocidad.Y, nuevaHorizontal.Z)
+	-- La parte vertical (Y) la dejamos como estaba para que la gravedad y los
+	-- saltos sigan funcionando... salvo un detalle del peralte: moverse de
+	-- costado sobre una pendiente también es subir o bajar. Si solo
+	-- cambiáramos la velocidad horizontal, la parte "hacia arriba de la
+	-- pendiente" chocaría contra el suelo y el suelo se la comería (probado:
+	-- una mulita quieta resbalaba igual, ~18 studs/s²). Por eso se cambia
+	-- también la Y que corresponde a ese movimiento de costado: la de antes se
+	-- quita y se pone la nueva. En las rectas y en las rampas de frente
+	-- "costado" es 0 y esto no cambia nada.
+	local verticalY = velocidad.Y
+	if normal.Y > Manejo.NormalMinimaPeralte then
+		local subidaVieja = -horizontal:Dot(costado) / normal.Y
+		local subidaNueva = -nuevaHorizontal:Dot(costado) / normal.Y
+		verticalY += subidaNueva - subidaVieja
+	end
+	mulita.AssemblyLinearVelocity = Vector3.new(nuevaHorizontal.X, verticalY, nuevaHorizontal.Z)
 
 	-- Orientamos la mulita: mira hacia "adelante" y se acuesta sobre el suelo
 	-- (en una rampa se inclina con ella). fromMatrix arma una rotación a partir de

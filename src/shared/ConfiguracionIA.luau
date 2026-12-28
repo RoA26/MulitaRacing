@@ -118,6 +118,18 @@ local ConfiguracionIA = {
 	-- dejar una sola, por ejemplo { "Normal" }.
 	DificultadesRelleno = table.freeze({ "Facil", "Normal", "Dificil" }),
 
+	-- Óvalo del Pelero: al entrar en cada curva con peralte, la IA elige una
+	-- de las líneas del tema (ConfiguracionPista, LineasIA). Si tiene un rival
+	-- justo adelante (a menos de DistanciaRival studs y AnchoRival de costado),
+	-- con esta probabilidad se va por arriba para pasarlo. En cada punto de la
+	-- curva se corre al azar hasta Azar studs (para que no vayan en fila).
+	LineasOvalo = table.freeze({
+		DistanciaRival = 18,
+		AnchoRival = 5,
+		ProbabilidadPasar = 0.75,
+		Azar = 2,
+	}),
+
 	-- La varilla trae 3 cargas: la IA suelta cada una cuando tiene un rival
 	-- detrás a menos de DistanciaRival studs (así le sirve), pero nunca dos
 	-- seguidas antes de EsperaMinima segundos, y si nadie la sigue, igual la

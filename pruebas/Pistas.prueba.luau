@@ -16,6 +16,7 @@ local MATERIALES = {
 	Ground = true, WoodPlanks = true, Grass = true, Sand = true, Slate = true,
 	Glacier = true, Snow = true, Ice = true, SmoothPlastic = true, Rock = true,
 	Sandstone = true, Basalt = true, CrackedLava = true, Marble = true,
+	Asphalt = true, Concrete = true,
 }
 
 type P = { X: number, Y: number, Z: number }
@@ -181,8 +182,11 @@ for _, pista in C.Pistas do
 			)
 		end
 	end
-	prueba.comprobar(sube, nombre .. ": no tiene rampa")
-	prueba.comprobar(baja, nombre .. ": no tiene bajada")
+	-- Las pistas con peralte suben y bajan en sus curvas inclinadas (la línea
+	-- central queda a la altura de las rectas): no necesitan rampa.
+	local peralte = (pista :: any).Peralte
+	prueba.comprobar(sube or peralte ~= nil, nombre .. ": no tiene rampa")
+	prueba.comprobar(baja or peralte ~= nil, nombre .. ": no tiene bajada")
 	prueba.comprobar(curvas >= 4, nombre .. ": pocas curvas")
 
 	-- Ningún tramo se cruza ni se acerca demasiado a otro que no sea su vecino.
@@ -198,6 +202,44 @@ for _, pista in C.Pistas do
 					else SEPARACION_MINIMA
 				prueba.comprobar(distancia >= minimo, string.format("%s: tramos %d y %d muy cerca (%.0f)", nombre, i, j, distancia))
 			end
+		end
+	end
+
+	-- Salida lanzada: las mulitas ruedan durante la cuenta regresiva; la fila
+	-- de atrás tiene que empezar todavía sobre la recta de largada.
+	local lanzada = (pista :: any).SalidaLanzada
+	if lanzada ~= nil then
+		local rodado = lanzada.Velocidad * ConfiguracionCarrera.CuentaRegresiva
+		prueba.comprobar(delante >= largoParrilla + rodado, string.format("%s: la salida lanzada no entra en la recta (%.0f de %.0f)", nombre, delante, largoParrilla + rodado))
+		prueba.comprobar(lanzada.Velocidad > 0 and lanzada.Velocidad < ConfiguracionMulita.Manejo.VelocidadMaxima, nombre .. ": velocidad de la salida lanzada")
+	end
+
+	-- Peraltes: cada curva es un grupo de tramos seguidos, con puntas sobre su
+	-- arco (la IA y los checkpoints siguen las cuerdas), sin cajas ni atajos
+	-- en ella, y que gira lo mismo que sus cuerdas.
+	if peralte ~= nil then
+		prueba.comprobar(peralte.AlturaMaxima > 0, nombre .. ": altura del peralte")
+		for _, curva in peralte.Curvas do
+			prueba.comprobar(curva.TramoDesde >= 1 and curva.TramoHasta <= n and curva.TramoDesde < curva.TramoHasta, nombre .. ": tramos de la curva con peralte")
+			for k = curva.TramoDesde, curva.TramoHasta + 1 do
+				local p = punto(k)
+				local r = math.sqrt((p.X - curva.CentroX) ^ 2 + (p.Z - curva.CentroZ) ^ 2)
+				prueba.comprobar(math.abs(r - curva.Radio) < 0.01, string.format("%s: el punto %d no está sobre el arco de su peralte", nombre, k))
+			end
+			for _, filaCajas in pista.CajasPoder do
+				prueba.comprobar(filaCajas.Tramo < curva.TramoDesde or filaCajas.Tramo > curva.TramoHasta, nombre .. ": caja dentro de un peralte")
+			end
+			for _, atajo in (pista :: any).Atajos or {} do
+				for _, t in { atajo.TramoSalida, atajo.TramoLlegada } do
+					prueba.comprobar(t < curva.TramoDesde or t > curva.TramoHasta, nombre .. ": atajo que sale de un peralte")
+				end
+			end
+			-- La curva gira lo que giran sus cuerdas (media vuelta = 180°).
+			local girado = 0
+			for k = curva.TramoDesde, curva.TramoHasta + 1 do
+				girado += giro(punto(k - 1), punto(k), punto(k + 1))
+			end
+			prueba.comprobar(math.abs(girado - math.deg(math.abs(curva.Giro))) < 0.5, string.format("%s: el arco gira %.0f° y sus cuerdas %.0f°", nombre, math.deg(math.abs(curva.Giro)), girado))
 		end
 	end
 

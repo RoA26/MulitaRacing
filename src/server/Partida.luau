@@ -12,6 +12,7 @@
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
 
 local ConfiguracionCarrera = require(ReplicatedStorage.Compartido.ConfiguracionCarrera)
 local ConfiguracionCopa = require(ReplicatedStorage.Compartido.ConfiguracionCopa)
@@ -64,6 +65,10 @@ local carrerasCorridas: { [Player]: number } = {}
 local ultimosResultados: { TiposCarrera.Resultado }? = nil
 
 local ahora = Reloj.ahora
+
+-- Hora en que termina la cuenta regresiva en curso (nil = no hay). La usa la
+-- salida lanzada para saber dónde va cada mulita en cada momento.
+local finCuentaRegresiva: number? = nil
 
 -- Publica la fase para los clientes. "finFase" es la hora (del reloj compartido)
 -- en que termina la cuenta de esta fase, o 0 si no hay cuenta.
@@ -201,6 +206,47 @@ end
 
 -- ── 2. Largada ──────────────────────────────────────────────────────────────
 
+-- Dónde va el lugar "lugar" de la parrilla ahora. Normalmente es su lugar fijo.
+-- Con salida lanzada (Óvalo), las mulitas ruedan hacia la línea durante la
+-- cuenta regresiva y llegan a su lugar justo con la bandera verde: antes de
+-- eso, van tantos studs más atrás como les falta rodar.
+local function lugarDeSalida(lugar: number): CFrame
+	local fijo = datos.parrilla[lugar]
+	local lanzada = datos.tema.SalidaLanzada
+	if lanzada == nil then
+		return fijo
+	end
+	local falta = if finCuentaRegresiva ~= nil
+		then math.max(finCuentaRegresiva - ahora(), 0)
+		else ConfiguracionCarrera.CuentaRegresiva
+	-- En el espacio de la parrilla, +Z es "atrás".
+	return fijo * CFrame.new(0, 0, lanzada.Velocidad * falta)
+end
+
+-- Salida lanzada: en cada cuadro, las mulitas que ruedan van derecho hacia la
+-- línea a la velocidad del tema (la parte vertical se la deja a la gravedad).
+local function empujarRodando()
+	local lanzada = datos.tema.SalidaLanzada
+	if lanzada == nil then
+		return
+	end
+	local adelante = datos.parrilla[1].LookVector
+	for piloto in participantes do
+		local mulita = ServicioMulitas.obtener(piloto)
+		if mulita ~= nil and mulita:GetAttribute("Rodando") == true then
+			local v = mulita.AssemblyLinearVelocity
+			mulita.AssemblyLinearVelocity = Vector3.new(adelante.X * lanzada.Velocidad, v.Y, adelante.Z * lanzada.Velocidad)
+		end
+	end
+end
+
+-- Publica el orden de los corredores, de primero a último, para la pantalla
+-- gigante del Óvalo (los clientes no saben los nombres de las IA de otra
+-- forma). Un nombre por renglón.
+local function publicarOrden(nombres: { string })
+	EstadoPartida:SetAttribute("Orden", table.concat(nombres, "\n"))
+end
+
 -- Elige a los participantes, los lleva a la parrilla congelados y llena su
 -- estamina. Devuelve la lista en orden de parrilla.
 local function prepararLargada(): { Piloto }
@@ -239,6 +285,12 @@ local function prepararLargada(): { Piloto }
 	-- Los "Listo" y los votos de pista eran para esta carrera.
 	ServicioSala.reiniciar()
 	EstadoPartida:SetAttribute("CantidadCorredores", #lista)
+	EstadoPartida:SetAttribute("GanadorEn", nil)
+	local nombres = {}
+	for _, piloto in lista do
+		table.insert(nombres, piloto.nombre)
+	end
+	publicarOrden(nombres)
 	for lugar, piloto in lista do
 		participantes[piloto] = lugar
 		-- Atributos en el jugador: los ven todos los clientes (para la pantalla).
@@ -251,7 +303,7 @@ local function prepararLargada(): { Piloto }
 		-- Primero congelar y después colocar: así, al terminar de colocarla,
 		-- la mulita se queda quieta hasta el "¡YA!".
 		ServicioMulitas.congelar(piloto, true)
-		ServicioMulitas.colocar(piloto, datos.parrilla[lugar])
+		ServicioMulitas.colocar(piloto, lugarDeSalida(lugar))
 		ControlGalope.reiniciarEstamina(piloto)
 	end
 	return lista
@@ -292,20 +344,43 @@ local function entrarEnCuenta(jugador: Player)
 	ponerTramoFinal(piloto, nil)
 	ponerEnJugador(piloto, "TiempoFinal", nil)
 	ServicioMulitas.congelar(piloto, true)
-	ServicioMulitas.colocar(piloto, datos.parrilla[lugar])
+	ServicioMulitas.colocar(piloto, lugarDeSalida(lugar))
 	ControlGalope.reiniciarEstamina(piloto)
+	-- Con salida lanzada, se suma rodando junto a los demás. (Rodar le da la
+	-- física al servidor: la computadora del jugador no puede pisar la nueva
+	-- posición, así que no hace falta esperar como en colocar.)
+	if datos.tema.SalidaLanzada ~= nil and finCuentaRegresiva ~= nil then
+		ServicioMulitas.rodar(piloto)
+	end
 end
 
 local function hacerCuentaRegresiva()
 	local fin = ahora() + ConfiguracionCarrera.CuentaRegresiva
+	finCuentaRegresiva = fin
 	ponerFase(Nombres.Fases.CuentaRegresiva, fin)
+	-- Salida lanzada: todas a rodar, cada una desde donde le toca ahora (la
+	-- colocamos de nuevo por si pasó un momento desde prepararLargada).
+	local empuje: RBXScriptConnection? = nil
+	if datos.tema.SalidaLanzada ~= nil then
+		for piloto, lugar in participantes do
+			if lugar ~= nil then
+				ServicioMulitas.colocar(piloto, lugarDeSalida(lugar))
+				ServicioMulitas.rodar(piloto)
+			end
+		end
+		empuje = RunService.Heartbeat:Connect(empujarRodando)
+	end
 	-- Mientras tanto, quien llegue reemplaza a una IA.
 	while ahora() < fin do
 		for _, jugador in ServicioSala.presentes() do
 			entrarEnCuenta(jugador)
 		end
-		task.wait(ConfiguracionCarrera.IntervaloRevisionLobby)
+		task.wait(math.min(ConfiguracionCarrera.IntervaloRevisionLobby, math.max(fin - ahora(), 0)))
 	end
+	if empuje ~= nil then
+		empuje:Disconnect()
+	end
+	finCuentaRegresiva = nil
 end
 
 -- ── 3. Carrera ──────────────────────────────────────────────────────────────
@@ -316,6 +391,11 @@ end
 local function publicarProgreso()
 	local orden = SeguimientoCarrera.ordenados()
 	EstadoPartida:SetAttribute("CantidadCorredores", #orden)
+	local nombres = {}
+	for _, corredor in orden do
+		table.insert(nombres, corredor.piloto.nombre)
+	end
+	publicarOrden(nombres)
 	-- La mulita que va primera: la sigue la cámara de quien mira la carrera
 	-- desde afuera (llegó tarde o no hubo lugar).
 	local primero = orden[1]
@@ -374,6 +454,8 @@ local function correr(): boolean
 		-- Cuando llega el primero, empieza el tiempo límite para los demás.
 		-- Lo publicamos como FinFase para que la pantalla lo muestre.
 		if algunoTermino and finPorGanador == nil then
+			-- Para los fuegos artificiales del Óvalo (EstadioCliente).
+			EstadoPartida:SetAttribute("GanadorEn", t)
 			local pista = EstadoPartida:GetAttribute("Pista")
 			local limite = (if typeof(pista) == "string" then ConfiguracionCarrera.TiempoLimitePorPista[pista] else nil)
 				or ConfiguracionCarrera.TiempoLimiteTrasGanador

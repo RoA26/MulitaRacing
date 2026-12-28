@@ -1823,3 +1823,85 @@ comprobé que el último cambio había llegado a Studio.
 - **La cuenta de prueba no quedó como antes**: no guardé una copia al
   empezar. Las monedas pasaron de 5853 a 5923 (carreras y la misión
   "usa 5 poderes" que se cumplió durante las pruebas).
+
+## Vigesimoquinta tanda — el Óvalo del Pelero
+
+### Hecho
+- **Sexta pista, "Óvalo del Pelero"**: óvalo de estadio con dos rectas
+  de 390 studs y dos curvas de radio 85, 4 vueltas (ConfiguracionCarrera.
+  VueltasPorPista), 40 studs de ancho (caben 4 carromulas). Al final de la
+  lista: aparece en la votación y en la copa, y los récords de las otras 5
+  no cambian (las pistas se guardan por nombre).
+- **Curvas peraltadas** (PeraltePista, ConstruirPeralte): el borde de
+  adentro queda a la altura de la recta y el de afuera sube hasta 16 studs.
+  La superficie es una malla de triángulos (2 WedgeParts cada uno), sin
+  escalones, y entra y sale de a poco en las puntas de la curva.
+- **Varias líneas**: abajo es más corta; arriba, la inclinación da hasta 8
+  studs/s extra que se pierden de a poco al salir (ManejoArcade,
+  ConfiguracionMulita.Manejo.Peralte*). La validación de velocidad suma ese
+  extra en las pistas con peralte, así que no castiga las curvas.
+- **IA**: al entrar en cada curva elige abajo, al medio o arriba
+  (LineasIA = -8, 0, 11); si tiene un rival justo adelante, cambia de línea
+  para pasarlo (ReglasIA.elegirLinea).
+- **Caos**: barriles, llantas y conos que salen volando al chocarlos
+  (Vuela en ConfiguracionRompibles; cada pantalla hace volar su copia, la
+  mulita no se traba).
+- **Atajo de la última vuelta**: un puente por el medio con rampa y hueco.
+  Dos puertas rojas lo cierran; en tu última vuelta se ponen verdes y
+  transparentes y te dejan pasar (grupos de choque, ControlAtajoFinal). Si
+  alguien llega al puente sin estar en su última vuelta, reaparece.
+- **Estadio** (EstadioPista, EstadioCliente): tribunas con 512 personas
+  que saltan, banderas que se mecen, torres de luces, pantalla gigante con
+  las posiciones (las de las IA también), humo y fuegos artificiales cuando
+  llega el ganador.
+- **Salida lanzada**: las 8 arrancan unos 60 studs detrás de la parrilla y
+  ruedan a 20 studs/s en dos filas durante la cuenta. Con la bandera verde
+  ("¡BANDERA VERDE!") cada una toma el control a esa velocidad.
+
+### Probado en Studio (Studio no dibujaba: números, no capturas)
+- **3 carreras completas en el óvalo, más una con la línea corregida.**
+  Ganadores: 107,7, 110,5 y 124,2 s; con la línea corregida, 94,7 s.
+  Nadie se cayó de la pista.
+- **Cuadros por segundo**: la simulación fue firme a 60 latidos por segundo
+  en las 3 carreras. Los cuadros dibujados dieron 0 porque Studio no
+  dibujaba la ventana (por eso tampoco hay capturas nuevas).
+- **Líneas** (velocidad media de las IA en curva): arriba 51, al medio 47 y
+  abajo 45,5 studs/s; usan todo el ancho, de -15 a +15.
+- **Salida lanzada**: 20 studs/s firmes toda la cuenta, sigue a 20 en la
+  bandera verde y no hay avisos de velocidad.
+- **Puerta del atajo**: una mulita que no está en su última vuelta choca
+  contra ella y se frena. Los grupos dejan pasar a la de la última vuelta.
+- **Estadio**: la gente salta (hasta 0,8 studs, y 1,7 al festejar), las
+  banderas se mecen ±18°, la pantalla muestra las 8 posiciones, salen 4
+  cohetes a la vez y el humo sale a los dos lados de la meta.
+
+### Arreglado durante las pruebas
+1. **En el peralte la mulita resbalaba hacia abajo** (~18 studs/s²). La
+   compensación empujaba peralte arriba solo en horizontal, y la parte que
+   apuntaba contra el suelo se perdía. Ahora también corrige la velocidad
+   vertical que corresponde a ese movimiento de costado. Probado: una
+   mulita quieta en mitad del peralte se queda en su lugar.
+2. **Las IA de abajo raspaban el muro de adentro**: la línea pasó de -12 a
+   -8. El ganador bajó de ~110 a 94,7 s y las muestras lentas en curva, de
+   ~25 % a 7 %.
+3. **La salida lanzada le pasaba la física al jugador a mitad de la
+   cuenta**: lo dejaba programado `colocar`, y la validación anotaba avisos
+   sin trampa. Ahora `rodar` cancela ese paso, y la validación no mide a
+   una mulita que va rodando.
+4. **La pantalla gigante y el público no arrancaban** si el estadio todavía
+   no había llegado al jugador: el juego usa StreamingEnabled. EstadioCliente
+   ya no espera piezas: las va tomando cuando llegan y suelta las que se
+   van.
+
+### Sin probar
+- **Pasar por el atajo en la última vuelta y saltar la rampa**: no se
+  puede fingir la vuelta desde las pruebas. Además, las IA no toman el
+  atajo.
+- Cómo se ve: capturas, colores, si la pantalla se lee y los botones de
+  votación con 6 pistas. Studio no dibujaba.
+- Manejar de verdad en el peralte con teclado; celular y mando.
+- **La cuenta de prueba no quedó como antes**: tiene 15 monedas más
+  (5993) y la ayuda "Pulgas" marcada como vista. La copia del principio
+  está, pero Studio no deja escribir en el almacén desde el asistente.
+- Los fuegos artificiales no tienen sonido, y la música del óvalo es la
+  del Volcán.

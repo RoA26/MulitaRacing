@@ -17,6 +17,7 @@ local ConfiguracionMulitas = require(ReplicatedStorage.Compartido.ConfiguracionM
 local ConfiguracionPoderes = require(ReplicatedStorage.Compartido.ConfiguracionPoderes)
 local ManejoArcade = require(ReplicatedStorage.Compartido.ManejoArcade)
 local Mulitas = require(ReplicatedStorage.Compartido.Mulitas)
+local PeraltePista = require(ReplicatedStorage.Compartido.PeraltePista)
 local Reloj = require(ReplicatedStorage.Compartido.Reloj)
 local ConstruirPista = require(script.Parent.ConstruirPista)
 local ControlGalope = require(script.Parent.ControlGalope)
@@ -57,6 +58,8 @@ type EstadoIA = {
 	-- izquierda del camino).
 	esquivarHasta: number,
 	esquivarLado: number,
+	-- Óvalo: la línea (studs desde el centro) que eligió para la curva actual.
+	linea: number,
 }
 
 -- La pista de la carrera actual (la define Partida en cada largada).
@@ -132,9 +135,50 @@ local function rivalDetras(piloto: Piloto, mulita: BasePart): number?
 	return mejor
 end
 
-local function avanzarPunto(estado: EstadoIA)
+-- ¿El punto i de la línea central es la punta de un tramo de curva con
+-- peralte? (Para llegar al punto i se recorre el tramo i-1.)
+local function puntoEnPeralte(i: number): boolean
+	local d = datos
+	local peralte = if d ~= nil then d.tema.Peralte else nil
+	if peralte == nil then
+		return false
+	end
+	local n = #centro()
+	return PeraltePista.tramoEnCurva(peralte.Curvas, ((i - 2) % n) + 1)
+end
+
+-- ¿Hay un rival justo adelante (cerca y casi en la misma línea)? Sirve para
+-- elegir otra línea al entrar en una curva y pasarlo.
+local function rivalAdelante(piloto: Piloto, mulita: BasePart): boolean
+	local adelante = mulita.CFrame.LookVector
+	for _, otro in Pilotos.lista() do
+		local suMulita = if otro ~= piloto then ServicioMulitas.obtener(otro) else nil
+		if suMulita ~= nil then
+			local hacia = suMulita.Position - mulita.Position
+			local enfrente = hacia:Dot(adelante)
+			if enfrente > 0 and enfrente < ConfiguracionIA.LineasOvalo.DistanciaRival and (hacia - adelante * enfrente).Magnitude < ConfiguracionIA.LineasOvalo.AnchoRival then
+				return true
+			end
+		end
+	end
+	return false
+end
+
+local function avanzarPunto(piloto: Piloto, estado: EstadoIA)
 	estado.indice += 1
-	estado.desvio = ReglasIA.desvioLateral(estado.dificultad, aleatorio)
+	local d = datos
+	local lineas = if d ~= nil then d.tema.LineasIA else nil
+	local mulita = estado.mulita
+	if lineas ~= nil and mulita ~= nil and puntoEnPeralte(estado.indice) then
+		-- Al entrar en la curva elige su línea (abajo, al medio o arriba) y la
+		-- mantiene hasta salir, con un poquito de azar en cada punto.
+		if not puntoEnPeralte(estado.indice - 1) then
+			estado.linea = ReglasIA.elegirLinea(lineas, rivalAdelante(piloto, mulita), ConfiguracionIA.LineasOvalo.ProbabilidadPasar, aleatorio)
+		end
+		estado.desvio = estado.linea + (aleatorio() * 2 - 1) * ConfiguracionIA.LineasOvalo.Azar
+	else
+		estado.desvio = ReglasIA.desvioLateral(estado.dificultad, aleatorio)
+	end
 end
 
 -- ¿Le alcanza para galopar ahora? Lee lo que ControlGalope publica en la mulita
@@ -184,7 +228,7 @@ local function manejar(piloto: Piloto, estado: EstadoIA, dt: number)
 	local objetivo = objetivoDe(estado)
 	local hacia = Vector3.new(objetivo.X - posicion.X, 0, objetivo.Z - posicion.Z)
 	if hacia.Magnitude < estado.dificultad.DistanciaCambioPunto then
-		avanzarPunto(estado)
+		avanzarPunto(piloto, estado)
 		objetivo = objetivoDe(estado)
 		hacia = Vector3.new(objetivo.X - posicion.X, 0, objetivo.Z - posicion.Z)
 	end
@@ -321,6 +365,7 @@ function ControladorIA.crear(alineacion: { ReglasCopa.EntradaIA }): { Piloto }
 			ultimaCarga = nil,
 			esquivarHasta = 0,
 			esquivarLado = 1,
+			linea = 0,
 		}
 		table.insert(nuevos, piloto)
 	end

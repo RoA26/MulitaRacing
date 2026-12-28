@@ -171,6 +171,9 @@ local ConfiguracionSonido = {
 		-- El Cielo usa por ahora la de la Pradera, un poco más aguda (más
 		-- liviana); cuando haya diseño final se le busca una propia.
 		Cielo = sonido(1846302562, 0.35, 1.08),
+		-- El Óvalo usa por ahora la del Volcán, un poco más rápida (más
+		-- de carrera); cuando haya diseño final se le busca una propia.
+		["Óvalo del Pelero"] = sonido(1846878346, 0.35, 1.06),
 	} :: { [string]: Sonido }),
 	-- Segundos que tarda una música en apagarse y la siguiente en subir.
 	TiempoCambioMusica = 2,

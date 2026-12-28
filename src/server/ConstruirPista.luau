@@ -7,12 +7,17 @@
 -- Devuelve los lugares importantes de cada pista (checkpoints, parrilla, cajas…)
 -- y del lobby, para que la carrera los use.
 
+local PhysicsService = game:GetService("PhysicsService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
 
 local ConfiguracionPoderes = require(ReplicatedStorage.Compartido.ConfiguracionPoderes)
 local Pista = require(ReplicatedStorage.Compartido.ConfiguracionPista)
+local Nombres = require(ReplicatedStorage.Compartido.Nombres)
+local PeraltePista = require(ReplicatedStorage.Compartido.PeraltePista)
 local VientosPista = require(ReplicatedStorage.Compartido.VientosPista)
+local ConstruirPeralte = require(script.Parent.ConstruirPeralte)
+local EstadioPista = require(script.Parent.EstadioPista)
 local PaisajePista = require(script.Parent.PaisajePista)
 
 local ConstruirPista = {}
@@ -188,11 +193,19 @@ local function construirUnaPista(tema: Tema, padre: Instance): DatosPista
 		return tema.Origen + puntos[((i - 1) % cantidad) + 1]
 	end
 
+	-- ¿El tramo i es parte de una curva con peralte? (Esos los arma
+	-- ConstruirPeralte: aquí no llevan camino plano, disco ni muros.)
+	local curvasPeralte = if tema.Peralte then tema.Peralte.Curvas else {}
+	local function enCurva(i: number): boolean
+		return PeraltePista.tramoEnCurva(curvasPeralte, ((i - 1) % cantidad) + 1)
+	end
+
 	-- Posición sobre el camino en un lugar (segmento + fracción), mirando hacia
-	-- adelante en el plano.
+	-- adelante en el plano. En un peralte, sobre la parte inclinada.
 	local function cframeEnPista(segmento: number, fraccion: number): CFrame
 		local a, b = punto(segmento), punto(segmento + 1)
 		local posicion = a:Lerp(b, fraccion)
+		posicion += Vector3.new(0, ConstruirPeralte.alturaEn(tema, posicion), 0)
 		return CFrame.lookAt(posicion, posicion + aplanar(b - a))
 	end
 
@@ -200,6 +213,14 @@ local function construirUnaPista(tema: Tema, padre: Instance): DatosPista
 	-- En una curva, el borde se corre en diagonal ("inglete") para que los muros
 	-- de los dos tramos se junten justo en la esquina, sin hueco y sin cruzarse.
 	local function puntoDelBorde(i: number, lado: number, distancia: number): Vector3
+		-- Donde una recta se une con un peralte, el muro de la recta termina
+		-- derecho (sin inglete): ahí empieza el muro curvo de ConstruirPeralte,
+		-- que sale justo de costado.
+		if enCurva(i) and not enCurva(i - 1) then
+			return punto(i) + derechaDe(aplanar(punto(i) - punto(i - 1))) * (lado * distancia)
+		elseif enCurva(i - 1) and not enCurva(i) then
+			return punto(i) + derechaDe(aplanar(punto(i + 1) - punto(i))) * (lado * distancia)
+		end
 		local normalEntrada = derechaDe(aplanar(punto(i) - punto(i - 1)))
 		local normalSalida = derechaDe(aplanar(punto(i + 1) - punto(i)))
 		local diagonal = (normalEntrada + normalSalida).Unit
@@ -280,6 +301,9 @@ local function construirUnaPista(tema: Tema, padre: Instance): DatosPista
 	-- Camino.
 	local materialCamino = material(tema.MaterialCamino)
 	for i = 1, cantidad do
+		if enCurva(i) then
+			continue
+		end
 		local a, b = punto(i), punto(i + 1)
 		-- Cada tramo se alarga un poco en cada punta (Solape) para tapar rendijas,
 		-- salvo en la punta donde cambia la pendiente: ahí el pedazo de más
@@ -308,7 +332,7 @@ local function construirUnaPista(tema: Tema, padre: Instance): DatosPista
 		-- En una curva plana, un disco tapa el hueco que dejan los dos tramos.
 		-- En los cambios de pendiente no lo ponemos: sobresaldría como un escalón.
 		local anterior = punto(i - 1)
-		if anterior.Y == a.Y and b.Y == a.Y then
+		if anterior.Y == a.Y and b.Y == a.Y and not enCurva(i - 1) then
 			local diametro = Pista.Ancho * Pista.FactorDiscoCurva
 			-- Un cilindro de Roblox está "acostado" sobre el eje X: lo giramos 90°
 			-- para que quede como un disco plano.
@@ -396,6 +420,9 @@ local function construirUnaPista(tema: Tema, padre: Instance): DatosPista
 	end
 
 	for i = 1, cantidad do
+		if enCurva(i) then
+			continue
+		end
 		for _, lado in { -1, 1 } do
 			local a = puntoDelBorde(i, lado, distancia)
 			local b = puntoDelBorde(i + 1, lado, distancia)
@@ -418,28 +445,81 @@ local function construirUnaPista(tema: Tema, padre: Instance): DatosPista
 		end
 	end
 
+	-- Las curvas con peralte (solo el Óvalo): camino inclinado y sus muros.
+	if tema.Peralte then
+		ConstruirPeralte.construir(tema, carpeta, materialCamino, materialMuro, fisicaCamino)
+	end
+
 	-- Atajos: un puente angosto, sin muros, a la altura del camino. Va de centro
 	-- a centro de los dos tramos que une (la parte que queda encima del camino
 	-- es del mismo color y material, así no se nota). Las franjas de lava en
 	-- los bordes son solo para avisar el peligro: no chocan.
+	-- Un pedazo de puente entre dos distancias (studs desde "desde").
+	local function pedazoPuente(numero: number, atajo: any, desde: Vector3, direccion: Vector3, inicio: number, fin: number)
+		local a, b = desde + direccion * inicio, desde + direccion * fin
+		local ubicacion = CFrame.lookAt((a + b) / 2, b) * CFrame.new(0, -Pista.Grosor / 2, 0)
+		local puente = crearBloque("Atajo" .. numero, Vector3.new(atajo.Ancho, Pista.Grosor, fin - inicio), ubicacion, tema.ColorCamino, carpeta)
+		puente.Material = materialCamino
+		for _, lado in { -1, 1 } do
+			local franja = crearBloque(
+				"BordeAtajo" .. numero,
+				Vector3.new(Pista.AnchoBordeAtajo, 0.1, fin - inicio),
+				ubicacion * CFrame.new(lado * (atajo.Ancho / 2 - Pista.AnchoBordeAtajo / 2), Pista.Grosor / 2 + 0.05, 0),
+				Pista.ColorBordeAtajo,
+				carpeta
+			)
+			franja.Material = Enum.Material.CrackedLava
+			hacerFantasma(franja)
+		end
+	end
 	local atajos = tema.Atajos
 	if atajos then
 		for numero, atajo in atajos do
 			local desde, hasta = tema.Origen + atajo.Desde, tema.Origen + atajo.Hasta
 			local largo = (hasta - desde).Magnitude
-			local ubicacion = CFrame.lookAt((desde + hasta) / 2, hasta) * CFrame.new(0, -Pista.Grosor / 2, 0)
-			local puente = crearBloque("Atajo" .. numero, Vector3.new(atajo.Ancho, Pista.Grosor, largo), ubicacion, tema.ColorCamino, carpeta)
-			puente.Material = materialCamino
-			for _, lado in { -1, 1 } do
-				local franja = crearBloque(
-					"BordeAtajo" .. numero,
-					Vector3.new(Pista.AnchoBordeAtajo, 0.1, largo - Pista.Ancho),
-					ubicacion * CFrame.new(lado * (atajo.Ancho / 2 - Pista.AnchoBordeAtajo / 2), Pista.Grosor / 2 + 0.05, 0),
-					Pista.ColorBordeAtajo,
-					carpeta
-				)
-				franja.Material = Enum.Material.CrackedLava
-				hacerFantasma(franja)
+			local direccion = (hasta - desde).Unit
+			-- Las franjas no van sobre el camino: solo entre los dos muros.
+			local adentro = Pista.Ancho / 2
+			local rampa = atajo.Rampa
+			if rampa == nil then
+				pedazoPuente(numero, atajo, desde, direccion, adentro, largo - adentro)
+			else
+				-- Puente, rampa que sube, hueco y puente otra vez (más abajo
+				-- que la punta de la rampa: se sale volando y se cae en él).
+				local punta = largo * rampa.Centro
+				pedazoPuente(numero, atajo, desde, direccion, adentro, punta - rampa.Largo)
+				local pie = desde + direccion * (punta - rampa.Largo)
+				local arriba = desde + direccion * punta + Vector3.new(0, rampa.Alto, 0)
+				local ubicacion = CFrame.lookAt((pie + arriba) / 2, arriba) * CFrame.new(0, -Pista.Grosor / 2, 0)
+				local rampaAtajo = crearBloque("RampaAtajo" .. numero, Vector3.new(atajo.Ancho, Pista.Grosor, (arriba - pie).Magnitude), ubicacion, tema.ColorCamino, carpeta)
+				rampaAtajo.Material = materialCamino
+				-- Franjas amarillas en la punta: avisan dónde termina.
+				local aviso = crearBloque("PuntaRampa" .. numero, Vector3.new(atajo.Ancho, 0.1, 1.5),
+					CFrame.lookAt(arriba, arriba + (arriba - pie)) * CFrame.new(0, 0.05, 1), Color3.fromRGB(255, 210, 40), carpeta)
+				hacerFantasma(aviso)
+				pedazoPuente(numero, atajo, desde, direccion, punta + rampa.Hueco, largo - adentro)
+			end
+			-- Del puente hasta el centro de cada tramo: camino sin franjas.
+			for _, punta in { { 0, adentro }, { largo - adentro, largo } } do
+				local a, b = desde + direccion * punta[1], desde + direccion * punta[2]
+				local ubicacion = CFrame.lookAt((a + b) / 2, b) * CFrame.new(0, -Pista.Grosor / 2, 0)
+				local tapa = crearBloque("Atajo" .. numero, Vector3.new(atajo.Ancho, Pista.Grosor, punta[2] - punta[1]), ubicacion, tema.ColorCamino, carpeta)
+				tapa.Material = materialCamino
+			end
+			-- Atajo de la última vuelta: una puerta en cada hueco del muro.
+			-- Chocan con todos, menos con las mulitas del grupo "UltimaVuelta"
+			-- (ver ControlAtajoFinal). El color lo cambia cada cliente.
+			if atajo.SoloUltimaVuelta then
+				for _, extremo in { { desde, direccion }, { hasta, -direccion } } do
+					local centroPuerta = extremo[1] + extremo[2] * (Pista.Ancho / 2 + Pista.GrosorMuro / 2)
+					local alto = Pista.AlturaBarrera + Pista.Grosor
+					local puerta = crearBloque("PuertaAtajo", Vector3.new(atajo.Ancho, alto, Pista.GrosorMuro),
+						CFrame.lookAt(centroPuerta, centroPuerta + extremo[2]) * CFrame.new(0, alto / 2 - Pista.Grosor, 0),
+						Pista.ColorPuertaAtajo, carpeta)
+					puerta.Material = Enum.Material.ForceField
+					puerta.CanQuery = false
+					puerta.CollisionGroup = Nombres.GruposChoque.PuertaAtajo
+				end
 			end
 		end
 	end
@@ -519,12 +599,19 @@ local function construirUnaPista(tema: Tema, padre: Instance): DatosPista
 		local derecha = derechaDe(aplanar(hasta - desde))
 		local base = desde:Lerp(hasta, filaCajas.Fraccion)
 		for _, lateral in Cajas.Laterales do
-			table.insert(cajas, base + derecha * lateral + Vector3.new(0, Cajas.Altura, 0))
+			local lugarCaja = base + derecha * lateral
+			local altura = ConstruirPeralte.alturaEn(tema, lugarCaja)
+			table.insert(cajas, lugarCaja + Vector3.new(0, altura + Cajas.Altura, 0))
 		end
 	end
 
 	-- El paisaje de abajo (suelo, árboles, rocas o hielos), lejos del camino.
 	PaisajePista.construir(tema, centro, carpeta)
+
+	-- Tribunas, luces y pantalla gigante (solo el Óvalo).
+	if tema.Estadio then
+		EstadioPista.construir(tema, punto, cantidad, checkpoints[1], carpeta)
+	end
 
 	return {
 		nombre = tema.Nombre,
@@ -701,6 +788,15 @@ function ConstruirPista.construir(): Mundo
 			sobra:Destroy()
 		end
 	end
+
+	-- Los grupos de choque del atajo de la última vuelta (las puertas los
+	-- usan al construirse; ControlAtajoFinal pone las mulitas en el suyo).
+	for _, grupo in Nombres.GruposChoque do
+		if not PhysicsService:IsCollisionGroupRegistered(grupo) then
+			PhysicsService:RegisterCollisionGroup(grupo)
+		end
+	end
+	PhysicsService:CollisionGroupSetCollidable(Nombres.GruposChoque.PuertaAtajo, Nombres.GruposChoque.UltimaVuelta, false)
 
 	local carpeta = Instance.new("Folder")
 	carpeta.Name = "Pistas"

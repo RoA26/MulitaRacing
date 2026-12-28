@@ -1235,3 +1235,20 @@ y cambiarla si no convence.
       del poder se achica solo si no entra.
     - **GO BEYOND** reemplaza a "LAS PALABRAS NO IMPORTAN" en todo el juego
       y en las listas de prueba (no en el historial de decisiones y progreso).
+142. **Óvalo del Pelero** (tanda 25):
+    - **4 vueltas** y no 3, porque cada vuelta es corta (~27 s). Las demás
+      pistas siguen con 3 (ConfiguracionCarrera.VueltasPorPista).
+    - **Peralte con triángulos y no con bloques inclinados**: los bloques
+      dejan escalones donde se juntan, y una mulita sin roce salta en cada
+      uno. Una malla de triángulos queda lisa.
+    - **El premio de la línea de arriba es velocidad extra** (hasta 8 studs/
+      s) y no física de verdad: en un juego arcade así se siente claro y se
+      puede validar. La de abajo gana por ser más corta.
+    - **El atajo solo se abre en tu última vuelta, para cada jugador por
+      separado**, con grupos de choque. Así no hay que mover puertas para
+      todos, y el servidor decide quién pasa.
+    - **Salida lanzada movida por el servidor**: mientras ruedan, el servidor
+      maneja la física de todas, para que nadie pueda adelantarse antes de
+      la bandera verde.
+    - **La música del óvalo es la del Volcán, por ahora**: falta un tema
+      propio.

@@ -20,6 +20,17 @@ local Reloj = require(ReplicatedStorage.Compartido.Reloj)
 local EscalaInterfaz = require(script.Parent.EscalaInterfaz)
 
 local Estilo = ConfiguracionInterfaz.Carrera
+
+-- Las pistas con salida lanzada (el Óvalo): ahí, en vez de "¡YA!", se ve la
+-- bandera verde.
+local ConfiguracionEstadio = require(ReplicatedStorage.Compartido.ConfiguracionEstadio)
+local ConfiguracionPista = require(ReplicatedStorage.Compartido.ConfiguracionPista)
+local conSalidaLanzada: { [string]: boolean } = {}
+for _, tema in ConfiguracionPista.Pistas do
+	if tema.SalidaLanzada ~= nil then
+		conSalidaLanzada[tema.Nombre] = true
+	end
+end
 local jugador = Players.LocalPlayer
 local EstadoPartida = ReplicatedStorage:WaitForChild("EstadoPartida")
 
@@ -128,7 +139,7 @@ local function actualizar()
 		local posicion = numero(jugador, "Posicion")
 		local cantidad = numero(EstadoPartida, "CantidadCorredores")
 		textoPosicion.Text = "Posición " .. Formato.ordinal(posicion) .. " / " .. tostring(cantidad)
-		textoVuelta.Text = "Vuelta " .. tostring(numero(jugador, "Vuelta")) .. " / " .. tostring(ConfiguracionCarrera.Vueltas)
+		textoVuelta.Text = "Vuelta " .. tostring(numero(jugador, "Vuelta")) .. " / " .. tostring(ConfiguracionCarrera.vueltasDe(EstadoPartida:GetAttribute("Pista")))
 
 		local segundos = 0
 		if typeof(tiempoFinal) == "number" then
@@ -142,8 +153,12 @@ local function actualizar()
 	-- Cuenta regresiva grande.
 	if fase == Nombres.Fases.CuentaRegresiva and corriendo then
 		textoCuenta.Text = tostring(math.max(restante, 1))
+		textoCuenta.TextColor3 = Estilo.ColorCuenta
 	elseif fase == Nombres.Fases.Carrera and corriendo and ahora - inicioCarrera < ConfiguracionCarrera.TiempoMensajeYa then
-		textoCuenta.Text = "¡YA!"
+		local pista = EstadoPartida:GetAttribute("Pista")
+		local lanzada = typeof(pista) == "string" and conSalidaLanzada[pista] == true
+		textoCuenta.Text = if lanzada then ConfiguracionEstadio.TextoBanderaVerde else "¡YA!"
+		textoCuenta.TextColor3 = if lanzada then ConfiguracionEstadio.ColorBanderaVerde else Estilo.ColorCuenta
 	else
 		textoCuenta.Text = ""
 	end

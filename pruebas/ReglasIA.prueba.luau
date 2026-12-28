@@ -212,4 +212,23 @@ prueba.igual(ReglasIA.ladoEsquive(2, 0, 0, 10, 0, -1), 1, "el peñón viene por 
 prueba.igual(ReglasIA.ladoEsquive(-2, 0, 0, 10, 0, -1), -1, "viene por la derecha: a la izquierda")
 prueba.igual(ReglasIA.ladoEsquive(0, 0, 0, 10, 0, -1), 1, "justo por el medio: a la derecha")
 
+-- Líneas del Óvalo: con un rival adelante va por arriba (si sale el azar);
+-- sin rival, cualquiera de las tres; sin líneas, al centro.
+do
+	local lineas = { -12, 0, 11 }
+	prueba.igual(ReglasIA.elegirLinea(lineas, true, 0.75, function() return 0.1 end), 11, "con rival adelante pasa por arriba")
+	prueba.igual(ReglasIA.elegirLinea(lineas, false, 0.75, function() return 0 end), -12, "sin rival, puede ir abajo")
+	prueba.igual(ReglasIA.elegirLinea(lineas, false, 0.75, function() return 0.999 end), 11, "sin rival, puede ir arriba")
+	prueba.igual(ReglasIA.elegirLinea({}, false, 0.75, function() return 0.5 end), 0, "sin líneas, al centro")
+	local usadas: { [number]: boolean } = {}
+	local semilla = 3
+	for _ = 1, 300 do
+		usadas[ReglasIA.elegirLinea(lineas, false, 0.75, function()
+			semilla = (semilla * 1103515245 + 12345) % 2147483648
+			return semilla / 2147483648
+		end)] = true
+	end
+	prueba.comprobar(usadas[-12] and usadas[0] and usadas[11], "las IA usan las tres líneas")
+end
+
 prueba.terminar()

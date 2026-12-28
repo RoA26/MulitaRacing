@@ -18,6 +18,7 @@ local Workspace = game:GetService("Workspace")
 local ConfiguracionRompibles = require(ReplicatedStorage.Compartido.ConfiguracionRompibles)
 local Nombres = require(ReplicatedStorage.Compartido.Nombres)
 local Reloj = require(ReplicatedStorage.Compartido.Reloj)
+local ConstruirPeralte = require(script.Parent.ConstruirPeralte)
 local ConstruirPista = require(script.Parent.ConstruirPista)
 local Pilotos = require(script.Parent.Pilotos)
 local ReglasRompibles = require(script.Parent.ReglasRompibles)
@@ -73,6 +74,14 @@ local function armarPista(datos: ConstruirPista.DatosPista, carpeta: Folder)
 	end
 	local lista: { Rompible } = {}
 	local centro = datos.centro
+	-- Las apariencias, por turno: la del tipo y las de Apariencias.
+	local apariencias: { ConfiguracionRompibles.Apariencia } = { tipo }
+	local otras = tipo.Apariencias
+	if otras ~= nil then
+		for _, otra in otras do
+			table.insert(apariencias, otra)
+		end
+	end
 	for n, tramo in tipo.Tramos do
 		if tramo < 1 or tramo > #centro then
 			warn(string.format("ConfiguracionRompibles: %s no tiene el tramo %d", datos.nombre, tramo))
@@ -80,18 +89,27 @@ local function armarPista(datos: ConstruirPista.DatosPista, carpeta: Folder)
 		end
 		local desde = centro[tramo]
 		local hasta = centro[(tramo % #centro) + 1]
-		local x, z = ReglasRompibles.lugar(desde.X, desde.Z, hasta.X, hasta.Z, Config.Fraccion, Config.Lateral, ReglasRompibles.lado(n))
-		-- La altura del camino en ese punto (las rampas suben entre dos puntos).
+		local lateral = ReglasRompibles.lateralDe(n, tipo.Laterales, Config.Lateral)
+		local x, z = ReglasRompibles.lugar(desde.X, desde.Z, hasta.X, hasta.Z, Config.Fraccion, math.abs(lateral), if lateral < 0 then -1 else 1)
+		-- La altura del camino en ese punto (las rampas suben entre dos puntos,
+		-- y en un peralte el camino está inclinado).
 		local y = desde.Y + (hasta.Y - desde.Y) * Config.Fraccion
 		local base = Vector3.new(x, y, z)
+		base += Vector3.new(0, ConstruirPeralte.alturaEn(datos.tema, base), 0)
 		local adelante = Vector3.new(hasta.X - desde.X, 0, hasta.Z - desde.Z)
 
+		local aspecto = apariencias[(n - 1) % #apariencias + 1]
+		local alto, radio = ReglasRompibles.medidas(aspecto.Forma, aspecto.Tamano.X, aspecto.Tamano.Y, aspecto.Tamano.Z)
 		local pieza = Instance.new("Part")
-		pieza.Name = tipo.Nombre
-		pieza.Shape = forma(tipo.Forma)
-		pieza.Size = tipo.Tamano
-		pieza.Color = tipo.Color
-		pieza.Material = material(tipo.Material)
+		pieza.Name = aspecto.Nombre
+		pieza.Shape = forma(aspecto.Forma)
+		pieza.Size = aspecto.Tamano
+		pieza.Color = aspecto.Color
+		pieza.Material = material(aspecto.Material)
+		-- Para el cliente: este sale volando entero (no en pedazos).
+		if tipo.Vuela then
+			pieza:SetAttribute("Vuela", true)
+		end
 		pieza.Anchored = true
 		-- Ni choca, ni la tocan los rayos (la cámara, el anillo del
 		-- velocímetro, la IA), ni dispara Touched.
@@ -99,7 +117,7 @@ local function armarPista(datos: ConstruirPista.DatosPista, carpeta: Folder)
 		pieza.CanQuery = false
 		pieza.CanTouch = false
 		-- Apoyado en el camino, mirando en el sentido de carrera.
-		local ubicacion = CFrame.lookAt(base, base + adelante) + Vector3.new(0, tipo.Tamano.Y / 2, 0)
+		local ubicacion = CFrame.lookAt(base, base + adelante) + Vector3.new(0, alto / 2, 0)
 		if pieza.Shape == Enum.PartType.Cylinder then
 			-- Un cilindro de Roblox está acostado (su largo es el eje X):
 			-- lo paramos girándolo 90° sobre Z.
@@ -108,7 +126,6 @@ local function armarPista(datos: ConstruirPista.DatosPista, carpeta: Folder)
 		pieza.CFrame = ubicacion
 		pieza.Parent = carpeta
 
-		local radio = math.max(tipo.Tamano.X, tipo.Tamano.Z) / 2
 		table.insert(lista, { pieza = pieza, radio = radio, enteroDesde = 0 })
 	end
 	porPista[datos.nombre] = lista
@@ -142,7 +159,8 @@ local function revisar()
 				if ReglasRompibles.rompe(d.X, d.Z, rompible.radio, Config.DistanciaRomper) then
 					rompible.enteroDesde = ahora + Config.TiempoReaparicion
 					mostrar(rompible, false)
-					AvisoEfecto:FireAllClients("Rompible", rompible.pieza)
+					-- Va también la mulita: los que vuelan salen en su dirección.
+					AvisoEfecto:FireAllClients("Rompible", rompible.pieza, mulita)
 				end
 			end
 		end

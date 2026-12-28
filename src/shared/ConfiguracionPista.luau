@@ -1,6 +1,6 @@
 --!strict
 -- ConfiguracionPista
--- Las 5 pistas (cada una con su forma y su tema) y lo que comparten: medidas del
+-- Las 6 pistas (cada una con su forma y su tema) y lo que comparten: medidas del
 -- camino, checkpoints, la parrilla de salida y el lobby.
 -- La pista se construye por código (ver ConstruirPista) a partir de estos datos:
 -- así, para cambiar una curva, basta con mover un punto aquí.
@@ -112,6 +112,14 @@ type Atajo = {
 	-- tramo TramoLlegada (más adelante en la vuelta).
 	TramoSalida: number,
 	TramoLlegada: number,
+	-- Rampa en el medio del puente (opcional): sube "Alto" studs en "Largo"
+	-- studs y termina en un hueco de "Hueco" studs. "Centro" es dónde queda la
+	-- punta de la rampa, como fracción del puente (0 = Desde, 1 = Hasta).
+	-- Quien llega lento no cruza el hueco y se cae: por eso es arriesgado.
+	Rampa: { Centro: number, Largo: number, Alto: number, Hueco: number }?,
+	-- true = el atajo está cerrado (una puerta en cada punta) y solo se abre
+	-- para quien corre la última vuelta (ver ControlAtajoFinal).
+	SoloUltimaVuelta: boolean?,
 }
 
 -- Un salto: un hueco en el camino (sin piso ni muros) dentro de un tramo
@@ -142,6 +150,60 @@ type Viento = {
 	VelocidadSubida: number,
 }
 
+-- Curvas con peralte (inclinadas): solo el Óvalo del Pelero. Las cuentas
+-- están en PeraltePista; los arcos, en Curvas.
+-- Un arco de curva con peralte (el mismo tipo que PeraltePista.Curva: aquí se
+-- repite porque las pruebas cargan este módulo solo, sin los demás).
+type CurvaPeralte = {
+	CentroX: number,
+	CentroZ: number,
+	Radio: number,
+	Inicio: number,
+	Giro: number,
+	TramoDesde: number,
+	TramoHasta: number,
+}
+
+type Peralte = {
+	Curvas: { CurvaPeralte },
+	-- Altura del borde de afuera en el medio de la curva.
+	AlturaMaxima: number,
+	-- Ver PeraltePista.Medidas.
+	PendienteAbajo: number,
+	Transicion: number,
+	-- Cuántos pedazos tiene cada arco a lo largo y cuántos a lo ancho
+	-- (más = más suave, pero más piezas).
+	PasosArco: number,
+	ColumnasPerfil: number,
+}
+
+-- Lo que rodea al óvalo: tribunas con público, banderas, torres de luz y la
+-- pantalla gigante (los arma EstadioPista; el público que salta, la pantalla
+-- y los fuegos los anima cada cliente en EstadioCliente).
+type Estadio = {
+	-- En qué tramos hay tribuna, siempre del lado de afuera (derecha).
+	TramosTribuna: { number },
+	-- Distancia del borde del muro al primer escalón.
+	Separacion: number,
+	Escalones: number,
+	-- Alto y fondo de cada escalón.
+	AltoEscalon: number,
+	FondoEscalon: number,
+	-- Cada cuántos studs hay una persona en un escalón.
+	SeparacionPublico: number,
+	ColorTribuna: Color3,
+	ColoresPublico: { Color3 },
+	ColoresBanderas: { Color3 },
+	-- Torres de luz: posiciones (relativas al Origen, en el plano) y alto.
+	Torres: { Vector3 },
+	AltoTorre: number,
+	ColorLuz: Color3,
+	-- Pantalla gigante: centro (relativo al Origen), ancho y alto.
+	CentroPantalla: Vector3,
+	AnchoPantalla: number,
+	AltoPantalla: number,
+}
+
 -- Todo lo que cambia de una pista a otra.
 type Tema = {
 	Nombre: string,
@@ -170,6 +232,16 @@ type Tema = {
 	-- Saltos y vientos (solo el Cielo los tiene).
 	Saltos: { Salto }?,
 	Vientos: { Viento }?,
+	-- Curvas inclinadas (solo el Óvalo).
+	Peralte: Peralte?,
+	-- Tribunas, luces y pantalla (solo el Óvalo).
+	Estadio: Estadio?,
+	-- Salida lanzada: durante la cuenta regresiva las mulitas ya ruedan hacia
+	-- la línea a esta velocidad (studs/s) y aceleran con la bandera verde.
+	SalidaLanzada: { Velocidad: number }?,
+	-- Líneas de las IA en las curvas: cada IA elige una al entrar a cada curva
+	-- (studs desde el centro del camino; negativo = hacia adentro, abajo).
+	LineasIA: { number }?,
 }
 
 -- ── Pista 1: Pradera ─────────────────────────────────────────────────────────
@@ -681,6 +753,210 @@ local Cielo: Tema = {
 	}),
 }
 
+-- ── Pista 6: Óvalo del Pelero ────────────────────────────────────────────────
+-- Un óvalo de estadio: dos rectas largas y dos curvas de media vuelta muy
+-- inclinadas (peralte), donde se puede ir a fondo. Vueltas cortas (son más
+-- que en las otras pistas: ConfiguracionCarrera.VueltasPorPista).
+-- Los puntos de las curvas son las puntas de 6 cuerdas sobre el arco (la IA y
+-- los checkpoints las usan); el camino inclinado lo arma ConstruirPeralte
+-- siguiendo el arco de verdad. Vista desde arriba:
+--
+--        16
+--   15 ╱    ╲ 17          ← curva 2 (tramos 13 a 18)
+--  14            18
+--  13              1      ← largada en el tramo 1 (salida lanzada)
+--  │                │
+--  12              2
+--  │   pantalla     │
+--  11              3
+--  │ ═══ atajo ════ │     ← atajo con rampa, solo en la última vuelta
+--  10              4
+--   9             5
+--    8 ╲      ╱ 6         ← curva 1 (tramos 4 a 9)
+--         7
+local RADIO_OVALO = 85 -- radio del centro del camino en las curvas
+local MEDIA_RECTA = 195 -- media recta (las rectas miden 390)
+
+-- Un punto del arco de la curva con centro (0, cz), a "grados" desde el eje X.
+local function puntoArco(cz: number, grados: number): Vector3
+	local a = math.rad(grados)
+	return Vector3.new(RADIO_OVALO * math.cos(a), 0, cz + RADIO_OVALO * math.sin(a))
+end
+
+local puntosOvalo: { Vector3 } = {
+	Vector3.new(RADIO_OVALO, 0, MEDIA_RECTA), -- 1: recta principal (hacia -Z)
+	Vector3.new(RADIO_OVALO, 0, MEDIA_RECTA / 3), -- 2
+	Vector3.new(RADIO_OVALO, 0, -MEDIA_RECTA / 3), -- 3: sale el atajo
+	Vector3.new(RADIO_OVALO, 0, -MEDIA_RECTA), -- 4: empieza la curva 1
+}
+-- Curva 1: de 0° a -180° alrededor de (0, -MEDIA_RECTA), en cuerdas de 30°.
+for k = 1, 5 do
+	table.insert(puntosOvalo, puntoArco(-MEDIA_RECTA, -30 * k)) -- 5 a 9
+end
+table.insert(puntosOvalo, Vector3.new(-RADIO_OVALO, 0, -MEDIA_RECTA)) -- 10: recta de enfrente (hacia +Z)
+table.insert(puntosOvalo, Vector3.new(-RADIO_OVALO, 0, -MEDIA_RECTA / 3)) -- 11: llega el atajo
+table.insert(puntosOvalo, Vector3.new(-RADIO_OVALO, 0, MEDIA_RECTA / 3)) -- 12
+table.insert(puntosOvalo, Vector3.new(-RADIO_OVALO, 0, MEDIA_RECTA)) -- 13: empieza la curva 2
+-- Curva 2: de 180° a 0° alrededor de (0, MEDIA_RECTA).
+for k = 1, 5 do
+	table.insert(puntosOvalo, puntoArco(MEDIA_RECTA, 180 - 30 * k)) -- 14 a 18
+end
+
+local Ovalo: Tema = {
+	Nombre = "Óvalo del Pelero",
+	Origen = Vector3.new(1800, 100, 0),
+	Puntos = table.freeze(puntosOvalo),
+	-- Entre los tramos 3 y 10 no hay checkpoints: el atajo los saltea (ver
+	-- la regla de los atajos). La curva 1 queda sin checkpoint, pero el único
+	-- camino más corto es el atajo, y ese lo vigila ControlAtajoFinal.
+	Checkpoints = table.freeze({
+		lugar(1, 0.95), -- línea de salida/meta, casi al final de la primera recta
+		lugar(2, 0.5),
+		lugar(11, 0.5),
+		lugar(12, 0.5),
+		lugar(14, 0.5),
+		lugar(16, 0.5),
+		lugar(18, 0.5),
+	}),
+	-- Cajas solo en las rectas (en las curvas quedarían enterradas en el
+	-- peralte).
+	CajasPoder = table.freeze({
+		fila(2, 0.6),
+		fila(11, 0.3),
+		fila(12, 0.7),
+	}),
+	ColorCamino = Color3.fromRGB(70, 72, 78), -- asfalto
+	MaterialCamino = "Asphalt",
+	ColorMuro = Color3.fromRGB(225, 225, 230), -- hormigón pintado
+	MaterialMuro = "Concrete",
+	Decoracion = table.freeze({
+		-- Bolitas rojas y blancas sobre el muro, como boyas de carrera.
+		Tipo = "Arbusto",
+		Separacion = 26,
+		TamanoMinimo = 1.6,
+		TamanoMaximo = 2,
+		Colores = table.freeze({
+			Color3.fromRGB(220, 40, 40),
+			Color3.fromRGB(245, 245, 245),
+		}),
+		Material = "SmoothPlastic",
+	}),
+	Ambiente = table.freeze({
+		-- Atardecer: así se lucen las torres de luz.
+		Hora = 18.6,
+		ColorAmbiente = Color3.fromRGB(150, 130, 150),
+		Brillo = 1.8,
+		Atmosfera = table.freeze({
+			Densidad = 0.3,
+			Color = Color3.fromRGB(255, 190, 150),
+			Decaimiento = Color3.fromRGB(120, 90, 140),
+			Neblina = 0.4,
+			Resplandor = 1.2,
+		}),
+		Nubes = table.freeze({ Cobertura = 0.45, Densidad = 0.35, Color = Color3.fromRGB(255, 200, 180) }),
+	}),
+	Paisaje = table.freeze({
+		Tipo = "Arboles",
+		Cantidad = 30,
+		-- Abajo, pasto: desde arriba parece la cancha del estadio.
+		ColorSuelo = Color3.fromRGB(80, 140, 70),
+		MaterialSuelo = "Grass",
+		Colores = table.freeze({
+			Color3.fromRGB(60, 120, 55),
+			Color3.fromRGB(85, 140, 60),
+		}),
+		Material = "Grass",
+	}),
+	Semilla = 6,
+	Atajos = table.freeze({
+		table.freeze({
+			-- Cruza el medio del óvalo, del tramo 3 (antes de la curva 1) al
+			-- tramo 11 (después). Se salta toda la curva 1.
+			Desde = Vector3.new(RADIO_OVALO, 0, -130),
+			Hasta = Vector3.new(-RADIO_OVALO, 0, -130),
+			Ancho = 12,
+			TramoSalida = 3,
+			TramoLlegada = 10,
+			-- Rampa en el medio: sube 4 en 20 y deja un hueco de 9. A fondo
+			-- (más de ~40 studs/s) se cruza; lento, se cae al vacío.
+			Rampa = table.freeze({ Centro = 0.5, Largo = 20, Alto = 4, Hueco = 9 }),
+			SoloUltimaVuelta = true,
+		}),
+	}),
+	Peralte = table.freeze({
+		Curvas = table.freeze({
+			table.freeze({
+				CentroX = 0,
+				CentroZ = -MEDIA_RECTA,
+				Radio = RADIO_OVALO,
+				Inicio = 0,
+				Giro = -math.pi,
+				TramoDesde = 4,
+				TramoHasta = 9,
+			}),
+			table.freeze({
+				CentroX = 0,
+				CentroZ = MEDIA_RECTA,
+				Radio = RADIO_OVALO,
+				Inicio = math.pi,
+				Giro = -math.pi,
+				TramoDesde = 13,
+				TramoHasta = 18,
+			}),
+		}),
+		-- El borde de afuera sube 16 studs: abajo la inclinación es de ~9° y
+		-- arriba de ~33°.
+		AlturaMaxima = 16,
+		PendienteAbajo = 0.4,
+		Transicion = 0.22,
+		PasosArco = 36,
+		ColumnasPerfil = 8,
+	}),
+	Estadio = table.freeze({
+		TramosTribuna = table.freeze({ 1, 2, 11, 12 }),
+		Separacion = 4,
+		Escalones = 4,
+		AltoEscalon = 2.5,
+		FondoEscalon = 4,
+		SeparacionPublico = 4,
+		ColorTribuna = Color3.fromRGB(150, 155, 165),
+		ColoresPublico = table.freeze({
+			Color3.fromRGB(220, 60, 60),
+			Color3.fromRGB(60, 120, 220),
+			Color3.fromRGB(250, 200, 40),
+			Color3.fromRGB(70, 180, 90),
+			Color3.fromRGB(240, 240, 240),
+			Color3.fromRGB(230, 120, 40),
+			Color3.fromRGB(160, 80, 190),
+		}),
+		ColoresBanderas = table.freeze({
+			Color3.fromRGB(215, 45, 45),
+			Color3.fromRGB(35, 110, 230),
+			Color3.fromRGB(40, 165, 75),
+			Color3.fromRGB(250, 190, 30),
+		}),
+		-- Una torre afuera de cada curva y dos en el medio de las rectas.
+		Torres = table.freeze({
+			Vector3.new(0, 0, -MEDIA_RECTA - RADIO_OVALO - 45),
+			Vector3.new(0, 0, MEDIA_RECTA + RADIO_OVALO + 45),
+			Vector3.new(RADIO_OVALO + 75, 0, -MEDIA_RECTA),
+			Vector3.new(-RADIO_OVALO - 75, 0, MEDIA_RECTA),
+		}),
+		AltoTorre = 60,
+		ColorLuz = Color3.fromRGB(255, 240, 210),
+		-- En el medio del óvalo, de cara a las dos rectas.
+		CentroPantalla = Vector3.new(0, 34, 40),
+		AnchoPantalla = 70,
+		AltoPantalla = 40,
+	}),
+	SalidaLanzada = table.freeze({ Velocidad = 20 }),
+	-- Abajo (más corta), al medio y arriba (más inclinada, más rápida).
+	-- La de abajo no va más pegada: la IA apunta de punto a punto y la cuerda
+	-- se mete ~2,5 studs hacia adentro; con -12, más el azar y la carreta,
+	-- raspaba el muro de adentro (visto en Studio).
+	LineasIA = table.freeze({ -8, 0, 11 }),
+}
+
 local ConfiguracionPista = {
 	-- Las pistas, en el orden en que se corren (después de la última, vuelve a
 	-- la primera).
@@ -693,6 +969,7 @@ local ConfiguracionPista = {
 		table.freeze(Glaciar),
 		table.freeze(Volcan),
 		table.freeze(Cielo),
+		table.freeze(Ovalo),
 	}),
 
 	-- Todo se levanta a esta altura (el lobby y las pistas). Así, caerse del borde
@@ -752,6 +1029,12 @@ local ConfiguracionPista = {
 	-- Franjas de lava a los bordes de los atajos (solo avisan: no chocan).
 	AnchoBordeAtajo = 1.5,
 	ColorBordeAtajo = Color3.fromRGB(255, 120, 30),
+	-- Puertas del atajo de la última vuelta: cerradas, rojas; abiertas (solo
+	-- en la pantalla de quien corre la última vuelta), verdes y casi
+	-- invisibles.
+	ColorPuertaAtajo = Color3.fromRGB(230, 50, 50),
+	ColorPuertaAbierta = Color3.fromRGB(60, 230, 90),
+	TransparenciaPuertaAbierta = 0.75,
 
 	-- Los checkpoints son "paredes invisibles" que hay que cruzar.
 	-- Más altas que una mulita en el aire y un poco más anchas que el camino.
@@ -883,3 +1166,4 @@ local ConfiguracionPista = {
 }
 
 return table.freeze(ConfiguracionPista)
+

@@ -1216,3 +1216,43 @@ mulita, el rayo tiene que salir de la mulita hacia la cámara. Si sale de
 un punto que puede quedar del otro lado del muro (por ejemplo, un poco
 adelante del hocico), choca con la cara de afuera del muro y la cámara
 termina afuera de la pista.
+
+## Vigesimoquinta tanda
+
+**Triángulos con dos WedgeParts**: Roblox no tiene una pieza "triángulo",
+pero un triángulo cualquiera se puede armar con dos cuñas (`WedgePart`)
+puestas espalda con espalda. Con muchos triángulos se arma una superficie
+curva y lisa, como el peralte del óvalo.
+
+**Grupos de choque (`PhysicsService`)**: cada pieza tiene un
+`CollisionGroup`, y `PhysicsService:CollisionGroupSetCollidable(a, b,
+false)` hace que las piezas del grupo a atraviesen las del grupo b. Así la
+puerta del atajo es sólida para todos menos para quien está en su última
+vuelta.
+
+**`Workspace:BulkMoveTo`**: mueve muchas piezas en una sola llamada, mucho
+más barato que cambiar el `CFrame` de cada una. Lo usa el público del
+estadio, que son cientos de piezas moviéndose 30 veces por segundo.
+
+**Dueño de la física (`SetNetworkOwner`)**: cada pieza suelta la calcula
+una computadora. `SetNetworkOwner(nil)` se la da al servidor y
+`SetNetworkOwner(jugador)` al jugador. En la salida lanzada el servidor
+maneja todas las mulitas y, con la bandera verde, cada jugador recibe la
+suya.
+
+**`SurfaceGui` con `Adornee`**: una pantalla de texto pegada a la cara de
+una pieza. Si vive en el `PlayerGui` y apunta a la pieza con `Adornee`,
+cada jugador puede ver algo distinto en ella (en la pantalla gigante, tu
+nombre resaltado).
+
+**StreamingEnabled**: con streaming, las piezas lejanas no están en la
+computadora del jugador hasta que se acerca, y se van al alejarse. Un
+script del cliente no puede esperar con `WaitForChild` una pieza que quizá
+nunca llegue. Tiene que tomarla cuando llega (`ChildAdded`) y soltarla
+cuando se va.
+
+**Moverse de costado en una pendiente**: en un peralte, ir hacia el lado
+alto también es subir. Si se cambia solo la velocidad horizontal, la parte
+que "empuja contra el suelo" la anula el choque con el suelo. Hay que
+cambiar también la velocidad vertical que va con ese movimiento:
+`vertical = −(horizontal · costado) / normal.Y`.

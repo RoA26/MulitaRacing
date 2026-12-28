@@ -23,6 +23,13 @@ local Nombres = {
 		Perdido = "Perdido",
 		Rechazado = "Rechazado",
 	}),
+
+	-- Grupos de choque (PhysicsService) del atajo de la última vuelta: las
+	-- puertas del atajo no chocan con las mulitas que corren la última vuelta.
+	GruposChoque = table.freeze({
+		PuertaAtajo = "PuertaAtajo",
+		UltimaVuelta = "UltimaVuelta",
+	}),
 }
 
 return table.freeze(Nombres)

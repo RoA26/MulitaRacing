@@ -9,10 +9,23 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local ConfiguracionEventos = require(ReplicatedStorage.Compartido.ConfiguracionEventos)
 local ConfiguracionMulita = require(ReplicatedStorage.Compartido.ConfiguracionMulita)
+local ConfiguracionPista = require(ReplicatedStorage.Compartido.ConfiguracionPista)
 local Mulitas = require(ReplicatedStorage.Compartido.Mulitas)
 local Reloj = require(ReplicatedStorage.Compartido.Reloj)
 local Pilotos = require(script.Parent.Pilotos)
 local ReglasVelocidad = require(script.Parent.ReglasVelocidad)
+
+local EstadoPartida = ReplicatedStorage:WaitForChild("EstadoPartida")
+
+-- Las pistas con curvas inclinadas (peralte), por su nombre. En ellas la
+-- parte alta de la curva da velocidad extra (ManejoArcade), y la validación
+-- no debe castigarla.
+local conPeralte: { [string]: boolean } = {}
+for _, tema in ConfiguracionPista.Pistas do
+	if tema.Peralte ~= nil then
+		conPeralte[tema.Nombre] = true
+	end
+end
 
 type Piloto = Pilotos.Piloto
 
@@ -46,15 +59,19 @@ function Autorizaciones.autorizarEmpuje(piloto: Piloto, extra: number, duracion:
 end
 
 -- La mayor velocidad legítima de esta mulita ahora, sin margen: máxima normal +
--- turbo y rebufo (de los atributos que escribe el servidor) + autorizaciones.
+-- peralte (en el Óvalo) + turbo y rebufo (de los atributos que escribe el servidor) + autorizaciones.
 function Autorizaciones.velocidadSinMargen(piloto: Piloto, mulita: BasePart): number
 	local turboHasta, turboExtra = Mulitas.leerTurbo(mulita)
 	-- El rebufo (ControlRebufo), con un rato de gracia mientras frena.
 	local R = ConfiguracionEventos.Rebufo
 	local rebufoHasta = mulita:GetAttribute("RebufoHasta")
 	local rebufo = if typeof(rebufoHasta) == "number" and Reloj.ahora() < rebufoHasta + R.Gracia then R.VelocidadExtra else 0
+	-- En una pista con peralte, siempre se permite el extra máximo del peralte
+	-- (es chico, y no hay que creerle al cliente en qué parte de la curva va).
+	local pista = EstadoPartida:GetAttribute("Pista")
+	local peralte = if typeof(pista) == "string" and conPeralte[pista] then ConfiguracionMulita.Manejo.PeralteVelocidadExtra else 0
 	return ReglasVelocidad.velocidadSinMargen(
-		ConfiguracionMulita.Manejo.VelocidadMaxima + rebufo,
+		ConfiguracionMulita.Manejo.VelocidadMaxima + rebufo + peralte,
 		turboHasta,
 		turboExtra,
 		listaDe(piloto),

@@ -59,6 +59,24 @@ local Manejo = {
 	-- 0 = las pendientes no afectan; 1 = las siente con toda la fuerza.
 	EmpujePendientes = 0.5,
 
+	-- ── Peraltes (curvas inclinadas de costado, solo el Óvalo del Pelero) ──
+	-- En una curva inclinada, la mulita (que no tiene roce) resbalaría hacia
+	-- abajo. Con 1 se descuenta todo ese resbalón; con 0 se resbala como antes.
+	CompensacionPeralte = 1,
+	-- Solo se corrige la subida de costado si el suelo es al menos así de
+	-- "plano" (normal.Y; 0,3 ≈ 72°): con algo más parado que eso (un muro
+	-- que tocó el rayo) dividir por normal.Y daría números enormes.
+	NormalMinimaPeralte = 0.3,
+	-- La parte alta (muy inclinada) da velocidad extra: hasta esto (studs/s)
+	-- con una inclinación de costado de PeralteInclinacionCompleta o más (es
+	-- el seno del ángulo: 0,5 = 30°). Menos inclinada, menos extra.
+	PeralteVelocidadExtra = 8,
+	PeralteInclinacionCompleta = 0.5,
+	-- El extra sube rápido en la curva (studs/s por segundo) y, al salir, se
+	-- pierde de a poco: así por arriba se sale más rápido a la recta.
+	PeralteSubida = 12,
+	PeralteDecaimiento = 2,
+
 	-- Cuántos studs por debajo de las patas buscamos el suelo.
 	-- Si no hay suelo a esa distancia, la mulita está en el aire y no se puede
 	-- acelerar ni girar (no hay de dónde empujar).

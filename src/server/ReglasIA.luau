@@ -138,6 +138,21 @@ function ReglasIA.mezclar<T>(lista: { T }, aleatorio: () -> number): { T }
 	return copia
 end
 
+-- Óvalo: qué línea toma en la próxima curva. "lineas" va de abajo (adentro,
+-- más corta) a arriba (afuera, más inclinada y más rápida). Con un rival justo
+-- adelante, casi siempre ("probabilidadPasar") va por arriba para pasarlo por
+-- afuera; si no, cualquiera, al azar.
+function ReglasIA.elegirLinea(lineas: { number }, rivalAdelante: boolean, probabilidadPasar: number, aleatorio: () -> number): number
+	if #lineas == 0 then
+		return 0
+	end
+	if rivalAdelante and aleatorio() < probabilidadPasar then
+		return lineas[#lineas]
+	end
+	local i = math.min(math.floor(aleatorio() * #lineas) + 1, #lineas)
+	return lineas[i]
+end
+
 -- Segundos que espera antes de usar un poder recién recogido.
 function ReglasIA.esperaPoder(dificultad: Dificultad, aleatorio: () -> number): number
 	local minima, maxima = dificultad.EsperaPoderMinima, dificultad.EsperaPoderMaxima

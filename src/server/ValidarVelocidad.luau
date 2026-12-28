@@ -142,7 +142,9 @@ end
 local function revisar(piloto: Piloto, dt: number)
 	local mulita = ServicioMulitas.obtener(piloto)
 	-- Anclada = quieta a propósito (cuenta regresiva o teletransporte).
-	if mulita == nil or mulita.Anchored then
+	-- "Rodando" = la salida lanzada del Óvalo: la mueve el servidor, no el
+	-- jugador, así que no hay nada que revisar.
+	if mulita == nil or mulita.Anchored or mulita:GetAttribute("Rodando") == true then
 		estados[piloto] = nil
 		return
 	end

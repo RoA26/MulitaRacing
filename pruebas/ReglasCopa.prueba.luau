@@ -192,7 +192,7 @@ do
 	for _, pista in ConfiguracionPista.Pistas do
 		table.insert(todas, pista.Nombre)
 	end
-	prueba.igual(#todas, 5, "no hay 5 pistas")
+	prueba.comprobar(#todas > 4, "hay más pistas que carreras de copa")
 	prueba.igual(cfg.Carreras, 4, "la copa no tiene 4 carreras")
 	local semilla = 7
 	local function azar(): number
@@ -216,10 +216,12 @@ do
 			end
 		end
 	end
-	-- Cada pista queda afuera más o menos las mismas veces (una de cada 5).
+	-- Cada pista queda afuera más o menos las mismas veces: con 6 pistas y 4
+	-- carreras, 2 de cada 6 copas (≈667 de 2000), con un margen de 100.
+	local esperado = 2000 * (#todas - cfg.Carreras) / #todas
 	for _, nombre in todas do
 		local veces = afuera[nombre] or 0
-		prueba.comprobar(veces > 300 and veces < 500, string.format("%s queda afuera %d de 2000 copas", nombre, veces))
+		prueba.comprobar(math.abs(veces - esperado) < 100, string.format("%s queda afuera %d de 2000 copas", nombre, veces))
 	end
 	-- Con menos pistas que carreras, se repiten sin romperse.
 	prueba.igual(#ReglasCopa.sortearPistas("A", { "A", "B" }, 4, azar), 4, "con 2 pistas no arma 4 carreras")
