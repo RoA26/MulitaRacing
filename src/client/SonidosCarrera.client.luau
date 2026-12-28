@@ -1,7 +1,10 @@
 --!strict
 -- SonidosCarrera
 -- Todo lo que suena en la carrera, en TU computadora:
---   - los cascos de tu mulita (más rápidos cuanto más rápido vas);
+--   - los cascos de tu mulita (más rápidos cuanto más rápido vas, y más
+--     fuertes con turbo);
+--   - un golpe grave y fuerte cuando te pegan a ti;
+--   - el meteorito: el retumbo mientras cae y el impacto (se oyen de lejos);
 --   - el resultado de tu galope (perfecto, débil o perdido);
 --   - los poderes y los golpes de todos (más bajos si pasan lejos);
 --   - los objetos del escenario que se rompen;
@@ -9,7 +12,8 @@
 --     golpes del batazo, martillo, tapa, caldero roto);
 --   - la voz de MaxSpeed en cada acierto (cuando esté grabada);
 --   - la cuenta regresiva, el "¡YA!" y la meta;
---   - la música de cada pista, que se deforma durante tu súper turbo.
+--   - la música de cada pista, que se deforma durante tu súper turbo y se
+--     acelera en tu última vuelta.
 -- Solo suena: no cambia nada del juego. El servidor avisa de poderes y golpes
 -- por el remoto AvisoEfecto.
 --
@@ -29,6 +33,8 @@ local TweenService = game:GetService("TweenService")
 local Workspace = game:GetService("Workspace")
 
 local ConfiguracionCarrera = require(ReplicatedStorage.Compartido.ConfiguracionCarrera)
+local ConfiguracionEventos = require(ReplicatedStorage.Compartido.ConfiguracionEventos)
+local ConfiguracionSensacion = require(ReplicatedStorage.Compartido.ConfiguracionSensacion)
 local ConfiguracionMulita = require(ReplicatedStorage.Compartido.ConfiguracionMulita)
 local ConfiguracionSonido = require(ReplicatedStorage.Compartido.ConfiguracionSonido)
 local Nombres = require(ReplicatedStorage.Compartido.Nombres)
@@ -174,6 +180,13 @@ end)
 
 -- ── Poderes y golpes (los avisa el servidor) ─────────────────────────────────
 AvisoEfecto.OnClientEvent:Connect(function(tipo: any, mulita: any, poder: any)
+	-- El meteorito manda también dónde cae (con el streaming, la pieza puede
+	-- no haber llegado todavía a esta pantalla).
+	if (tipo == "Meteorito" or tipo == "MeteoritoAviso") and typeof(poder) == "Vector3" then
+		local datos = ConfiguracionSonido.Golpes[tipo]
+		sonar(golpes[tipo], datos.Volumen, factorDistancia(poder, ConfiguracionSonido.VarillaPlena, ConfiguracionSonido.VarillaSilencio))
+		return
+	end
 	if typeof(mulita) ~= "Instance" or not mulita:IsA("BasePart") then
 		return
 	end
@@ -187,11 +200,16 @@ AvisoEfecto.OnClientEvent:Connect(function(tipo: any, mulita: any, poder: any)
 		end
 	elseif tipo == "Golpe" then
 		sonar(efectos.Golpe, ConfiguracionSonido.Efectos.Golpe.Volumen, factor)
+		-- Si te pegaron a ti, además un golpe grave y fuerte.
+		if mia then
+			sonar(efectos.GolpeFuerte, ConfiguracionSonido.Efectos.GolpeFuerte.Volumen, 1)
+		end
 	elseif ConfiguracionSonido.Golpes[tipo] ~= nil then
-		-- Lo que pasa después de un poder. La varilla se oye desde más lejos.
+		-- Lo que pasa después de un poder (y el meteorito). La varilla y el
+		-- meteorito se oyen desde más lejos.
 		local datos = ConfiguracionSonido.Golpes[tipo]
 		local f = if mia then 1 else factorDistancia(mulita.Position)
-		if tipo == "Varilla" then
+		if ConfiguracionSonido.Lejanos[tipo] then
 			f = factorDistancia(mulita.Position, ConfiguracionSonido.VarillaPlena, ConfiguracionSonido.VarillaSilencio)
 		end
 		sonar(golpes[tipo], datos.Volumen, f)
@@ -281,8 +299,12 @@ local function actualizarCascos()
 	-- Proporción de la velocidad máxima (más de 1 con turbo).
 	local proporcion = math.clamp(rapidez / ConfiguracionMulita.Manejo.VelocidadMaxima, 0, 1.5)
 	local minima, maxima = ConfiguracionSonido.VelocidadAudioMinima, ConfiguracionSonido.VelocidadAudioMaxima
-	cascos.PlaybackSpeed = minima + (maxima - minima) * math.min(proporcion, 1)
-	cascos.Volume = ConfiguracionSonido.Cascos.Volumen * math.clamp(proporcion, 0.3, 1)
+	-- Por encima de la máxima (turbo), los cascos suenan más fuertes y más
+	-- rápidos: "turbo" va de 0 (a la máxima) a 1 (a una vez y media).
+	local S = ConfiguracionSensacion
+	local turbo = math.clamp((proporcion - 1) * 2, 0, 1)
+	cascos.PlaybackSpeed = minima + (maxima - minima) * math.min(proporcion, 1) + S.CascosVelocidadTurbo * turbo
+	cascos.Volume = ConfiguracionSonido.Cascos.Volumen * math.clamp(proporcion, 0.3, 1) * (1 + (S.CascosVolumenTurbo - 1) * turbo)
 end
 
 -- ── Música ───────────────────────────────────────────────────────────────────
@@ -290,6 +312,8 @@ end
 -- sube (TiempoCambioMusica), sin cortes de golpe.
 local musicaActual: AudioPlayer? = nil
 local pistaActual: string? = nil
+-- 1 = normal; en el tramo final, más rápida (ver actualizarTramoFinal).
+local velocidadMusica = 1
 
 local function cambiarMusica()
 	local pista = EstadoPartida:GetAttribute("Pista")
@@ -317,6 +341,7 @@ local function cambiarMusica()
 	nueva:Play()
 	TweenService:Create(nueva, info, { Volume = datos.Volumen }):Play()
 	musicaActual = nueva
+	velocidadMusica = 1
 end
 EstadoPartida:GetAttributeChangedSignal("Pista"):Connect(cambiarMusica)
 cambiarMusica()
@@ -352,8 +377,32 @@ local function actualizarSuperTurbo(dt: number)
 	giroMusica.Bypass = intensidadSuper <= 0
 end
 
+-- ── Tramo final ──────────────────────────────────────────────────────────────
+-- En tu última vuelta (atributo TramoFinal, lo pone el servidor) la música se
+-- acelera de a poco; al terminar la carrera vuelve a la normal.
+local function actualizarTramoFinal(dt: number)
+	local musica = musicaActual
+	if musica == nil then
+		return
+	end
+	local T = ConfiguracionEventos.TramoFinal
+	local final = jugador:GetAttribute("TramoFinal") == true and jugador:GetAttribute("Corriendo") == true
+	local objetivo = if final then T.VelocidadMusica else 1
+	local paso = (T.VelocidadMusica - 1) * dt / T.TransicionMusica
+	if velocidadMusica < objetivo then
+		velocidadMusica = math.min(velocidadMusica + paso, objetivo)
+	elseif velocidadMusica > objetivo then
+		velocidadMusica = math.max(velocidadMusica - paso, objetivo)
+	else
+		return
+	end
+	local datos = if pistaActual ~= nil then ConfiguracionSonido.Musica[pistaActual] else nil
+	musica.PlaybackSpeed = (if datos ~= nil then datos.Velocidad else 1) * velocidadMusica
+end
+
 RunService.RenderStepped:Connect(function(dt: number)
 	revisarCuenta()
 	actualizarCascos()
 	actualizarSuperTurbo(dt)
+	actualizarTramoFinal(dt)
 end)

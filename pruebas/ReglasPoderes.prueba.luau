@@ -108,7 +108,8 @@ for nombre, C in GOLPES do
 	local gx, gy, gz = ReglasPoderes.golpe(0, -45, C.Frenado, C.Arriba)
 	prueba.comprobar(gx == 0 and gy == C.Arriba, nombre .. ": la manda hacia arriba")
 	prueba.comprobar(-45 + gz < 0 and -45 + gz > -45, nombre .. ": sigue para adelante, más lenta")
-	prueba.comprobar(C.SinControl <= 1.5, nombre .. ": devuelve el control pronto")
+	-- Vuelo exagerado, pero el control vuelve rápido (tanda 20: golpes con peso).
+	prueba.comprobar(C.SinControl <= 0.8, nombre .. ": devuelve el control pronto")
 end
 -- Aunque la configuración se pase, el frenado queda entre 0 y 1.
 local _, _, raro = ReglasPoderes.golpe(0, -60, 3, 50)

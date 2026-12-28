@@ -70,4 +70,16 @@ local orden = ReglasCarrera.ordenar({ "a", "b", "c", "d", "e" }, function(nombre
 end)
 prueba.igual(table.concat(orden, ""), "cbdea", "orden: terminados por tiempo, luego cruces, luego progreso")
 
+-- Tramo final: la última vuelta; en una carrera de una vuelta, el último tercio.
+local Eventos = require("../.herramientas/pruebas/ConfiguracionEventos")
+local fraccion = Eventos.TramoFinal.FraccionUnaVuelta
+prueba.comprobar(not ReglasCarrera.tramoFinal(0, 8, 3, fraccion), "largada: no es el tramo final")
+prueba.comprobar(not ReglasCarrera.tramoFinal(15, 8, 3, fraccion), "vuelta 2: todavía no")
+prueba.comprobar(ReglasCarrera.tramoFinal(16, 8, 3, fraccion), "empieza la vuelta 3: tramo final")
+prueba.comprobar(ReglasCarrera.tramoFinal(24, 8, 3, fraccion), "terminó: sigue siendo final")
+prueba.comprobar(ReglasCarrera.tramoFinal(8, 8, 2, fraccion), "de 2 vueltas: la segunda")
+prueba.comprobar(not ReglasCarrera.tramoFinal(5, 8, 1, fraccion), "una vuelta: a los 5 de 8 todavía no")
+prueba.comprobar(ReglasCarrera.tramoFinal(6, 8, 1, fraccion), "una vuelta: desde el último tercio")
+prueba.comprobar(ReglasCarrera.tramoFinal(vueltas * 8 - 8, 8, vueltas, fraccion), "con las vueltas reales: la última")
+
 prueba.terminar()

@@ -27,6 +27,9 @@ local ConfiguracionSonido = {
 		GalopeFallido = sonido(9118873669, 0.7),
 		-- Un golpe a una mulita (rebuzno, peñón, batazo, choque fuerte).
 		Golpe = sonido(9118167346, 0.9),
+		-- Cuando el golpe es a TU mulita, además, un golpe de madera gigante y
+		-- grave: se tiene que sentir.
+		GolpeFuerte = sonido(9126267420, 1.1, 0.85),
 		-- Cuenta regresiva: el mismo pitido para 3, 2 y 1, y más agudo en "¡YA!".
 		Cuenta = sonido(9126132982, 0.7),
 		Ya = sonido(9126132982, 0.9, 1.5),
@@ -82,11 +85,16 @@ local ConfiguracionSonido = {
 		Tapa = sonido(9119072660, 0.9),
 		-- El caldero al romperse.
 		CalderoRoto = sonido(9116554603, 1),
+		-- El meteorito: el retumbo mientras cae (piedra pesada muy lenta) y el
+		-- impacto (piedra que se rompe, grave y fuerte).
+		MeteoritoAviso = sonido(9118608146, 1.2, 0.35),
+		Meteorito = sonido(9118588165, 1.8, 0.5),
 	} :: { [string]: Sonido }),
-	-- La varilla se oye entera hasta esta distancia (studs) y se apaga del todo
-	-- en VarillaSilencio: es la más fuerte.
+	-- La varilla y el meteorito se oyen enteros hasta esta distancia (studs) y
+	-- se apagan del todo en VarillaSilencio: son los más fuertes.
 	VarillaPlena = 60,
 	VarillaSilencio = 260,
+	Lejanos = table.freeze({ Varilla = true, MeteoritoAviso = true, Meteorito = true }),
 
 	-- La voz de MaxSpeed: un audio por cada acierto (el 1.º, el 2.º y el 3.º).
 	-- Están vacíos (0) hasta que se grabe la voz: con 0 no suena nada. Para

@@ -15,6 +15,7 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local ConfiguracionCarrera = require(ReplicatedStorage.Compartido.ConfiguracionCarrera)
+local ConfiguracionEventos = require(ReplicatedStorage.Compartido.ConfiguracionEventos)
 local ConfiguracionPista = require(ReplicatedStorage.Compartido.ConfiguracionPista)
 local Autorizaciones = require(script.Parent.Autorizaciones)
 local ConstruirPista = require(script.Parent.ConstruirPista)
@@ -66,6 +67,17 @@ end
 -- Vuelta en la que va (1, 2, 3), sin pasarse del total.
 function SeguimientoCarrera.vueltaActual(corredor: Corredor): number
 	return ReglasCarrera.vueltaActual(corredor.cruces, cantidadCheckpoints(), ConfiguracionCarrera.Vueltas)
+end
+
+-- ¿Está en el tramo final (la última vuelta)? Para el aviso grande y la
+-- música más rápida.
+function SeguimientoCarrera.tramoFinal(corredor: Corredor): boolean
+	return ReglasCarrera.tramoFinal(
+		corredor.cruces,
+		cantidadCheckpoints(),
+		ConfiguracionCarrera.Vueltas,
+		ConfiguracionEventos.TramoFinal.FraccionUnaVuelta
+	)
 end
 
 local function siguienteCheckpoint(corredor: Corredor): number

@@ -14,6 +14,8 @@ local Workspace = game:GetService("Workspace")
 local Players = game:GetService("Players")
 
 local ConfiguracionMulita = require(ReplicatedStorage.Compartido.ConfiguracionMulita)
+local ConfiguracionSensacion = require(ReplicatedStorage.Compartido.ConfiguracionSensacion)
+local ReglasSensacion = require(ReplicatedStorage.Compartido.ReglasSensacion)
 local MiMulita = require(script.Parent.MiMulita)
 local Mulitas = require(ReplicatedStorage.Compartido.Mulitas)
 local PreferenciasEfectos = require(script.Parent.PreferenciasEfectos)
@@ -198,6 +200,15 @@ local function actualizarCamara(dt: number)
 	-- La respiración va con la onda corrida un cuarto de vuelta (coseno): así
 	-- se abre cuando la cámara pasa por el medio, como un columpio.
 	campoObjetivo += Camara.RespiracionSuperTurbo * math.cos(Reloj.ahora() * 2 * math.pi / Camara.PeriodoVaiven) * vaiven * factor
+	-- Sensación de velocidad: cuanto más rápido vas, más abierto (menos con la
+	-- opción Cámara en suave o quieta; nada con efectos reducidos).
+	local velocidad = m.AssemblyLinearVelocity
+	local intensidad = ReglasSensacion.intensidad(
+		Vector3.new(velocidad.X, 0, velocidad.Z).Magnitude,
+		ConfiguracionMulita.Manejo.VelocidadMaxima,
+		ConfiguracionSensacion
+	)
+	campoObjetivo = ReglasSensacion.campo(campoObjetivo, intensidad, enSuper, factor, PreferenciasEfectos.reducidos(), ConfiguracionSensacion)
 
 	-- Temblor de un golpe o un choque (0 si no hay, o con efectos reducidos).
 	local temblor = SacudidaCamara.desplazamiento() * factor

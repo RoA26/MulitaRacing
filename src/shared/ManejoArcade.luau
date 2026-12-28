@@ -17,6 +17,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
 
 local ConfiguracionDuelo = require(ReplicatedStorage.Compartido.ConfiguracionDuelo)
+local ConfiguracionEventos = require(ReplicatedStorage.Compartido.ConfiguracionEventos)
 local ConfiguracionMulita = require(ReplicatedStorage.Compartido.ConfiguracionMulita)
 local ConfiguracionPoderes = require(ReplicatedStorage.Compartido.ConfiguracionPoderes)
 local Mulitas = require(ReplicatedStorage.Compartido.Mulitas)
@@ -120,6 +121,11 @@ function ManejoArcade.paso(
 	local velocidadMaxima = Manejo.VelocidadMaxima
 	if enTurbo then
 		velocidadMaxima += velocidadExtra
+	end
+	-- Rebufo: detrás de un rival, un poco más (lo decide el servidor en
+	-- RebufoHasta, ver ControlRebufo).
+	if Mulitas.efectoActivo(mulita, "RebufoHasta") then
+		velocidadMaxima += ConfiguracionEventos.Rebufo.VelocidadExtra
 	end
 	-- Bostezo contagioso: con sueño, la mulita va más lento (lo decide el
 	-- servidor en SuenoHasta). Ir más lento nunca molesta a la validación.

@@ -47,6 +47,13 @@ local ConfiguracionImpacto = {
 	Tambaleo = 22,
 	OscilacionesTambaleo = 2.5,
 	DuracionTambaleo = 0.8,
+	-- Y, para que sea chistoso, la mulita da una vuelta entera de costado
+	-- (grados) en el aire, un poco más arriba, rápido: el control vuelve
+	-- enseguida (lo decide el servidor, ver SinControl de cada golpe). Con
+	-- "efectos reducidos" no da la vuelta.
+	Voltereta = 360,
+	DuracionVoltereta = 0.6,
+	AlturaVoltereta = 1.2,
 
 	-- ── Choque contra un muro (solo tu mulita) ──
 	-- Si pierde más de esta velocidad (studs/s) de un cuadro al siguiente,
@@ -56,10 +63,14 @@ local ConfiguracionImpacto = {
 	-- ── Sacudida de cámara (solo cuando le pasa algo a TU mulita) ──
 	-- Desplazamiento máximo (studs) y duración. Es un temblor suave que se apaga
 	-- solo; con "efectos reducidos" no hay sacudida.
-	SacudidaGolpe = 0.6,
+	SacudidaGolpe = 1,
 	SacudidaChoque = 0.35,
 	SacudidaAterrizaje = 0.2,
 	DuracionSacudida = 0.35,
+	-- El meteorito: tiembla más cuanto más cerca cayó (entero en el lugar,
+	-- nada desde DistanciaSacudidaMeteorito studs).
+	SacudidaMeteorito = 1.2,
+	DistanciaSacudidaMeteorito = 120,
 	-- Qué tan rápido tiembla (cambios por segundo). Bajo a propósito: un temblor
 	-- muy rápido marea.
 	FrecuenciaSacudida = 9,
@@ -68,8 +79,8 @@ local ConfiguracionImpacto = {
 	ColorPolvo = Color3.fromRGB(205, 185, 150),
 	ColorEstrellas = Color3.fromRGB(255, 220, 90),
 	PolvoAterrizaje = 10,
-	PolvoGolpe = 8,
-	EstrellasGolpe = 6,
+	PolvoGolpe = 12,
+	EstrellasGolpe = 12,
 	PolvoChoque = 8,
 
 	-- ── Efectos reducidos ──

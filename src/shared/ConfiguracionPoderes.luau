@@ -108,7 +108,7 @@ local Penon = {
 	-- El golpe: hacia arriba, qué parte de su velocidad le quita y sin control.
 	Arriba = 55,
 	Frenado = 0.7,
-	SinControl = 1,
+	SinControl = 0.8,
 	-- Pedazos al romperse (solo adorno) y segundos que duran.
 	Pedazos = 6,
 	DuracionPedazos = 1.2,
@@ -137,7 +137,7 @@ local Globo = {
 	Nombre = "Mulita globo",
 	Arriba = 60,
 	Adelante = 35,
-	SinControl = 0.9,
+	SinControl = 0.8,
 	-- El globo que se ve sobre la mulita (diámetro, en studs).
 	TamanoGlobo = 5,
 	Color = Color3.fromRGB(255, 120, 180),
@@ -208,7 +208,7 @@ local Batazo = {
 	-- El golpe.
 	Arriba = 60,
 	Frenado = 0.5,
-	SinControl = 0.9,
+	SinControl = 0.8,
 	-- El muñeco: alto (studs) y colores.
 	Alto = 4,
 	ColorMadera = Color3.fromRGB(180, 130, 80),
@@ -298,7 +298,7 @@ local Varilla = {
 	Maximas = 8,
 	Arriba = 55,
 	Frenado = 0.6,
-	SinControl = 0.9,
+	SinControl = 0.8,
 	Color = Color3.fromRGB(200, 205, 215),
 }
 
@@ -313,7 +313,7 @@ local Martillo = {
 	-- El golpe: hacia arriba, qué parte de su velocidad le quita y sin control.
 	Arriba = 50,
 	Frenado = 0.6,
-	SinControl = 1,
+	SinControl = 0.8,
 	Color = Color3.fromRGB(255, 230, 90),
 	ColorMango = Color3.fromRGB(120, 80, 45),
 	ColorCabeza = Color3.fromRGB(150, 150, 165),

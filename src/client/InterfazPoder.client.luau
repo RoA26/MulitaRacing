@@ -14,7 +14,6 @@ local RunService = game:GetService("RunService")
 local Workspace = game:GetService("Workspace")
 
 local ConfiguracionInterfaz = require(ReplicatedStorage.Compartido.ConfiguracionInterfaz)
-local ConfiguracionMulita = require(ReplicatedStorage.Compartido.ConfiguracionMulita)
 local ConfiguracionPoderes = require(ReplicatedStorage.Compartido.ConfiguracionPoderes)
 local ControlesTactiles = require(script.Parent.ControlesTactiles)
 local Dispositivo = require(script.Parent.Dispositivo)
@@ -111,6 +110,10 @@ local function actualizar(dt: number)
 	elseif m ~= nil and activo(m, "ProtegidaHasta") and m:GetAttribute("EnDuelo") ~= true then
 		aviso.Text = "¡Gorra del Pupi! Ningún poder te toca"
 		aviso.TextColor3 = Estilo.ColorAvisoGorra
+	elseif m ~= nil and activo(m, "RebufoHasta") then
+		-- Detrás de un rival: el rebufo (lo decide el servidor).
+		aviso.Text = "¡Rebufo! Aprovecha y pásalo"
+		aviso.TextColor3 = Estilo.ColorAvisoRebufo
 	else
 		aviso.Text = ""
 	end

@@ -129,6 +129,7 @@ local ConfiguracionInterfaz = {
 		AlturaAviso = 0.25,
 		ColorAvisoPulgas = Color3.fromRGB(255, 170, 90),
 		ColorAvisoSueno = Color3.fromRGB(190, 160, 255),
+		ColorAvisoRebufo = Color3.fromRGB(170, 225, 255),
 		ColorAvisoGorra = Color3.fromRGB(130, 200, 255),
 	}),
 
@@ -204,16 +205,18 @@ local ConfiguracionInterfaz = {
 	-- Duelo de flechas: aviso, flecha grande, barra de tiempo, franjas del
 	-- pique y resultado.
 	Duelo = table.freeze({
-		-- La frase del aviso ("LAS PALABRAS NO IMPORTAN" o "¡PIQUE!").
-		AlturaFrase = 0.3,
+		-- La frase del aviso ("LAS PALABRAS NO IMPORTAN" o "¡PIQUE!"). Arriba:
+		-- mientras dura el duelo sigues manejando y el camino se tiene que ver.
+		AlturaFrase = 0.12,
 		TamanoFrase = 54,
 		TamanoAyuda = 24,
 		ColorFrase = Color3.fromRGB(255, 225, 120),
-		-- La flecha que hay que responder: un cuadrado grande, arriba del
-		-- centro (más abajo tapaba la mulita y el camino de adelante).
-		AlturaFlecha = 0.3,
-		TamanoFlecha = 130,
-		TamanoTextoFlecha = 90,
+		-- La flecha que hay que responder: un cuadrado arriba, en la franja
+		-- del cielo (en 0,3 tapaba el camino de adelante, y ahora en el duelo
+		-- se sigue manejando). El contador va a su derecha, no debajo.
+		AlturaFlecha = 0.11,
+		TamanoFlecha = 100,
+		TamanoTextoFlecha = 70,
 		ColorFlecha = Color3.fromRGB(30, 30, 40),
 		ColorAcierto = Color3.fromRGB(60, 170, 80),
 		ColorError = Color3.fromRGB(190, 60, 60),

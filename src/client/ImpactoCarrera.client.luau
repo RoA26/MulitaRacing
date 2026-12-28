@@ -5,7 +5,8 @@
 --   - en el aire levantan o bajan la nariz, y al aterrizar se hunden y
 --     levantan polvo;
 --   - al usar rebuzno, peñón, batazo, martillo o tapa se encabritan (golpear);
---   - al recibir un golpe se tambalean y sueltan polvo y estrellitas;
+--   - al recibir un golpe dan una vuelta en el aire, se tambalean y sueltan
+--     polvo y estrellitas;
 --   - la carreta del carromula se mece y sus ruedas giran (VaivenCarreta).
 -- Si le pasa algo fuerte a TU mulita (golpe, choque contra un muro,
 -- aterrizaje), la cámara tiembla un poco (SacudidaCamara).
@@ -263,7 +264,18 @@ local function animar(mulita: BasePart, dt: number, ahora: number)
 		math.rad((estado.inclinacion + tambaleo) * escala)
 	)
 	local alrededorCascos = CFrame.new(0, alturaCascos, 0) * giroTotal * CFrame.new(0, -alturaCascos, 0)
-	soldadura.C0 = CFrame.new(0, altura * escala, 0) * alrededorCascos
+	-- La vuelta de un golpe: alrededor del centro (no de los cascos, que
+	-- pasarían por el suelo), un poco más arriba, y frena al final (sale
+	-- rápido y llega suave). Con efectos reducidos, no.
+	local vuelta = CFrame.identity
+	local restoVuelta = queda(ahora, estado.golpeEn, C.DuracionVoltereta)
+	if restoVuelta > 0 and not PreferenciasEfectos.reducidos() then
+		local avance = 1 - restoVuelta
+		local suave = 1 - (1 - avance) * (1 - avance)
+		altura += C.AlturaVoltereta * math.sin(avance * math.pi)
+		vuelta = CFrame.Angles(0, 0, math.rad(C.Voltereta * suave))
+	end
+	soldadura.C0 = CFrame.new(0, altura * escala, 0) * alrededorCascos * vuelta
 
 	VaivenCarreta.animar(mulita, {
 		giro = giro,

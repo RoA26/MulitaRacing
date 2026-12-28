@@ -39,6 +39,16 @@ function ReglasCarrera.termino(cruces: number, checkpoints: number, vueltas: num
 	return cruces >= checkpoints * vueltas
 end
 
+-- ¿Está en el tramo final? La última vuelta; si la carrera es de una sola
+-- vuelta, desde "fraccionUnaVuelta" de esa vuelta (por ejemplo, el último
+-- tercio). Una vez terminada la carrera, también (no se apaga al cruzar).
+function ReglasCarrera.tramoFinal(cruces: number, checkpoints: number, vueltas: number, fraccionUnaVuelta: number): boolean
+	if vueltas > 1 then
+		return cruces >= checkpoints * (vueltas - 1)
+	end
+	return cruces >= math.ceil(checkpoints * fraccionUnaVuelta)
+end
+
 -- Distancia máxima creíble entre dos posiciones separadas por "transcurrido"
 -- segundos (ver ConfiguracionCarrera: MargenAvance, AvanceFijo, TiempoMaximoAvance).
 export type ConfigAvance = {

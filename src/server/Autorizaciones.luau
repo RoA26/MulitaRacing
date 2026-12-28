@@ -7,6 +7,7 @@
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
+local ConfiguracionEventos = require(ReplicatedStorage.Compartido.ConfiguracionEventos)
 local ConfiguracionMulita = require(ReplicatedStorage.Compartido.ConfiguracionMulita)
 local Mulitas = require(ReplicatedStorage.Compartido.Mulitas)
 local Reloj = require(ReplicatedStorage.Compartido.Reloj)
@@ -45,11 +46,15 @@ function Autorizaciones.autorizarEmpuje(piloto: Piloto, extra: number, duracion:
 end
 
 -- La mayor velocidad legítima de esta mulita ahora, sin margen: máxima normal +
--- turbo (de los atributos que escribe el servidor) + autorizaciones.
+-- turbo y rebufo (de los atributos que escribe el servidor) + autorizaciones.
 function Autorizaciones.velocidadSinMargen(piloto: Piloto, mulita: BasePart): number
 	local turboHasta, turboExtra = Mulitas.leerTurbo(mulita)
+	-- El rebufo (ControlRebufo), con un rato de gracia mientras frena.
+	local R = ConfiguracionEventos.Rebufo
+	local rebufoHasta = mulita:GetAttribute("RebufoHasta")
+	local rebufo = if typeof(rebufoHasta) == "number" and Reloj.ahora() < rebufoHasta + R.Gracia then R.VelocidadExtra else 0
 	return ReglasVelocidad.velocidadSinMargen(
-		ConfiguracionMulita.Manejo.VelocidadMaxima,
+		ConfiguracionMulita.Manejo.VelocidadMaxima + rebufo,
 		turboHasta,
 		turboExtra,
 		listaDe(piloto),

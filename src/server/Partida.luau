@@ -238,6 +238,7 @@ local function prepararLargada(): { Piloto }
 		ponerEnJugador(piloto, "Corriendo", true)
 		ponerEnJugador(piloto, "Posicion", lugar)
 		ponerEnJugador(piloto, "Vuelta", 1)
+		ponerEnJugador(piloto, "TramoFinal", nil)
 		ponerEnJugador(piloto, "TiempoFinal", nil)
 
 		-- Primero congelar y después colocar: así, al terminar de colocarla,
@@ -281,6 +282,7 @@ local function entrarEnCuenta(jugador: Player)
 	ponerEnJugador(piloto, "Corriendo", true)
 	ponerEnJugador(piloto, "Posicion", lugar)
 	ponerEnJugador(piloto, "Vuelta", 1)
+	ponerEnJugador(piloto, "TramoFinal", nil)
 	ponerEnJugador(piloto, "TiempoFinal", nil)
 	ServicioMulitas.congelar(piloto, true)
 	ServicioMulitas.colocar(piloto, datos.parrilla[lugar])
@@ -314,6 +316,7 @@ local function publicarProgreso()
 	for posicion, corredor in orden do
 		ponerEnJugador(corredor.piloto, "Posicion", posicion)
 		ponerEnJugador(corredor.piloto, "Vuelta", SeguimientoCarrera.vueltaActual(corredor))
+		ponerEnJugador(corredor.piloto, "TramoFinal", if SeguimientoCarrera.tramoFinal(corredor) then true else nil)
 		ponerEnJugador(corredor.piloto, "TiempoFinal", corredor.tiempoFinal)
 	end
 end
@@ -435,6 +438,7 @@ local function devolverAlLobby()
 		ponerEnJugador(piloto, "Corriendo", nil)
 		ponerEnJugador(piloto, "Posicion", nil)
 		ponerEnJugador(piloto, "Vuelta", nil)
+		ponerEnJugador(piloto, "TramoFinal", nil)
 		ponerEnJugador(piloto, "TiempoFinal", nil)
 		if piloto.jugador ~= nil then
 			ServicioMulitas.congelar(piloto, false)
