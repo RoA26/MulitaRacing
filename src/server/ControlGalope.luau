@@ -29,7 +29,6 @@ local Pilotos = require(script.Parent.Pilotos)
 local RegistroVelocidad = require(script.Parent.RegistroVelocidad)
 local ReglasEstamina = require(script.Parent.ReglasEstamina)
 local ReglasGalope = require(script.Parent.ReglasGalope)
-local ReglasSuperTurbo = require(script.Parent.ReglasSuperTurbo)
 local ServicioMulitas = require(script.Parent.ServicioMulitas)
 
 type Piloto = Pilotos.Piloto
@@ -54,8 +53,6 @@ type EstadoGalope = {
 	velocidadExtra: number,
 	-- Antes de esta hora no se puede empezar otro galope.
 	esperaHasta: number,
-	-- Galopes perfectos seguidos con la alfalfa activa (para el súper turbo).
-	cadena: number,
 }
 
 local estados: { [Piloto]: EstadoGalope? } = {}
@@ -177,7 +174,6 @@ function ControlGalope.confirmar(piloto: Piloto)
 		-- abajo ya lo habría dado por perdido, pero el mensaje pudo llegar justo
 		-- entre dos vueltas del bucle). La estamina ya se cobró al empezar.
 		estado.esperaHasta = t + Galope.EsperaEntreGalopes
-		estado.cadena = 0
 		avisar(piloto, resultado)
 		return
 	end
@@ -189,34 +185,11 @@ function ControlGalope.confirmar(piloto: Piloto)
 	end
 	local duracion, extra = turbo.Duracion, turbo.VelocidadExtra
 
-	-- Súper turbo: la cadena de perfectos con la alfalfa activa. La alfalfa la
-	-- da el servidor (ControlPoderes) en el atributo AlfalfaHasta de la mulita.
-	local mulita = ServicioMulitas.obtener(piloto)
-	local alfalfaHasta = if mulita ~= nil then mulita:GetAttribute("AlfalfaHasta") else nil
-	local alfalfaActiva = typeof(alfalfaHasta) == "number" and t < alfalfaHasta
-	local dispara
-	estado.cadena, dispara = ReglasSuperTurbo.registrar(
-		estado.cadena,
-		resultado == Nombres.Galope.Perfecto,
-		alfalfaActiva,
-		SuperTurbo
-	)
-	if dispara and mulita ~= nil then
-		duracion, extra = SuperTurbo.Duracion, SuperTurbo.VelocidadExtra
-		-- La alfalfa se gasta: el próximo súper turbo necesita otra.
-		mulita:SetAttribute("AlfalfaHasta", nil)
-		-- Para los efectos de la pantalla de quien lo tiene.
-		mulita:SetAttribute("SuperTurboHasta", t + duracion)
-		ponerEstela(mulita, duracion)
-	end
-
-	-- El súper turbo usa los mismos atributos que el turbo normal: así la
-	-- validación de velocidad y el seguimiento de la carrera ya lo aceptan.
 	estado.turboTerminaEn = t + duracion
 	estado.velocidadExtra = extra
 	RegistroVelocidad.anotar(
 		piloto,
-		string.format("%s: +%.0f por %.1f s", if dispara then "súper turbo" else "galope " .. resultado, extra, duracion)
+		string.format("%s: +%.0f por %.1f s", "galope " .. resultado, extra, duracion)
 	)
 	-- La espera se cuenta desde que TERMINA el turbo, para no poder encadenarlos.
 	estado.esperaHasta = estado.turboTerminaEn + Galope.EsperaEntreGalopes
@@ -239,7 +212,6 @@ local function alPasarCuadro(dt: number)
 		if inicio ~= nil and t > inicio + Galope.DuracionAnillo + Galope.TiempoMaximoAtraso then
 			estado.inicioAnillo = nil
 			estado.esperaHasta = t + Galope.EsperaEntreGalopes
-			estado.cadena = 0
 			avisar(piloto, Nombres.Galope.Perdido)
 		end
 
@@ -256,7 +228,6 @@ local function alPasarCuadro(dt: number)
 			ponerAtributo(mulita, "EsperaHasta", estado.esperaHasta)
 			ponerAtributo(mulita, "TurboHasta", estado.turboTerminaEn)
 			ponerAtributo(mulita, "TurboVelocidadExtra", estado.velocidadExtra)
-			ponerAtributo(mulita, "CadenaPerfectos", estado.cadena)
 		end
 	end
 end
@@ -270,7 +241,6 @@ local function alAgregarPiloto(piloto: Piloto)
 		turboTerminaEn = 0,
 		velocidadExtra = 0,
 		esperaHasta = 0,
-		cadena = 0,
 	}
 end
 
@@ -278,7 +248,7 @@ local function alQuitarPiloto(piloto: Piloto)
 	estados[piloto] = nil
 end
 
--- Llena la estamina (poder Alfalfa cósmica).
+-- Llena la estamina (la práctica, para que nadie se quede sin galope).
 function ControlGalope.llenarEstamina(piloto: Piloto)
 	local estado = estados[piloto]
 	if estado ~= nil then
@@ -305,9 +275,9 @@ function ControlGalope.darTurbo(piloto: Piloto, duracion: number, extra: number)
 	RegistroVelocidad.anotar(piloto, string.format("turbo del duelo: +%.0f por %.1f s", extra, duracion))
 end
 
--- Un súper turbo de regalo (premio del evento de duelo): el mismo turbo de
--- arriba, más la estela arcoíris y los efectos de pantalla del súper turbo
--- (atributo SuperTurboHasta), como el que se gana con la alfalfa.
+-- Un súper turbo (premio de MaxSpeed con los 3 aciertos y del evento de
+-- duelo): el mismo turbo de arriba, más la estela arcoíris y los efectos de
+-- pantalla del súper turbo (atributo SuperTurboHasta).
 function ControlGalope.darSuperTurbo(piloto: Piloto, duracion: number, extra: number)
 	ControlGalope.darTurbo(piloto, duracion, extra)
 	local mulita = ServicioMulitas.obtener(piloto)
@@ -328,7 +298,6 @@ function ControlGalope.reiniciarEstamina(piloto: Piloto)
 	estado.inicioAnillo = nil
 	estado.turboTerminaEn = 0
 	estado.esperaHasta = 0
-	estado.cadena = 0
 end
 
 -- Arranca el control del galope. Se llama una sola vez, desde Principal.

@@ -31,7 +31,7 @@ local Cajas = {
 -- Los corredores se dividen en tres grupos según su posición: los de Adelante
 -- (primer tercio), los del Medio y los de Atrás (último tercio). Cada grupo
 -- tiene sus pesos: un poder con peso 30 sale el triple de veces que uno con 10.
--- Quien va atrás recibe los mejores (pulgas contra el primero y alfalfa para el
+-- Quien va atrás recibe los mejores (pulgas contra el primero y MaxSpeed para el
 -- súper turbo); quien va adelante, sobre todo los de defensa y empujón.
 local Pesos = {
 	-- Equilibrio: los poderes fuertes (peñón, batazo, martillo, tapa de olla,
@@ -42,15 +42,15 @@ local Pesos = {
 	-- El pique sale más en el medio, donde casi siempre hay rivales cerca.
 	-- Poco: cada pique pone toda la carrera en cámara lenta un rato.
 	Adelante = table.freeze({
-		Rebuzno = 20, Penon = 8, Pulgas = 2, Globo = 15, Alfalfa = 4, Bostezo = 5, Gorra = 12,
+		Rebuzno = 20, Penon = 8, Pulgas = 2, Globo = 15, Bostezo = 5, Gorra = 12,
 		Batazo = 2, Pique = 4, MaxSpeed = 2, Varilla = 18, Martillo = 3, Tapa = 3, Caldero = 15,
 	}),
 	Medio = table.freeze({
-		Rebuzno = 12, Penon = 14, Pulgas = 8, Globo = 10, Alfalfa = 8, Bostezo = 8, Gorra = 6,
+		Rebuzno = 12, Penon = 14, Pulgas = 8, Globo = 10, Bostezo = 8, Gorra = 6,
 		Batazo = 10, Pique = 6, MaxSpeed = 8, Varilla = 10, Martillo = 8, Tapa = 10, Caldero = 8,
 	}),
 	Atras = table.freeze({
-		Rebuzno = 5, Penon = 12, Pulgas = 14, Globo = 6, Alfalfa = 10, Bostezo = 8, Gorra = 4,
+		Rebuzno = 5, Penon = 12, Pulgas = 14, Globo = 6, Bostezo = 8, Gorra = 4,
 		Batazo = 14, Pique = 4, MaxSpeed = 16, Varilla = 3, Martillo = 12, Tapa = 14, Caldero = 4,
 	}),
 }
@@ -141,17 +141,6 @@ local Globo = {
 	-- El globo que se ve sobre la mulita (diámetro, en studs).
 	TamanoGlobo = 5,
 	Color = Color3.fromRGB(255, 120, 180),
-}
-
--- Alfalfa cósmica: llena la estamina y, durante unos segundos, abre la
--- posibilidad del súper turbo (tres galopes perfectos seguidos).
--- La duración debe alcanzar para tres galopes: cada uno tarda anillo (1 s) +
--- turbo (1,5 s) + espera (1,5 s). La prueba de ReglasSuperTurbo lo comprueba.
-local Alfalfa = {
-	Nombre = "Alfalfa cósmica",
-	Duracion = 14,
-	Particulas = 20,
-	Color = Color3.fromRGB(150, 255, 120),
 }
 
 -- Bostezo contagioso: tu mulita bosteza tan fuerte que a las de alrededor les
@@ -363,7 +352,7 @@ local ConfiguracionPoderes = {
 	Activados = true,
 	-- Orden en que se muestran (y se prueban).
 	Lista = table.freeze({
-		"Rebuzno", "Penon", "Pulgas", "Globo", "Alfalfa", "Bostezo", "Gorra",
+		"Rebuzno", "Penon", "Pulgas", "Globo", "Bostezo", "Gorra",
 		"Batazo", "Pique", "MaxSpeed", "Varilla", "Martillo", "Tapa", "Caldero",
 	}),
 	Fuertes = Fuertes,
@@ -374,7 +363,6 @@ local ConfiguracionPoderes = {
 	Penon = table.freeze(Penon),
 	Pulgas = table.freeze(Pulgas),
 	Globo = table.freeze(Globo),
-	Alfalfa = table.freeze(Alfalfa),
 	Bostezo = table.freeze(Bostezo),
 	Gorra = table.freeze(Gorra),
 	Batazo = table.freeze(Batazo),

@@ -34,7 +34,7 @@ local ConfiguracionSonido = {
 		Meta = sonido(9126134441, 0.9),
 		-- Un objeto del escenario que se rompe: el golpe, agudo y corto.
 		Rompible = sonido(9118167346, 0.6, 1.7),
-		-- Arranca tu súper turbo: el brillo de la alfalfa, más agudo.
+		-- Arranca tu súper turbo: un brillo mágico, más agudo.
 		SuperTurbo = sonido(9113248001, 1, 1.5),
 	} :: { [string]: Sonido }),
 
@@ -45,7 +45,6 @@ local ConfiguracionSonido = {
 		Penon = sonido(9118608146, 0.9),
 		Pulgas = sonido(9117960506, 0.6),
 		Globo = sonido(9126284289, 0.8, 0.7),
-		Alfalfa = sonido(9113248001, 0.9),
 		-- Sin audios oficiales de bostezo: el bostezo es el rebuzno muy lento.
 		Bostezo = sonido(9118862163, 0.9, 0.45),
 		-- La gorra: el silbido del globo, más rápido.
@@ -54,7 +53,7 @@ local ConfiguracionSonido = {
 		Batazo = sonido(9126267420, 0.9, 0.9),
 		-- El pique: el rebuzno, más agudo y rápido (un desafío).
 		Pique = sonido(9118862163, 1, 1.3),
-		-- MaxSpeed: el brillo de la alfalfa, un poco más agudo. (No hay un
+		-- MaxSpeed: el mismo brillo, un poco más agudo. (No hay un
 		-- audio oficial de lata que se abre.)
 		MaxSpeed = sonido(9113248001, 0.9, 1.25),
 		-- La varilla al caer al piso: un golpe metálico chico.

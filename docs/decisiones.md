@@ -1050,3 +1050,12 @@ y cambiarla si no convence.
     - Todo lo decide el servidor en un solo lugar
       (ServicioMulitas.bloqueaGolpe): gorra, duelo, protección tras golpe y
       caldero.
+
+130. **Sin Alfalfa en las cajas** (pedido de Aatenea, tanda 20). MaxSpeed la
+    reemplaza como camino al súper turbo. Se quitó el poder entero: su
+    configuración, su aviso en pantalla, su ayuda, su sonido y la "cadena de
+    galopes perfectos" que solo servía con ella. Se conserva lo que usan
+    otros: el súper turbo (ControlGalope.darSuperTurbo, lo dan MaxSpeed y el
+    duelo), su sonido y sus efectos de pantalla, y `llenarEstamina` (la usa
+    la práctica). La ayuda "Alfalfa" que alguien ya vio queda guardada en
+    sus datos sin molestar.

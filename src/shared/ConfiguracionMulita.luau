@@ -259,11 +259,9 @@ local ValidacionVelocidad = {
 }
 
 -- ── Súper turbo ─────────────────────────────────────────────────────────────
--- Con la Alfalfa cósmica activa (poder), tres galopes PERFECTOS seguidos dan un
--- turbo enorme en lugar del tercer turbo normal. Un galope débil o perdido, o
--- que se acabe la alfalfa, corta la cadena.
+-- El turbo enorme que dan MaxSpeed con los 3 aciertos y el premio de los
+-- duelos (ControlGalope.darSuperTurbo).
 local SuperTurbo = {
-	PerfectosNecesarios = 3,
 	VelocidadExtra = 60,
 	Duracion = 4,
 	-- La estela arcoíris que deja la mulita (la ven todos).

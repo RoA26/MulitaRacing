@@ -15,7 +15,6 @@ local TEXTOS: { [string]: string } = {
 	Penon = "Peñón: {b} y rueda derecho hasta chocar con alguien o un muro",
 	Pulgas = "Pulgas: {b} y al primero se le da vuelta el volante",
 	Globo = "Globo: {b} y das un salto largo hacia adelante",
-	Alfalfa = "Alfalfa: {b} llena tu estamina; haz 3 perfectos",
 	Bostezo = "Bostezo: {b} y los de alrededor se duermen",
 	Gorra = "Gorra del Pupi: {b} y ningún poder te toca por un rato",
 	Batazo = "Batazo: {b} y un muñeco persigue al de adelante",

@@ -128,7 +128,6 @@ local ConfiguracionInterfaz = {
 		AltoAviso = 44,
 		AlturaAviso = 0.25,
 		ColorAvisoPulgas = Color3.fromRGB(255, 170, 90),
-		ColorAvisoAlfalfa = Color3.fromRGB(150, 255, 120),
 		ColorAvisoSueno = Color3.fromRGB(190, 160, 255),
 		ColorAvisoGorra = Color3.fromRGB(130, 200, 255),
 	}),

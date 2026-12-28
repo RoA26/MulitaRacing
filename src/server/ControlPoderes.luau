@@ -366,15 +366,6 @@ local function globo(piloto: Piloto, mulita: BasePart)
 	end)
 end
 
-local function alfalfa(piloto: Piloto, mulita: BasePart)
-	local A = ConfiguracionPoderes.Alfalfa
-	ControlGalope.llenarEstamina(piloto)
-	-- El atributo lo lee ControlGalope (súper turbo) y la pantalla. Solo lo
-	-- escribe el servidor: lo que escribe un cliente no viaja a los demás.
-	mulita:SetAttribute("AlfalfaHasta", Reloj.ahora() + A.Duracion)
-	particulasEn(mulita, A.Color, A.Particulas, A.Duracion)
-end
-
 -- Un cartelito que flota arriba de una mulita unos segundos ("Zzz").
 local function cartelEn(mulita: BasePart, texto: string, color: Color3, duracion: number)
 	local cartel = Instance.new("BillboardGui")
@@ -878,8 +869,6 @@ function ControlPoderes.usar(piloto: Piloto)
 		pulgas(lista, posicion)
 	elseif poder == "Globo" then
 		globo(piloto, mulita)
-	elseif poder == "Alfalfa" then
-		alfalfa(piloto, mulita)
 	elseif poder == "Bostezo" then
 		bostezo(piloto, mulita, lista)
 	elseif poder == "Gorra" then
@@ -955,12 +944,11 @@ local function alCambiarFase()
 	if enCarrera() then
 		return
 	end
-	-- A todos (no solo a los que tienen poder): también se borra la alfalfa.
+	-- A todos (no solo a los que tienen poder): también se borran los efectos.
 	for _, piloto in Pilotos.lista() do
 		local mulita = ServicioMulitas.obtener(piloto)
 		if mulita ~= nil then
 			mulita:SetAttribute("Poder", nil)
-			mulita:SetAttribute("AlfalfaHasta", nil)
 			mulita:SetAttribute("SuenoHasta", nil)
 			mulita:SetAttribute("ProtegidaHasta", nil)
 			mulita:SetAttribute("ProteccionGolpeHasta", nil)

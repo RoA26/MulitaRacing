@@ -3,7 +3,7 @@
 -- La parte de los poderes que vive en la pantalla del jugador:
 --   - el recuadro con el poder que tienes (abajo a la derecha),
 --   - la tecla E (o el botón X del mando) para usarlo,
---   - avisos cuando te tocan las pulgas, tienes la gorra o la alfalfa activa,
+--   - avisos cuando te tocan las pulgas, tienes o tienes la gorra,
 --   - el giro de las cajas (solo adorno: girarlas en el servidor gastaría red).
 -- Aquí no se decide nada: el servidor sabe qué poder tienes y si puedes usarlo.
 
@@ -111,16 +111,6 @@ local function actualizar(dt: number)
 	elseif m ~= nil and activo(m, "ProtegidaHasta") and m:GetAttribute("EnDuelo") ~= true then
 		aviso.Text = "¡Gorra del Pupi! Ningún poder te toca"
 		aviso.TextColor3 = Estilo.ColorAvisoGorra
-	elseif m ~= nil and activo(m, "AlfalfaHasta") then
-		-- La cadena de perfectos para el súper turbo (la lleva el servidor).
-		local cadena = m:GetAttribute("CadenaPerfectos")
-		local hechos = if typeof(cadena) == "number" then cadena else 0
-		aviso.Text = string.format(
-			"¡Alfalfa cósmica! Perfectos: %d/%d",
-			hechos,
-			ConfiguracionMulita.SuperTurbo.PerfectosNecesarios
-		)
-		aviso.TextColor3 = Estilo.ColorAvisoAlfalfa
 	else
 		aviso.Text = ""
 	end
