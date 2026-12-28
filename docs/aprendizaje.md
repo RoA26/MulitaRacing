@@ -1120,3 +1120,22 @@ Con eso comprobamos que todas las ayudas entren en dos líneas sin cortarse.
 no es igual a ninguna otra. Sirve como nombre único para guardar cosas: el
 límite de mensajes usa una por cada conexión, así dos oyentes del mismo
 remoto no comparten la cuenta.
+
+**Highlight y piezas invisibles**: un Highlight dibuja el contorno y el
+relleno de la pieza o el modelo al que apunta. La pieza de cada mulita es una
+caja invisible (la física) y lo que se ve son sus piezas hijas: un Highlight
+sobre la caja no se ve. Por eso la gorra tiñe las piezas que se ven, una por
+una, y les devuelve su color al terminar.
+
+**PointLight y Trail**: una PointLight es una luz que sale de una pieza en
+todas direcciones (color, brillo y alcance). Un Trail dibuja una estela
+entre dos Attachments mientras la pieza se mueve.
+
+**Mover un modelo entero**: `modelo:PivotTo(cframe)` mueve todas las piezas
+de un modelo juntas, como si fueran una sola. El muñeco del batazo se mueve
+así, cada cuadro, desde el servidor.
+
+**Rayos para saber si hay una pared**: `Workspace:Raycast` devuelve también
+la "normal", la dirección hacia la que mira la superficie que tocó. Si la
+normal casi no apunta hacia arriba, es una pared y no el piso: así sabe el
+peñón cuándo romperse.

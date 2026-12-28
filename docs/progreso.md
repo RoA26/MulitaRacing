@@ -1480,3 +1480,51 @@ de lo nuevo desde la copa"). Sin mecánicas, pistas ni diseños nuevos.
 - La práctica en un celular o con mando de verdad (los textos por
   dispositivo se eligen con PreferredInput, que en Studio da teclado).
 - Dos personas a la vez: una practicando y otra corriendo.
+
+## Decimonovena tanda — poderes nuevos
+
+### Qué cambió
+1. **MaxSpeed** (lata de energizante) reemplaza al Triple acierto: las tres
+   pruebas de tiempo seguidas, sin pausa, cada una más difícil; fallar una
+   no corta las demás. Hay un lugar por acierto para tu voz
+   (ConfiguracionSonido.VozMaxSpeed).
+2. **Peñón** (en vez de la herradura): rueda, salta, levanta polvo y se
+   rompe contra los muros.
+3. **Varilla de aluminio**: trampa en el piso que choca a cualquiera,
+   también a su dueño, con un "¡CLANG!" que se oye lejos. Se salta.
+4. **Batazo** (en vez del bate): un muñeco de madera persigue al de
+   adelante; tres golpes de aviso y en el tercero te manda a volar, salvo
+   que aprietes el poder justo en ese golpe.
+5. **La gorra del Pupi** (nuevo aspecto del poncho): mula, carreta y
+   corredor cambian de color suave, con luz, estela y gorra; se apaga de a
+   poco al final.
+6. **Martillo del Trueno** (círculo de aviso y golpe en el piso), **Tapa de
+   olla** (rebota hasta en 3 rivales) y **Caldero** (escudo de un golpe).
+7. **Equilibrio**: los de atrás reciben más poderes fuertes; 1,5 s de
+   protección después de salir volando; como mucho 3 ataques grandes a la
+   vez.
+8. Ayudas de la primera vez y sonidos (con licencia) para cada poder;
+   pruebas nuevas en ReglasPoderes (2900 comprobaciones).
+
+### Probado en Studio
+- **Una carrera por pista** (Cielo, Pradera, Volcán, Glaciar, Cañón) con 8
+  mulitas: 0 errores en servidor y cliente. Las IA usaron los 14 poderes
+  (289 veces en total) y yo 12 de ellos con el botón de verdad.
+- MaxSpeed: las 3 pruebas seguidas (cada una cierra cuando abre la
+  siguiente); 3 de 3 da el súper turbo completo, menos aciertos dan menos.
+- Batazo contra mí: cartel "¡ESQUIVA! E en el 3.er golpe" con los puntos;
+  apretando en el tercer golpe, 4 de 4 esquivados; apretando antes, 9 de 9
+  golpes. Las IA también esquivan a veces.
+- Peñón que se rompe contra muros, varilla chocada por otros (y la de las
+  IA), martillo que avisa y golpea 0,9 s después, caldero que bloquea un
+  golpe y se rompe, gorra con colores, luz, estela y gorra en la cabeza.
+- La cuenta de prueba quedó exactamente como antes de la tanda (5853
+  monedas, sin ayudas vistas).
+- Capturas: poder-gorra-y-caldero.jpg y ayuda-varilla.jpg.
+
+### Sin probar
+- Celular y mando de verdad (el esquive del batazo usa el mismo botón del
+  poder; en Studio se probó con teclado).
+- Dos personas a la vez (la varilla de una chocada por la otra, el sonido
+  metálico que oyen los cercanos).
+- La voz de MaxSpeed: falta grabarla (ConfiguracionSonido.VozMaxSpeed).

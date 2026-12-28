@@ -991,3 +991,62 @@ y cambiarla si no convence.
     dos veces: con toques rápidos del Triple acierto se perdían. Ahora cada
     `conectar` tiene su propia cubeta. Un tramposo no gana nada: cada
     oyente sigue limitado igual.
+
+128. **Poderes nuevos y reemplazos** (ConfiguracionPoderes, ControlPoderes,
+    ReglasPoderes, EfectosPoderes; tanda 19). Quedan 14 poderes.
+    - **No había "trufa"**. MaxSpeed (la lata de energizante) reemplaza al
+      Triple acierto y lo absorbe: son las mismas tres pruebas de tiempo,
+      ahora sin pausa entre una y otra. La Alfalfa queda como estaba (es la
+      otra forma de llegar al súper turbo, con tres galopes perfectos). Lo
+      más simple y sin quitar nada que funcione.
+    - **MaxSpeed**: más aciertos, más turbo; con los 3, el súper turbo
+      completo. Hay un lugar por acierto para la voz que vas a grabar
+      (ConfiguracionSonido.VozMaxSpeed: tres números, hoy en 0 = sin audio).
+    - **Peñón** (reemplaza la herradura): el servidor lo hace rodar derecho
+      hacia donde mirabas, pegado al piso y dando saltitos, con polvo. Se
+      rompe al chocar con un muro (un rayo hacia adelante que encuentra una
+      pared), al caer a un hueco, a los 5 s o al pegarle a alguien. No usa
+      la física de Roblox: así nadie puede empujarlo desde su computadora.
+    - **Varilla de aluminio**: queda atravesada en el camino detrás tuyo
+      (12 de largo en un camino de 40). Choca a quien pasa cerca de
+      cualquier parte de ella, también a su dueño (después de 0,8 s), y no
+      a quien pasa saltando por encima. "¡CLANG!" que se oye más lejos que
+      los otros golpes. Como mucho 8 en la pista.
+    - **Batazo** (reemplaza el bate): un muñeco de madera propio persigue al
+      de adelante. Al alcanzarlo, tres golpes de aviso (0,6 s entre uno y
+      otro) con un cartel y tres puntos; en el tercero te manda a volar. Se
+      esquiva con el botón del poder justo en el tercer golpe (ventana de
+      0,3 s antes a 0,12 s después, con margen por lag como el duelo). Solo
+      cuenta el primer toque: apretar muchas veces no sirve. Si vas primero
+      no hay a quién perseguir y el poder queda guardado.
+    - **La gorra del Pupi** (nuevo aspecto del poncho, el poder de
+      inmunidad): 4 s en que ningún poder te toca. Mula, carreta y corredor
+      se tiñen de colores que cambian suave (una vuelta cada 2,5 s, solo
+      cambia el tono: sin destellos), con una luz del mismo color, estela y
+      una gorra en la cabeza; el último 1,2 s se apaga de a poco. Se dibuja
+      en cada pantalla, no en el servidor.
+    - **Martillo del Trueno**: un círculo amarillo en el piso y el martillo
+      que sube avisan 0,9 s antes; al caer tumba a los rivales a menos de
+      28 studs.
+    - **Tapa de olla**: vuela al de adelante (o al de atrás si vas primero)
+      y salta al rival más cercano que no tocó, hasta 3.
+    - **Caldero**: bloquea un solo golpe y se rompe. Cuelga atrás de la
+      carreta (sobre el lomo tapaba la pista).
+    - **Sonidos**: todos de la biblioteca con licencia (ProSoundEffects). No
+      hay trueno ni lata con licencia: el martillo usa piedra pesada más
+      lenta y MaxSpeed el brillo de la alfalfa.
+
+129. **Equilibrio de poderes** (ConfiguracionPoderes.Pesos y .Equilibrio,
+    ServicioMulitas.bloqueaGolpe; tanda 19).
+    - Los poderes fuertes (peñón, batazo, martillo, tapa, pulgas, MaxSpeed)
+      salen el 65 % de las veces al último, el 47 % al cuarto y el 18 % al
+      primero (medido en la prueba); adelante salen más los de defensa y la
+      varilla.
+    - Después de salir volando por un golpe, 1,5 s (contados desde que
+      vuelve el control) en que ningún golpe más te toca.
+    - Como mucho 3 ataques grandes a la vez en la carrera (peñón rodando,
+      batazo persiguiendo, tapa volando, martillo por caer). Si ya están,
+      el poder no se gasta y la IA lo intenta de nuevo después.
+    - Todo lo decide el servidor en un solo lugar
+      (ServicioMulitas.bloqueaGolpe): gorra, duelo, protección tras golpe y
+      caldero.
