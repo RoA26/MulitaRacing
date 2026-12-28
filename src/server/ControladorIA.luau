@@ -14,6 +14,7 @@ local RunService = game:GetService("RunService")
 local ConfiguracionIA = require(ReplicatedStorage.Compartido.ConfiguracionIA)
 local ConfiguracionMulita = require(ReplicatedStorage.Compartido.ConfiguracionMulita)
 local ConfiguracionMulitas = require(ReplicatedStorage.Compartido.ConfiguracionMulitas)
+local ConfiguracionPoderes = require(ReplicatedStorage.Compartido.ConfiguracionPoderes)
 local ManejoArcade = require(ReplicatedStorage.Compartido.ManejoArcade)
 local Mulitas = require(ReplicatedStorage.Compartido.Mulitas)
 local Reloj = require(ReplicatedStorage.Compartido.Reloj)
@@ -50,6 +51,12 @@ type EstadoIA = {
 	confirmarEn: number?,
 	-- Hora a la que usará el poder que tiene (nil = no tiene, o aún no decidió).
 	usarPoderEn: number?,
+	-- La varilla: cuándo soltó la última carga (o cuándo la recogió).
+	ultimaCarga: number?,
+	-- Esquivando un peñón: hasta cuándo y hacia qué lado (+1 derecha, -1
+	-- izquierda del camino).
+	esquivarHasta: number,
+	esquivarLado: number,
 }
 
 -- La pista de la carrera actual (la define Partida en cada largada).
@@ -93,12 +100,36 @@ local function indiceAdelante(posicion: Vector3): number
 	return mejor
 end
 
--- Hacia dónde apunta: el punto actual corrido de costado según el desvío.
+-- Hacia dónde apunta: el punto actual corrido de costado según el desvío (y
+-- más corrido mientras esquiva un peñón).
 local function objetivoDe(estado: EstadoIA): Vector3
 	local destino = punto(estado.indice)
 	local tramo = destino - punto(estado.indice - 1)
 	local derecha = Vector3.new(-tramo.Z, 0, tramo.X).Unit
-	return destino + derecha * estado.desvio
+	local desvio = estado.desvio
+	if Reloj.ahora() < estado.esquivarHasta then
+		desvio += estado.esquivarLado * ConfiguracionPoderes.Penon.EsquivaIA.Lado
+	end
+	return destino + derecha * desvio
+end
+
+-- La distancia al rival más cercano que va detrás (nil = nadie cerca).
+local function rivalDetras(piloto: Piloto, mulita: BasePart): number?
+	local adelante = mulita.CFrame.LookVector
+	local mejor: number? = nil
+	for _, otro in Pilotos.lista() do
+		local suMulita = if otro ~= piloto then ServicioMulitas.obtener(otro) else nil
+		if suMulita ~= nil and not suMulita.Anchored then
+			local hacia = suMulita.Position - mulita.Position
+			if hacia:Dot(adelante) < 0 then
+				local distancia = hacia.Magnitude
+				if mejor == nil or distancia < mejor then
+					mejor = distancia
+				end
+			end
+		end
+	end
+	return mejor
 end
 
 local function avanzarPunto(estado: EstadoIA)
@@ -198,8 +229,21 @@ local function manejar(piloto: Piloto, estado: EstadoIA, dt: number)
 	end
 
 	-- Poderes: al recoger uno, decide cuándo usarlo; cuando llega la hora, lo usa.
-	if ControlPoderes.poderDe(piloto) == nil then
+	-- La varilla es distinta: suelta sus cargas de a una, cuando alguien la
+	-- sigue (ReglasIA.quiereSoltarCarga).
+	local poder = ControlPoderes.poderDe(piloto)
+	if poder ~= "Varilla" then
+		estado.ultimaCarga = nil
+	end
+	if poder == nil then
 		estado.usarPoderEn = nil
+	elseif poder == "Varilla" then
+		local desde = estado.ultimaCarga or ahora
+		estado.ultimaCarga = desde
+		if ReglasIA.quiereSoltarCarga(ahora - desde, rivalDetras(piloto, mulita), ConfiguracionIA.Varilla) then
+			estado.ultimaCarga = ahora
+			ControlPoderes.usar(piloto)
+		end
 	else
 		local usarEn = estado.usarPoderEn
 		if usarEn == nil then
@@ -212,6 +256,24 @@ local function manejar(piloto: Piloto, estado: EstadoIA, dt: number)
 
 	ManejoArcade.paso(estado.manejo, mulita, orientador, entradas, dt, estado.parametrosRayo)
 end
+
+-- Un peñón va hacia una IA: a veces (según su dificultad) se corre de costado,
+-- hacia el lado contrario de donde viene.
+ControlPoderes.alAmenazarPenon(function(objetivo: Piloto, desde: Vector3)
+	local estado = estados[objetivo]
+	local mulita = ServicioMulitas.obtener(objetivo)
+	if estado == nil or mulita == nil or #centro() < 2 then
+		return
+	end
+	local E = ConfiguracionPoderes.Penon.EsquivaIA
+	local chances = (E :: any)[objetivo.dificultad or "Normal"] or E.Normal
+	if aleatorio() >= chances then
+		return
+	end
+	local tramo = punto(estado.indice) - punto(estado.indice - 1)
+	estado.esquivarLado = ReglasIA.ladoEsquive(mulita.Position.X, mulita.Position.Z, desde.X, desde.Z, tramo.X, tramo.Z)
+	estado.esquivarHasta = Reloj.ahora() + E.Duracion
+end)
 
 -- Los nombres de las IA en un orden al azar. Partida pide uno nuevo en cada
 -- carrera suelta: así ningún nombre tiene siempre la misma dificultad y el
@@ -256,6 +318,9 @@ function ControladorIA.crear(alineacion: { ReglasCopa.EntradaIA }): { Piloto }
 			recalcular = true,
 			confirmarEn = nil,
 			usarPoderEn = nil,
+			ultimaCarga = nil,
+			esquivarHasta = 0,
+			esquivarLado = 1,
 		}
 		table.insert(nuevos, piloto)
 	end

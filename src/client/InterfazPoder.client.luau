@@ -24,6 +24,15 @@ local EscalaInterfaz = require(script.Parent.EscalaInterfaz)
 
 local Estilo = ConfiguracionInterfaz.Poder
 local UsarPoder = ReplicatedStorage:WaitForChild("Remotos"):WaitForChild("UsarPoder") :: RemoteEvent
+local AvisoEfecto = ReplicatedStorage:WaitForChild("Remotos"):WaitForChild("AvisoEfecto") :: RemoteEvent
+
+-- Un peñón viene hacia ti (lo avisa el servidor): el cartel se ve un rato.
+local avisoPenonHasta = 0
+AvisoEfecto.OnClientEvent:Connect(function(tipo: any, mulitaAvisada: any)
+	if tipo == "PenonAviso" and typeof(mulitaAvisada) == "Instance" and mulitaAvisada.Name == "Mulita_" .. tostring(Players.LocalPlayer.UserId) then
+		avisoPenonHasta = os.clock() + ConfiguracionPoderes.Penon.DuracionCartelAviso
+	end
+end)
 
 local mulita: BasePart? = nil
 MiMulita.alAparecer(function(nueva: BasePart)
@@ -106,14 +115,22 @@ local function actualizar(dt: number)
 	local poder = if m ~= nil then m:GetAttribute("Poder") else nil
 	if typeof(poder) == "string" then
 		recuadro.Visible = true
-		textoNombre.Text = nombreVisible(poder)
+		-- La varilla muestra cuántas cargas le quedan ("×3").
+		local cargas = if m ~= nil then m:GetAttribute("Cargas") else nil
+		textoNombre.Text = if typeof(cargas) == "number"
+			then nombreVisible(poder) .. " ×" .. tostring(cargas)
+			else nombreVisible(poder)
 		-- El botón según con qué se juega (cambia solo si agarras el mando).
 		textoTecla.Text = Dispositivo.elegir({ teclado = "E para usar", mando = "X para usar", tactil = "Toca PODER" })
 	else
 		recuadro.Visible = false
 	end
 
-	if m ~= nil and activo(m, "ControlesInvertidosHasta") then
+	if os.clock() < avisoPenonHasta then
+		-- Lo más urgente primero: hay que esquivar ya.
+		aviso.Text = "¡Cuidado! Un peñón va hacia ti"
+		aviso.TextColor3 = Estilo.ColorAvisoPenon
+	elseif m ~= nil and activo(m, "ControlesInvertidosHasta") then
 		aviso.Text = "¡Pulgas! Volante invertido"
 		aviso.TextColor3 = Estilo.ColorAvisoPulgas
 	elseif m ~= nil and activo(m, "SuenoHasta") then

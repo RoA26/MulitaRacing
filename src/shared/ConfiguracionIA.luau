@@ -118,6 +118,16 @@ local ConfiguracionIA = {
 	-- dejar una sola, por ejemplo { "Normal" }.
 	DificultadesRelleno = table.freeze({ "Facil", "Normal", "Dificil" }),
 
+	-- La varilla trae 3 cargas: la IA suelta cada una cuando tiene un rival
+	-- detrás a menos de DistanciaRival studs (así le sirve), pero nunca dos
+	-- seguidas antes de EsperaMinima segundos, y si nadie la sigue, igual la
+	-- suelta pasados EsperaMaxima (para no guardarla toda la carrera).
+	Varilla = table.freeze({
+		DistanciaRival = 45,
+		EsperaMinima = 0.8,
+		EsperaMaxima = 5,
+	}),
+
 	Dificultades = table.freeze({
 		Facil = table.freeze(Facil),
 		Normal = table.freeze(Normal),

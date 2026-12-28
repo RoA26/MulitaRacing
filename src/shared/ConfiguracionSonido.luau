@@ -83,6 +83,12 @@ local ConfiguracionSonido = {
 		Martillo = sonido(9118588165, 1.3, 0.6),
 		-- La tapa al pegarle a alguien.
 		Tapa = sonido(9119072660, 0.9),
+		-- Cada rebote de la tapa (en un muro o en un rival): el mismo metal,
+		-- más agudo y corto.
+		TapaRebote = sonido(9119072660, 0.8, 1.5),
+		-- Un peñón va hacia alguien: un retumbo de piedra (a quien va a
+		-- golpear le suena entero).
+		PenonAviso = sonido(9118608146, 1.1, 0.6),
 		-- El caldero al romperse.
 		CalderoRoto = sonido(9116554603, 1),
 		-- El meteorito: el retumbo mientras cae (piedra pesada muy lenta) y el
@@ -95,6 +101,8 @@ local ConfiguracionSonido = {
 	VarillaPlena = 60,
 	VarillaSilencio = 260,
 	Lejanos = table.freeze({ Varilla = true, MeteoritoAviso = true, Meteorito = true }),
+	-- Los que el servidor avisa con un lugar (Vector3) en vez de una pieza.
+	EnUnLugar = table.freeze({ MeteoritoAviso = true, Meteorito = true, TapaRebote = true }),
 
 	-- La voz de MaxSpeed: un audio por cada acierto (el 1.º, el 2.º y el 3.º).
 	-- Están vacíos (0) hasta que se grabe la voz: con 0 no suena nada. Para

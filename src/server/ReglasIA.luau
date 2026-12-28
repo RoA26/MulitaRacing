@@ -144,4 +144,28 @@ function ReglasIA.esperaPoder(dificultad: Dificultad, aleatorio: () -> number): 
 	return minima + aleatorio() * math.max(maxima - minima, 0)
 end
 
+-- ¿Suelta ahora otra carga de la varilla? "desdeUltima" = segundos desde la
+-- última carga (o desde que la recogió); "rivalDetras" = distancia al rival
+-- más cercano detrás (nil = nadie).
+function ReglasIA.quiereSoltarCarga(
+	desdeUltima: number,
+	rivalDetras: number?,
+	cfg: { DistanciaRival: number, EsperaMinima: number, EsperaMaxima: number }
+): boolean
+	if desdeUltima < cfg.EsperaMinima then
+		return false
+	end
+	return (rivalDetras ~= nil and rivalDetras <= cfg.DistanciaRival) or desdeUltima >= cfg.EsperaMaxima
+end
+
+-- Hacia qué lado se corre para esquivar algo que viene desde (ox, oz) por la
+-- pista de dirección (dx, dz): +1 = a la derecha del camino, -1 = a la
+-- izquierda. Se aleja del lado por donde viene; si viene justo por el medio,
+-- a la derecha.
+function ReglasIA.ladoEsquive(px: number, pz: number, ox: number, oz: number, dx: number, dz: number): number
+	-- La derecha de (dx, dz) es (-dz, dx) (como en objetivoDe de ControladorIA).
+	local lado = (px - ox) * -dz + (pz - oz) * dx
+	return if lado < 0 then -1 else 1
+end
+
 return ReglasIA

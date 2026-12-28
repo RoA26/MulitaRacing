@@ -187,6 +187,100 @@ function ReglasPoderes.esquivaBatazo(horaCliente: any, ahora: number, golpe: num
 	return hora >= golpe - antes and hora <= golpe + despues
 end
 
+-- ── Varilla: cuántas quedan en la pista ──
+-- "duenos" son los dueños de las varillas que hay en la pista, de la más
+-- vieja a la más nueva. Devuelve qué posiciones de esa lista hay que quitar
+-- (de menor a mayor) para que nadie tenga más de "porJugador" y no haya más
+-- de "total": siempre se van las más viejas.
+function ReglasPoderes.varillasSobrantes(duenos: { string }, porJugador: number, total: number): { number }
+	local quedan: { [number]: boolean } = {}
+	local cuentaDe: { [string]: number } = {}
+	local quedanTotal = 0
+	-- De la más nueva a la más vieja: se quedan mientras haya lugar.
+	for i = #duenos, 1, -1 do
+		local dueno = duenos[i]
+		local suyas = cuentaDe[dueno] or 0
+		if suyas < porJugador and quedanTotal < total then
+			quedan[i] = true
+			cuentaDe[dueno] = suyas + 1
+			quedanTotal += 1
+		end
+	end
+	local quitar: { number } = {}
+	for i = 1, #duenos do
+		if not quedan[i] then
+			table.insert(quitar, i)
+		end
+	end
+	return quitar
+end
+
+-- ── Peñón y tapa: hacia dónde van ──
+-- Gira la dirección (dx, dz) hacia (hx, hz), como mucho "giroMaximo"
+-- radianes por segundo. Las dos de largo 1; devuelve otra de largo 1.
+function ReglasPoderes.girarHacia(dx: number, dz: number, hx: number, hz: number, giroMaximo: number, dt: number): (number, number)
+	local actual = math.atan2(dz, dx)
+	local deseado = math.atan2(hz, hx)
+	local diferencia = (deseado - actual + math.pi) % (2 * math.pi) - math.pi
+	local paso = giroMaximo * dt
+	local nuevo = actual + math.clamp(diferencia, -paso, paso)
+	return math.cos(nuevo), math.sin(nuevo)
+end
+
+-- Mezcla la dirección de la pista (tx, tz) con la que va hacia un rival
+-- (rx, rz), con "peso" para el rival (0 = solo la pista). Sin rival (nil),
+-- la de la pista. Devuelve una dirección de largo 1.
+function ReglasPoderes.mezclarRumbo(tx: number, tz: number, rx: number?, rz: number?, peso: number): (number, number)
+	local x, z = tx, tz
+	if rx ~= nil and rz ~= nil then
+		x = tx * (1 - peso) + rx * peso
+		z = tz * (1 - peso) + rz * peso
+	end
+	local largo = math.sqrt(x * x + z * z)
+	if largo < 1e-6 then
+		return tx, tz
+	end
+	return x / largo, z / largo
+end
+
+-- El punto más cercano a (px, pz) que está adelante (dentro del cono: el
+-- coseno del ángulo con (dx, dz) es al menos "cono") y a menos de "radio".
+-- Devuelve su posición en la lista, o nil.
+function ReglasPoderes.masCercanoAdelante(
+	px: number,
+	pz: number,
+	dx: number,
+	dz: number,
+	puntos: { { x: number, z: number } },
+	radio: number,
+	cono: number
+): number?
+	local mejor, mejorDistancia = nil, radio
+	for i, punto in puntos do
+		local ox, oz = punto.x - px, punto.z - pz
+		local distancia = math.sqrt(ox * ox + oz * oz)
+		if distancia > 1e-6 and distancia <= mejorDistancia and (ox * dx + oz * dz) / distancia >= cono then
+			mejor, mejorDistancia = i, distancia
+		end
+	end
+	return mejor
+end
+
+-- Rebote en un muro: la dirección (dx, dz) reflejada contra la pared de
+-- normal (nx, nz) (como una pelota de billar). Devuelve una dirección de
+-- largo 1.
+function ReglasPoderes.reflejar(dx: number, dz: number, nx: number, nz: number): (number, number)
+	local largoN = math.sqrt(nx * nx + nz * nz)
+	if largoN < 1e-6 then
+		return -dx, -dz
+	end
+	nx, nz = nx / largoN, nz / largoN
+	local punto = dx * nx + dz * nz
+	local rx, rz = dx - 2 * punto * nx, dz - 2 * punto * nz
+	local largo = math.sqrt(rx * rx + rz * rz)
+	return rx / largo, rz / largo
+end
+
 -- ¿Se puede lanzar otro ataque grande? (Equilibrio: hay un máximo a la vez.)
 function ReglasPoderes.puedeAtaqueGrande(activos: number, maximo: number): boolean
 	return activos < maximo

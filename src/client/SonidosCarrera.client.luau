@@ -182,9 +182,13 @@ end)
 AvisoEfecto.OnClientEvent:Connect(function(tipo: any, mulita: any, poder: any)
 	-- El meteorito manda también dónde cae (con el streaming, la pieza puede
 	-- no haber llegado todavía a esta pantalla).
-	if (tipo == "Meteorito" or tipo == "MeteoritoAviso") and typeof(poder) == "Vector3" then
+	-- Lo mismo los rebotes de la tapa.
+	if typeof(tipo) == "string" and ConfiguracionSonido.EnUnLugar[tipo] and typeof(poder) == "Vector3" then
 		local datos = ConfiguracionSonido.Golpes[tipo]
-		sonar(golpes[tipo], datos.Volumen, factorDistancia(poder, ConfiguracionSonido.VarillaPlena, ConfiguracionSonido.VarillaSilencio))
+		local factor = if ConfiguracionSonido.Lejanos[tipo]
+			then factorDistancia(poder, ConfiguracionSonido.VarillaPlena, ConfiguracionSonido.VarillaSilencio)
+			else factorDistancia(poder)
+		sonar(golpes[tipo], datos.Volumen, factor)
 		return
 	end
 	if typeof(mulita) ~= "Instance" or not mulita:IsA("BasePart") then

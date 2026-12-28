@@ -130,6 +130,7 @@ local ConfiguracionInterfaz = {
 		ColorAvisoPulgas = Color3.fromRGB(255, 170, 90),
 		ColorAvisoSueno = Color3.fromRGB(190, 160, 255),
 		ColorAvisoRebufo = Color3.fromRGB(170, 225, 255),
+		ColorAvisoPenon = Color3.fromRGB(255, 120, 90),
 		ColorAvisoGorra = Color3.fromRGB(130, 200, 255),
 	}),
 

@@ -23,6 +23,8 @@ local ConfiguracionPoderes = require(ReplicatedStorage.Compartido.ConfiguracionP
 local Nombres = require(ReplicatedStorage.Compartido.Nombres)
 local Mulitas = require(ReplicatedStorage.Compartido.Mulitas)
 local Reloj = require(ReplicatedStorage.Compartido.Reloj)
+local ConfiguracionPista = require(ReplicatedStorage.Compartido.ConfiguracionPista)
+local RutaPista = require(ReplicatedStorage.Compartido.RutaPista)
 local ConstruirPista = require(script.Parent.ConstruirPista)
 local ControlDuelo = require(script.Parent.ControlDuelo)
 local ControlTripleAcierto = require(script.Parent.ControlTripleAcierto)
@@ -220,11 +222,40 @@ local function pedazos(centro: Vector3, color: Color3, material: Enum.Material, 
 	end
 end
 
+-- La línea central de la pista que se corre (x y z de cada punto, en orden),
+-- para que el peñón la siga. Se guarda por pista: no cambia en la carrera.
+local rutaGuardada: { nombre: string?, xs: { number }, zs: { number } } = { nombre = nil, xs = {}, zs = {} }
+local function rutaActual(): ({ number }, { number })
+	local nombre = EstadoPartida:GetAttribute("Pista")
+	if rutaGuardada.nombre ~= nombre then
+		local xs, zs = {}, {}
+		for _, pista in ConfiguracionPista.Pistas do
+			if pista.Nombre == nombre then
+				for _, punto in pista.Puntos do
+					table.insert(xs, pista.Origen.X + punto.X)
+					table.insert(zs, pista.Origen.Z + punto.Z)
+				end
+			end
+		end
+		rutaGuardada = { nombre = if typeof(nombre) == "string" then nombre else nil, xs = xs, zs = zs }
+	end
+	return rutaGuardada.xs, rutaGuardada.zs
+end
+
+-- Quién quiere enterarse de que un peñón va hacia un piloto (ControladorIA,
+-- para que la IA lo esquive a veces).
+local alAmenazarPenon: { (objetivo: Piloto, desde: Vector3) -> () } = {}
+function ControlPoderes.alAmenazarPenon(funcion: (objetivo: Piloto, desde: Vector3) -> ())
+	table.insert(alAmenazarPenon, funcion)
+end
+
 -- El peñón: el servidor lo mueve cada cuadro (no es física de Roblox: así
--- nadie puede empujarlo desde su computadora). Rueda derecho hacia donde
--- miraba quien lo tiró, pegado al piso y dando saltitos. Se rompe al chocar
--- con un muro (un rayo hacia adelante que encuentra una pared), al caer a un
--- hueco, al pasar su tiempo o al pegarle a alguien.
+-- nadie puede empujarlo desde su computadora). Rueda siguiendo la línea
+-- central de la pista, pegado al piso y dando saltitos; si hay un rival
+-- adelante y cerca, se desvía un poco hacia él (gira despacio: se puede
+-- esquivar). Al rival más cercano adelante le avisa una vez. Se rompe al
+-- chocar con un muro (un rayo hacia adelante que encuentra una pared), al caer
+-- a un hueco, al pasar su tiempo o al pegarle a alguien.
 local function penon(piloto: Piloto, mulita: BasePart, lista: { SeguimientoCarrera.Corredor }, fin: () -> ())
 	local P = ConfiguracionPoderes.Penon
 	local mirada = mulita.CFrame.LookVector
@@ -234,13 +265,14 @@ local function penon(piloto: Piloto, mulita: BasePart, lista: { SeguimientoCarre
 		return
 	end
 	direccion = direccion.Unit
-	local derecha = direccion:Cross(Vector3.yAxis)
 	local radio = P.Tamano / 2
 	local propia = Vector3.new(mulita.AssemblyLinearVelocity.X, 0, mulita.AssemblyLinearVelocity.Z):Dot(direccion)
 	local velocidad = math.max(propia, 0) + P.Velocidad
 	local base = mulita.Position + direccion * (mulita.Size.Z / 2 + P.Tamano)
 	local pisoY = mulita.Position.Y - mulita.Size.Y / 2
 	local caida = 0
+	local xs, zs = rutaActual()
+	local avisados: { [Piloto]: boolean } = {}
 
 	local pieza = piezaAdorno("Penon", P.Color, Enum.PartType.Ball, P.Tamano)
 	pieza.Material = Enum.Material.Slate
@@ -260,7 +292,7 @@ local function penon(piloto: Piloto, mulita: BasePart, lista: { SeguimientoCarre
 	actualizarRayoProyectil()
 
 	local inicio = os.clock()
-	local giro = 0
+	local giro = CFrame.identity
 	local conexion: RBXScriptConnection
 	local function romper(conPedazos: boolean)
 		conexion:Disconnect()
@@ -283,6 +315,45 @@ local function penon(piloto: Piloto, mulita: BasePart, lista: { SeguimientoCarre
 			romper(enCarrera())
 			return
 		end
+		-- Los rivales que podría golpear (todos menos el dueño en su gracia).
+		local candidatos: { Piloto } = {}
+		local puntos: { { x: number, z: number } } = {}
+		for _, corredor in lista do
+			local otro = corredor.piloto
+			local suMulita = if otro ~= piloto then mulitaGolpeable(otro) else nil
+			if suMulita ~= nil then
+				table.insert(candidatos, otro)
+				table.insert(puntos, { x = suMulita.Position.X, z = suMulita.Position.Z })
+			end
+		end
+		-- Hacia dónde sigue la pista desde aquí.
+		local tx, tz = RutaPista.objetivo(xs, zs, base.X, base.Z, P.AdelantePista)
+		local haciaPista = Vector3.new(tx - base.X, 0, tz - base.Z)
+		haciaPista = if haciaPista.Magnitude > 0.01 then haciaPista.Unit else direccion
+		-- Aviso al más cercano adelante (una vez).
+		local avisado = ReglasPoderes.masCercanoAdelante(base.X, base.Z, direccion.X, direccion.Z, puntos, P.RadioAviso, P.ConoDesvio)
+		if avisado ~= nil and not avisados[candidatos[avisado]] then
+			local objetivo = candidatos[avisado]
+			avisados[objetivo] = true
+			local suMulita = mulitaGolpeable(objetivo)
+			if suMulita ~= nil then
+				AvisoEfecto:FireAllClients("PenonAviso", suMulita)
+			end
+			for _, funcion in alAmenazarPenon do
+				task.spawn(funcion, objetivo, pieza.Position)
+			end
+		end
+		-- Desvío hacia el rival cercano (si hay).
+		local rival = ReglasPoderes.masCercanoAdelante(base.X, base.Z, direccion.X, direccion.Z, puntos, P.RadioDesvio, P.ConoDesvio)
+		local rx: number?, rz: number? = nil, nil
+		if rival ~= nil then
+			local hacia = Vector3.new(puntos[rival].x - base.X, 0, puntos[rival].z - base.Z).Unit
+			rx, rz = hacia.X, hacia.Z
+		end
+		local dx, dz = ReglasPoderes.mezclarRumbo(haciaPista.X, haciaPista.Z, rx, rz, P.PesoDesvio)
+		local nx, nz = ReglasPoderes.girarHacia(direccion.X, direccion.Z, dx, dz, P.GiroMaximo, dt)
+		direccion = Vector3.new(nx, 0, nz)
+
 		local avance = velocidad * dt
 		-- ¿Un muro adelante? (Una pared: lo que encuentra no es casi horizontal.)
 		local frente = Workspace:Raycast(Vector3.new(base.X, pisoY + radio, base.Z), direccion * (avance + radio), rayoProyectil)
@@ -305,8 +376,9 @@ local function penon(piloto: Piloto, mulita: BasePart, lista: { SeguimientoCarre
 			end
 		end
 		local salto = math.abs(math.sin(t * math.pi * P.RebotesPorSegundo)) * P.AlturaRebote
-		giro += avance / radio
-		pieza.CFrame = CFrame.new(base.X, pisoY + radio + salto, base.Z) * CFrame.fromAxisAngle(derecha, -giro)
+		-- Rueda: gira sobre el eje de costado de la dirección de ahora.
+		giro = CFrame.fromAxisAngle(direccion:Cross(Vector3.yAxis), -avance / radio) * giro
+		pieza.CFrame = CFrame.new(base.X, pisoY + radio + salto, base.Z) * giro
 		-- ¿Le pegó a alguien? A su dueño solo después de la gracia.
 		for _, corredor in lista do
 			local otro = corredor.piloto
@@ -580,8 +652,12 @@ local function intentarEsquivar(piloto: Piloto, hora: any): boolean
 end
 
 -- ── Varilla de aluminio ──
-type Trampa = { pieza: Part, ax: number, az: number, bx: number, bz: number, armadaDesde: number }
+type Trampa = { pieza: Part, dueno: string, ax: number, az: number, bx: number, bz: number, armadaDesde: number }
 local trampas: { Trampa } = {}
+-- Cuántas cargas le quedan a cada uno (solo mientras tiene la varilla) y
+-- cuándo soltó la última.
+local cargasDe: { [Piloto]: number? } = {}
+local ultimaCargaDe: { [Piloto]: number? } = {}
 
 local function quitarTrampa(indice: number)
 	local trampa = table.remove(trampas, indice)
@@ -594,7 +670,7 @@ local function quitarTrampa(indice: number)
 	end
 end
 
-local function varilla(mulita: BasePart)
+local function varilla(piloto: Piloto, mulita: BasePart)
 	local V = ConfiguracionPoderes.Varilla
 	local mirada = mulita.CFrame.LookVector
 	local direccion = Vector3.new(mirada.X, 0, mirada.Z)
@@ -614,9 +690,15 @@ local function varilla(mulita: BasePart)
 	pieza.CFrame = CFrame.fromMatrix(centro, derecha, Vector3.yAxis)
 	pieza.Parent = carpetaEfectos
 	local a, b = centro - derecha * V.Largo / 2, centro + derecha * V.Largo / 2
-	table.insert(trampas, { pieza = pieza, ax = a.X, az = a.Z, bx = b.X, bz = b.Z, armadaDesde = Reloj.ahora() + V.Armado })
-	if #trampas > V.Maximas then
-		quitarTrampa(1)
+	table.insert(trampas, { pieza = pieza, dueno = piloto.id, ax = a.X, az = a.Z, bx = b.X, bz = b.Z, armadaDesde = Reloj.ahora() + V.Armado })
+	-- Límite por jugador y en total: se van las más viejas.
+	local duenos: { string } = {}
+	for _, trampa in trampas do
+		table.insert(duenos, trampa.dueno)
+	end
+	local sobrantes = ReglasPoderes.varillasSobrantes(duenos, V.MaximasPorJugador, V.Maximas)
+	for k = #sobrantes, 1, -1 do
+		quitarTrampa(sobrantes[k])
 	end
 end
 
@@ -732,9 +814,36 @@ local function martillo(piloto: Piloto, mulita: BasePart, fin: () -> ())
 end
 
 -- ── Tapa de olla ──
--- Vuela hacia cada rival de la lista, persiguiendo su posición de ese momento,
--- y al llegar lo manda a volar y salta al siguiente.
-local function tapa(mulita: BasePart, objetivos: { Piloto }, fin: () -> ())
+-- Chispas en un punto (un rebote): una pieza invisible que las suelta de una
+-- vez y se borra.
+local function chispas(posicion: Vector3, color: Color3, cantidad: number)
+	local pieza = piezaAdorno("Chispas", color, Enum.PartType.Block, 0.2)
+	pieza.Anchored = true
+	pieza.Transparency = 1
+	pieza.Position = posicion
+	pieza.Parent = carpetaEfectos
+	local emisor = Instance.new("ParticleEmitter")
+	emisor.Color = ColorSequence.new(color)
+	emisor.LightEmission = 1
+	emisor.Rate = 0
+	emisor.Lifetime = NumberRange.new(0.2, 0.45)
+	emisor.Speed = NumberRange.new(12, 24)
+	emisor.SpreadAngle = Vector2.new(180, 180)
+	emisor.Size = NumberSequence.new(0.25, 0)
+	emisor.Acceleration = Vector3.new(0, -40, 0)
+	emisor.Parent = pieza
+	emisor:Emit(cantidad)
+	task.delay(1, function()
+		pieza:Destroy()
+	end)
+end
+
+-- Vuela como un platillo: dobla de a poco hacia su objetivo (GiroMaximo),
+-- rebota en los muros (como una pelota de billar) y, al pegarle a un rival,
+-- da un saltito y sigue hacia el rival más cercano que no tocó todavía.
+-- Cada rebote suena y saca chispas. Termina tras Rebotes golpes, demasiados
+-- rebotes en muros, sin nadie a quien seguir o al pasar su tiempo.
+local function tapa(piloto: Piloto, mulita: BasePart, primero: Piloto, fin: () -> ())
 	local T = ConfiguracionPoderes.Tapa
 	local pieza = piezaAdorno("Tapa", T.Color, Enum.PartType.Cylinder, 1)
 	pieza.Material = Enum.Material.Metal
@@ -742,8 +851,17 @@ local function tapa(mulita: BasePart, objetivos: { Piloto }, fin: () -> ())
 	pieza.Anchored = true
 	pieza.Size = Vector3.new(0.4, T.Tamano, T.Tamano)
 	pieza.Parent = carpetaEfectos
-	local pos = mulita.Position + Vector3.new(0, 2, 0)
-	local indice = 1
+	actualizarRayoProyectil()
+	local mirada = mulita.CFrame.LookVector
+	local direccion = Vector3.new(mirada.X, 0, mirada.Z)
+	direccion = if direccion.Magnitude > 0.01 then direccion.Unit else Vector3.new(0, 0, -1)
+	local pos = mulita.Position + direccion * 3
+	local pisoY = mulita.Position.Y - mulita.Size.Y / 2
+	local objetivo: Piloto? = primero
+	local tocados: { [Piloto]: boolean } = { [piloto] = true }
+	local golpes, rebotesMuro = 0, 0
+	local saltoDesde = -math.huge
+	local sinObjetivoDesde: number? = nil
 	local giro = 0
 	local inicio = os.clock()
 	local conexion: RBXScriptConnection
@@ -755,28 +873,98 @@ local function tapa(mulita: BasePart, objetivos: { Piloto }, fin: () -> ())
 			pieza:Destroy()
 		end)
 	end
+	local function rebote(donde: Vector3)
+		chispas(donde, T.ColorChispas, T.Chispas)
+		AvisoEfecto:FireAllClients("TapaRebote", false, donde)
+		saltoDesde = os.clock()
+	end
+	-- El rival más cercano que todavía no tocó, al alcance del rebote.
+	local function siguiente(): Piloto?
+		local candidatos: { Piloto } = {}
+		local puntos: { { x: number, z: number } } = {}
+		for _, corredor in ordenEnCarrera() do
+			local otro = corredor.piloto
+			local suMulita = if not tocados[otro] then mulitaGolpeable(otro) else nil
+			if suMulita ~= nil then
+				table.insert(candidatos, otro)
+				table.insert(puntos, { x = suMulita.Position.X, z = suMulita.Position.Z })
+			end
+		end
+		-- Cono -1 = en cualquier dirección.
+		local indice = ReglasPoderes.masCercanoAdelante(pos.X, pos.Z, direccion.X, direccion.Z, puntos, T.AlcanceRebote, -1)
+		return if indice ~= nil then candidatos[indice] else nil
+	end
 	conexion = RunService.Heartbeat:Connect(function(dt: number)
-		local objetivo = objetivos[indice]
-		local suMulita = if objetivo ~= nil then mulitaGolpeable(objetivo) else nil
-		if suMulita == nil or not enCarrera() or os.clock() - inicio > 6 then
+		if not enCarrera() or os.clock() - inicio > T.Vida then
 			terminar()
 			return
 		end
-		local destino = suMulita.Position + Vector3.new(0, 1, 0)
-		local hacia = destino - pos
-		local paso = T.Velocidad * dt
-		giro += dt * 25
-		if hacia.Magnitude <= paso + 1 then
-			pos = destino
-			AvisoEfecto:FireAllClients("Tapa", suMulita)
-			mandarAVolar(objetivo, T)
-			indice += 1
-		else
-			pos += hacia.Unit * paso
+		local actual = objetivo
+		local suMulita = if actual ~= nil then mulitaGolpeable(actual) else nil
+		if actual ~= nil and suMulita == nil then
+			-- Su objetivo desapareció (reapareciendo): busca otro.
+			objetivo = siguiente()
+			actual = objetivo
+			suMulita = if actual ~= nil then mulitaGolpeable(actual) else nil
 		end
+		if suMulita ~= nil then
+			sinObjetivoDesde = nil
+			local hacia = Vector3.new(suMulita.Position.X - pos.X, 0, suMulita.Position.Z - pos.Z)
+			if hacia.Magnitude > 0.01 then
+				local nx, nz = ReglasPoderes.girarHacia(direccion.X, direccion.Z, hacia.Unit.X, hacia.Unit.Z, T.GiroMaximo, dt)
+				direccion = Vector3.new(nx, 0, nz)
+			end
+		else
+			sinObjetivoDesde = sinObjetivoDesde or os.clock()
+			if os.clock() - (sinObjetivoDesde :: number) > 1.2 then
+				terminar()
+				return
+			end
+		end
+		-- ¿Un muro adelante? Rebota.
+		local avance = T.Velocidad * dt
+		local alturaVuelo = pisoY + 1.5
+		local frente = Workspace:Raycast(Vector3.new(pos.X, alturaVuelo, pos.Z), direccion * (avance + T.Tamano / 2), rayoProyectil)
+		if frente ~= nil and frente.Normal.Y < 0.6 then
+			local rx, rz = ReglasPoderes.reflejar(direccion.X, direccion.Z, frente.Normal.X, frente.Normal.Z)
+			direccion = Vector3.new(rx, 0, rz)
+			rebotesMuro += 1
+			rebote(frente.Position)
+			if rebotesMuro > T.RebotesMuro then
+				terminar()
+				return
+			end
+		else
+			pos += direccion * avance
+		end
+		local abajo = Workspace:Raycast(Vector3.new(pos.X, pisoY + 10, pos.Z), Vector3.new(0, -30, 0), rayoProyectil)
+		if abajo ~= nil then
+			pisoY = abajo.Position.Y
+		end
+		-- El saltito después de cada rebote (medio seno: sube y baja).
+		local fase = math.clamp((os.clock() - saltoDesde) / T.DuracionSalto, 0, 1)
+		local salto = math.sin(fase * math.pi) * T.AlturaSalto
+		pos = Vector3.new(pos.X, pisoY + 1.5 + salto, pos.Z)
+		giro += dt * 25
 		-- Acostada (un cilindro es largo en X: girado queda como un plato) y
-		-- girando sobre sí misma.
-		pieza.CFrame = CFrame.new(pos) * CFrame.Angles(0, giro, math.rad(90))
+		-- girando sobre sí misma; inclinada durante el salto.
+		pieza.CFrame = CFrame.new(pos) * CFrame.Angles(0, giro, math.rad(90 - 25 * math.sin(fase * math.pi)))
+		-- ¿Le pegó a su objetivo?
+		if actual ~= nil and suMulita ~= nil then
+			local d = suMulita.Position - pos
+			if Vector3.new(d.X, 0, d.Z).Magnitude <= T.RadioGolpe and math.abs(d.Y) < 6 then
+				AvisoEfecto:FireAllClients("Tapa", suMulita)
+				mandarAVolar(actual, T)
+				tocados[actual] = true
+				golpes += 1
+				rebote(pos)
+				if golpes >= T.Rebotes then
+					terminar()
+					return
+				end
+				objetivo = siguiente()
+			end
+		end
 	end)
 end
 
@@ -788,6 +976,18 @@ local function caldero(mulita: BasePart)
 end
 
 -- ── Usar ─────────────────────────────────────────────────────────────────────
+
+-- Le da un poder a un piloto (o se lo quita, con nil). La varilla trae sus
+-- cargas; el atributo "Cargas" de la mulita las muestra en su pantalla.
+local function darPoder(piloto: Piloto, mulita: BasePart?, poder: string?)
+	poderDe[piloto] = poder
+	local cargas = if poder == "Varilla" then ConfiguracionPoderes.Varilla.Cargas else nil
+	cargasDe[piloto] = cargas
+	if mulita ~= nil then
+		mulita:SetAttribute("Poder", poder)
+		mulita:SetAttribute("Cargas", cargas)
+	end
+end
 
 -- Usa el poder que tiene el piloto, si puede. Lo llama el remoto (jugadores) y
 -- ControladorIA (IA).
@@ -853,11 +1053,32 @@ function ControlPoderes.usar(piloto: Piloto)
 			return
 		end
 	end
-	poderDe[piloto] = nil
-	mulita:SetAttribute("Poder", nil)
+	-- La varilla suelta una carga por toque; el poder se acaba con la última.
+	local primeraVez = true
+	if poder == "Varilla" then
+		local V = ConfiguracionPoderes.Varilla
+		local ahora = Reloj.ahora()
+		local ultima = ultimaCargaDe[piloto]
+		if ultima ~= nil and ahora - ultima < V.EntreCargas then
+			return
+		end
+		ultimaCargaDe[piloto] = ahora
+		local cargas = cargasDe[piloto] or 1
+		primeraVez = cargas >= V.Cargas
+		if cargas > 1 then
+			cargasDe[piloto] = cargas - 1
+			mulita:SetAttribute("Cargas", cargas - 1)
+		else
+			darPoder(piloto, mulita, nil)
+		end
+	else
+		darPoder(piloto, mulita, nil)
+	end
 	AvisoEfecto:FireAllClients("Poder", mulita, poder)
-	-- Misiones diarias ("usa 5 poderes").
-	EventosProgreso.avisar(piloto.jugador, "Poderes")
+	-- Misiones diarias ("usa 5 poderes"): la varilla cuenta una vez, no por carga.
+	if primeraVez then
+		EventosProgreso.avisar(piloto.jugador, "Poderes")
+	end
 	RegistroVelocidad.anotar(piloto, "usó " .. poder)
 
 	if poder == "Rebuzno" then
@@ -877,11 +1098,11 @@ function ControlPoderes.usar(piloto: Piloto)
 	elseif poder == "MaxSpeed" then
 		ControlTripleAcierto.empezar(piloto)
 	elseif poder == "Varilla" then
-		varilla(mulita)
+		varilla(piloto, mulita)
 	elseif poder == "Martillo" and fin ~= nil then
 		martillo(piloto, mulita, fin)
-	elseif poder == "Tapa" and fin ~= nil then
-		tapa(mulita, objetivosTapa, fin)
+	elseif poder == "Tapa" and fin ~= nil and objetivosTapa[1] ~= nil then
+		tapa(piloto, mulita, objetivosTapa[1], fin)
 	elseif poder == "Caldero" then
 		caldero(mulita)
 	end
@@ -889,6 +1110,11 @@ end
 
 function ControlPoderes.poderDe(piloto: Piloto): string?
 	return poderDe[piloto]
+end
+
+-- Cuántas cargas le quedan (solo la varilla tiene; nil = ninguna).
+function ControlPoderes.cargasDe(piloto: Piloto): number?
+	return cargasDe[piloto]
 end
 
 -- ── Cajas ────────────────────────────────────────────────────────────────────
@@ -929,8 +1155,7 @@ local function revisarCajas()
 						ConfiguracionPoderes.Pesos,
 						aleatorio
 					)
-					poderDe[piloto] = poder
-					mulita:SetAttribute("Poder", poder)
+					darPoder(piloto, mulita, poder)
 				end
 			end
 		end
@@ -948,6 +1173,7 @@ local function alCambiarFase()
 		local mulita = ServicioMulitas.obtener(piloto)
 		if mulita ~= nil then
 			mulita:SetAttribute("Poder", nil)
+			mulita:SetAttribute("Cargas", nil)
 			mulita:SetAttribute("SuenoHasta", nil)
 			mulita:SetAttribute("ProtegidaHasta", nil)
 			mulita:SetAttribute("ProteccionGolpeHasta", nil)
@@ -955,6 +1181,8 @@ local function alCambiarFase()
 		end
 	end
 	table.clear(poderDe)
+	table.clear(cargasDe)
+	table.clear(ultimaCargaDe)
 	table.clear(amenazas)
 	-- Las varillas que quedaron en la pista se van.
 	for indice = #trampas, 1, -1 do
@@ -984,8 +1212,7 @@ local function alPedirPrueba()
 	for _, piloto in Pilotos.lista() do
 		local mulita = mulitaGolpeable(piloto)
 		if (piloto.jugador == nil) == paraIA and mulita ~= nil then
-			poderDe[piloto] = poder
-			mulita:SetAttribute("Poder", poder)
+			darPoder(piloto, mulita, poder)
 		end
 	end
 end
@@ -1024,6 +1251,8 @@ function ControlPoderes.iniciar(mundo: ConstruirPista.Mundo)
 	end
 	Pilotos.alQuitar(function(piloto: Piloto)
 		poderDe[piloto] = nil
+		cargasDe[piloto] = nil
+		ultimaCargaDe[piloto] = nil
 		amenazas[piloto] = nil
 	end)
 	-- El mismo botón sirve para MaxSpeed (mientras lo juegas, cada toque es

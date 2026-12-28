@@ -181,4 +181,35 @@ end
 local D = ConfiguracionIA.Dificultades
 prueba.comprobar(D.Dificil.EsperaPoderMaxima <= D.Facil.EsperaPoderMaxima, "la difícil usa los poderes antes")
 
+-- ── Varilla: las 3 cargas ──
+do
+	local V = ConfiguracionIA.Varilla
+	prueba.comprobar(not ReglasIA.quiereSoltarCarga(0.1, 10, V), "nunca dos cargas juntas")
+	prueba.comprobar(ReglasIA.quiereSoltarCarga(V.EsperaMinima, 10, V), "con un rival detrás, la suelta")
+	prueba.comprobar(not ReglasIA.quiereSoltarCarga(V.EsperaMinima, V.DistanciaRival + 1, V), "con el rival lejos, espera")
+	prueba.comprobar(not ReglasIA.quiereSoltarCarga(V.EsperaMinima, nil, V), "sin nadie detrás, espera")
+	prueba.comprobar(ReglasIA.quiereSoltarCarga(V.EsperaMaxima, nil, V), "pero no la guarda para siempre")
+	-- Simulación: con un rival siempre detrás, las 3 cargas salen en pocos
+	-- segundos y separadas.
+	local cargas, desde, tiempo, horas = 3, 0, 0, {}
+	while cargas > 0 and tiempo < 30 do
+		tiempo += 0.1
+		desde += 0.1
+		if ReglasIA.quiereSoltarCarga(desde, 20, V) then
+			cargas -= 1
+			desde = 0
+			table.insert(horas, tiempo)
+		end
+	end
+	prueba.igual(cargas, 0, "usa las 3 cargas")
+	prueba.comprobar(horas[3] - horas[1] >= 2 * V.EsperaMinima - 1e-9, "separadas entre sí")
+	prueba.comprobar(tiempo <= 3 * V.EsperaMaxima, "y sin tardar de más")
+end
+
+-- ── Esquivar el peñón: hacia el lado contrario ──
+-- Camino hacia -Z (dx, dz = 0, -1): la derecha es (1, 0).
+prueba.igual(ReglasIA.ladoEsquive(2, 0, 0, 10, 0, -1), 1, "el peñón viene por la izquierda: a la derecha")
+prueba.igual(ReglasIA.ladoEsquive(-2, 0, 0, 10, 0, -1), -1, "viene por la derecha: a la izquierda")
+prueba.igual(ReglasIA.ladoEsquive(0, 0, 0, 10, 0, -1), 1, "justo por el medio: a la derecha")
+
 prueba.terminar()

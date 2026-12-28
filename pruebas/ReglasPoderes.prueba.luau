@@ -273,4 +273,90 @@ do
 	prueba.igual(#ConfiguracionSonido.VozMaxSpeed, #ConfiguracionPoderes.MaxSpeed.Pruebas, "un audio de voz por acierto")
 end
 
+-- ── Varilla: 3 cargas y cuántas quedan en la pista ──
+do
+	local V = ConfiguracionPoderes.Varilla
+	prueba.igual(V.Cargas, 3, "la varilla trae 3 cargas")
+	prueba.comprobar(V.MaximasPorJugador >= V.Cargas, "caben las 3 de un jugador")
+	prueba.comprobar(V.Maximas >= V.MaximasPorJugador, "el total no es menor que lo de uno")
+	local sobrantes = ReglasPoderes.varillasSobrantes
+	prueba.igual(#sobrantes({ "a", "a", "a" }, 3, 12), 0, "3 de uno caben")
+	local q = sobrantes({ "a", "b", "a", "a", "a" }, 3, 12)
+	prueba.igual(#q, 1, "la 4.ª de uno saca una")
+	prueba.igual(q[1], 1, "y es la más vieja de ese jugador")
+	local duenos: { string } = {}
+	for i = 1, 14 do
+		table.insert(duenos, "j" .. tostring(i))
+	end
+	local t = sobrantes(duenos, 3, 12)
+	prueba.igual(#t, 2, "pasado el total salen las sobrantes")
+	prueba.igual(t[1], 1, "las más viejas de todas (1)")
+	prueba.igual(t[2], 2, "las más viejas de todas (2)")
+	-- 8 jugadores soltando 3 cada uno: nunca más del total ni más de 3 por jugador.
+	local pista: { string } = {}
+	for vuelta = 1, 3 do
+		for j = 1, 8 do
+			table.insert(pista, "j" .. tostring(j))
+			local quitar = sobrantes(pista, V.MaximasPorJugador, V.Maximas)
+			for k = #quitar, 1, -1 do
+				table.remove(pista, quitar[k])
+			end
+			prueba.comprobar(#pista <= V.Maximas, "nunca más del total")
+			local cuenta: { [string]: number } = {}
+			for _, d in pista do
+				cuenta[d] = (cuenta[d] or 0) + 1
+				prueba.comprobar(cuenta[d] <= V.MaximasPorJugador, "nunca más de las de un jugador")
+			end
+		end
+		local _ = vuelta
+	end
+	prueba.igual(pista[#pista], "j8", "la recién soltada siempre queda")
+end
+
+-- ── Peñón: sigue la pista y se desvía un poco ──
+do
+	local P = ConfiguracionPoderes.Penon
+	-- Girar hacia la derecha de golpe: como mucho GiroMaximo por segundo.
+	local x, z = ReglasPoderes.girarHacia(1, 0, 0, 1, P.GiroMaximo, 0.1)
+	prueba.cerca(math.atan2(z, x), P.GiroMaximo * 0.1, 1e-6, "el peñón gira de a poco")
+	prueba.cerca(x * x + z * z, 1, 1e-9, "la dirección sigue de largo 1")
+	local x2, z2 = ReglasPoderes.girarHacia(1, 0, 0.99, 0.01, P.GiroMaximo, 0.1)
+	prueba.cerca(math.atan2(z2, x2), math.atan2(0.01, 0.99), 1e-6, "un giro chico se hace entero")
+	-- Una curva de 90° en 1 s alcanza (las curvas se doblan).
+	prueba.comprobar(P.GiroMaximo >= math.pi / 2, "el peñón dobla una curva de 90° en un segundo")
+	-- Con un rival a 90° del camino, el peñón no va derecho hacia él.
+	local mx, mz = ReglasPoderes.mezclarRumbo(1, 0, 0, 1, P.PesoDesvio)
+	prueba.comprobar(mx > mz and mz > 0, "se desvía hacia el rival, pero menos que hacia la pista")
+	local sx, sz = ReglasPoderes.mezclarRumbo(1, 0, nil, nil, P.PesoDesvio)
+	prueba.igual(sx, 1, "sin rival, la pista")
+	prueba.igual(sz, 0, "sin rival, la pista (z)")
+	prueba.comprobar(P.PesoDesvio < 0.5, "el desvío es un poco, no una persecución")
+	-- Rivales: adelante y cerca, sí; atrás o lejos, no.
+	local puntos = { { x = 20, z = 0 }, { x = -10, z = 0 }, { x = 200, z = 0 }, { x = 10, z = 30 } }
+	prueba.igual(ReglasPoderes.masCercanoAdelante(0, 0, 1, 0, puntos, P.RadioDesvio, P.ConoDesvio), 1, "el de adelante")
+	prueba.igual(ReglasPoderes.masCercanoAdelante(0, 0, -1, 0, puntos, P.RadioDesvio, P.ConoDesvio), 2, "mirando atrás, el de atrás")
+	prueba.igual(ReglasPoderes.masCercanoAdelante(0, 0, 0, -1, puntos, P.RadioDesvio, P.ConoDesvio), nil, "nadie en ese lado")
+	prueba.igual(ReglasPoderes.masCercanoAdelante(0, 0, 1, 0, { { x = 0, z = 0 } }, P.RadioDesvio, P.ConoDesvio), nil, "encima no cuenta")
+	prueba.comprobar(P.RadioAviso > P.RadioDesvio, "el aviso llega antes que el desvío")
+	-- Tiempo para esquivar: rueda a Velocidad sobre un rival que va a su misma
+	-- velocidad máxima; el aviso da al menos medio segundo.
+	prueba.comprobar(P.RadioAviso / P.Velocidad >= 0.5, "hay tiempo para esquivar tras el aviso")
+end
+
+-- ── Tapa: rebota en los muros ──
+do
+	local rx, rz = ReglasPoderes.reflejar(1, 0, -1, 0)
+	prueba.cerca(rx, -1, 1e-9, "contra un muro de frente, vuelve")
+	prueba.cerca(rz, 0, 1e-9, "contra un muro de frente, vuelve (z)")
+	local s = math.sqrt(0.5)
+	local ax, az = ReglasPoderes.reflejar(s, s, 0, -1)
+	prueba.cerca(ax, s, 1e-9, "en diagonal sigue de costado")
+	prueba.cerca(az, -s, 1e-9, "y se da vuelta lo de frente")
+	local bx, bz = ReglasPoderes.reflejar(1, 0, -3, 0)
+	prueba.cerca(bx * bx + bz * bz, 1, 1e-9, "la normal no tiene que ser de largo 1")
+	local T = ConfiguracionPoderes.Tapa
+	prueba.igual(T.Rebotes, 3, "la tapa pega hasta 3 veces")
+	prueba.comprobar(T.RebotesMuro >= 1 and T.Vida > 0, "la tapa rebota en muros y termina")
+end
+
 prueba.terminar()

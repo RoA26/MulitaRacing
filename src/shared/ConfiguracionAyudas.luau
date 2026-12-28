@@ -12,7 +12,7 @@
 -- por tipo de duelo y por evento de la carrera (meteorito y rebufo).
 local TEXTOS: { [string]: string } = {
 	Rebuzno = "Rebuzno: {b} y empujas a los que están cerca",
-	Penon = "Peñón: {b} y rueda derecho hasta chocar con alguien o un muro",
+	Penon = "Peñón: {b} y rueda por la pista hacia los de adelante",
 	Pulgas = "Pulgas: {b} y al primero se le da vuelta el volante",
 	Globo = "Globo: {b} y das un salto largo hacia adelante",
 	Bostezo = "Bostezo: {b} y los de alrededor se duermen",
@@ -20,9 +20,9 @@ local TEXTOS: { [string]: string } = {
 	Batazo = "Batazo: {b} y un muñeco persigue al de adelante",
 	Pique = "¡Pique!: {b} cerca de rivales para retarlos",
 	MaxSpeed = "MaxSpeed: {b} cuando la aguja pase por lo dorado, 3 veces",
-	Varilla = "Varilla: {b} y queda en el piso detrás; ¡no la choques tú!",
+	Varilla = "Varilla: 3 cargas; cada {b} deja una detrás. ¡No la choques tú!",
 	Martillo = "Martillo: {b} y tumbas a los que están cerca",
-	Tapa = "Tapa de olla: {b} y rebota en hasta 3 rivales",
+	Tapa = "Tapa de olla: {b} y rebota en los muros y en hasta 3 rivales",
 	Caldero = "Caldero: {b} y te salva de un golpe",
 	DueloPique = "Duelo: {f} hacia donde apunta cada flecha",
 	DueloEvento = "Duelo de todos: {f} hacia donde apunta cada flecha",

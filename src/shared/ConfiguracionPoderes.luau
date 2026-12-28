@@ -87,15 +87,34 @@ local Rebuzno = {
 	Color = Color3.fromRGB(120, 200, 255),
 }
 
--- Peñón: una piedra grande que sale rodando hacia adelante, rebota en el
--- camino levantando polvo y se rompe al chocar contra un muro (o al pegarle a
--- alguien). A quien toca lo lanza por el aire y lo frena. Va derecho hacia
--- donde mirabas: en las rectas llega lejos, en las curvas se rompe pronto.
+-- Peñón: una piedra grande que sale rodando hacia adelante siguiendo la
+-- pista (curvas incluidas), dando saltitos y levantando polvo. Si hay un
+-- rival adelante, se desvía un poco hacia él, pero gira despacio: se puede
+-- esquivar. A quien va a golpear le avisa con un sonido y un cartel. Se rompe
+-- al pegarle a alguien, al chocar contra un muro o tras unos segundos. A quien
+-- toca lo lanza por el aire y lo frena.
 local Penon = {
 	Nombre = "Peñón",
 	-- Diámetro (studs) y velocidad a la que rueda (studs/s, sobre la tuya).
 	Tamano = 4.5,
 	Velocidad = 85,
+	-- Cómo sigue la pista: apunta al punto de la línea central que está
+	-- AdelantePista studs más allá.
+	AdelantePista = 16,
+	-- Cuánto gira como mucho (radianes por segundo): las curvas las dobla,
+	-- pero no da vueltas cerradas para perseguir a nadie.
+	GiroMaximo = 2.2,
+	-- El desvío hacia un rival: solo si está adelante (dentro de un cono:
+	-- 0,5 = 60° a cada lado) y a menos de RadioDesvio studs. Peso del desvío
+	-- (0 = nada, 1 = va derecho al rival).
+	RadioDesvio = 35,
+	PesoDesvio = 0.35,
+	ConoDesvio = 0.5,
+	-- El aviso: al rival más cercano adelante a menos de RadioAviso studs
+	-- (una vez por rival).
+	RadioAviso = 75,
+	-- Segundos que se ve el cartel "¡Cuidado! Un peñón va hacia ti".
+	DuracionCartelAviso = 1.5,
 	-- Rebotes: altura (studs) y cuántos por segundo.
 	AlturaRebote = 2.2,
 	RebotesPorSegundo = 2.5,
@@ -104,7 +123,10 @@ local Penon = {
 	-- Segundos en que no le pega a quien lo tiró (sale de su lado).
 	GraciaDueno = 0.5,
 	-- Segundos que rueda como mucho antes de deshacerse solo.
-	Vida = 5,
+	Vida = 6,
+	-- Probabilidad de que una IA avisada lo esquive (se corre de costado
+	-- EsquivaIA.Lado studs durante EsquivaIA.Duracion segundos).
+	EsquivaIA = table.freeze({ Facil = 0.2, Normal = 0.4, Dificil = 0.65, Lado = 13, Duracion = 1 }),
 	-- El golpe: hacia arriba, qué parte de su velocidad le quita y sin control.
 	Arriba = 55,
 	Frenado = 0.7,
@@ -277,12 +299,17 @@ local MaxSpeed = {
 	ColorZona = Color3.fromRGB(255, 205, 60),
 }
 
--- Varilla de aluminio: una trampa que se deja en el piso, atravesada en el
--- camino detrás tuyo. Quien la choca (también su dueño) sale volando con un
--- "¡CLANG!" fuerte que oyen los cercanos, y la varilla desaparece. Se ve
--- (brilla plateada), se puede esquivar por el costado o saltar por encima.
+-- Varilla de aluminio: trampas que se dejan en el piso, atravesadas en el
+-- camino detrás tuyo. Trae 3 cargas: cada toque del botón del poder suelta
+-- una. Quien la choca (también su dueño) sale volando con un "¡CLANG!" fuerte
+-- que oyen los cercanos, y la varilla desaparece. Se ve (brilla plateada), se
+-- puede esquivar por el costado o saltar por encima.
 local Varilla = {
 	Nombre = "Varilla de aluminio",
+	-- Cargas que trae, y segundos mínimos entre una y la siguiente (para que
+	-- un toque largo no suelte las 3 juntas).
+	Cargas = 3,
+	EntreCargas = 0.35,
 	-- Largo y grosor (studs). El camino mide 40: tapa un pedazo, no todo.
 	Largo = 12,
 	Grosor = 0.8,
@@ -294,8 +321,10 @@ local Varilla = {
 	-- varilla, y que no va por encima (saltando) más alto que AlturaSalto.
 	RadioChoque = 2.8,
 	AlturaSalto = 3,
-	-- Cuántas puede haber a la vez en la pista: con más, la más vieja se va.
-	Maximas = 8,
+	-- Cuántas puede haber a la vez en la pista, de cada jugador y en total:
+	-- con más, se va la más vieja (la del mismo dueño, o la más vieja de todas).
+	MaximasPorJugador = 3,
+	Maximas = 12,
 	Arriba = 55,
 	Frenado = 0.6,
 	SinControl = 0.8,
@@ -319,12 +348,30 @@ local Martillo = {
 	ColorCabeza = Color3.fromRGB(150, 150, 165),
 }
 
--- Tapa de olla: se lanza como un platillo hacia el de adelante y rebota de
--- rival en rival, hasta 3. Cada uno que toca sale volando un poco.
+-- Tapa de olla: se lanza como un platillo hacia el de adelante. Vuela de
+-- verdad: dobla de a poco hacia su objetivo, rebota en los muros y, al pegarle
+-- a un rival, salta hacia el siguiente más cercano, hasta 3 golpes. Cada
+-- rebote (muro o rival) suena y saca chispas. Cada uno que toca sale volando
+-- un poco.
 local Tapa = {
 	Nombre = "Tapa de olla",
 	-- Rivales que toca como mucho.
 	Rebotes = 3,
+	-- Rebotes en muros como mucho (después cae y se acaba), y segundos que
+	-- vuela como mucho.
+	RebotesMuro = 6,
+	Vida = 6,
+	-- Cuánto dobla hacia su objetivo (radianes por segundo): sin límite iría
+	-- en línea recta al rival y nunca tocaría un muro.
+	GiroMaximo = 4,
+	-- El saltito tras cada rebote: altura (studs) y duración (segundos).
+	AlturaSalto = 3,
+	DuracionSalto = 0.45,
+	-- Distancia (studs) a la que le pega a un rival.
+	RadioGolpe = 4,
+	-- Chispas en cada rebote.
+	Chispas = 18,
+	ColorChispas = Color3.fromRGB(255, 220, 120),
 	-- Distancia (studs) a la que alcanza al primero, y de un rival al siguiente.
 	Alcance = 150,
 	AlcanceRebote = 70,
