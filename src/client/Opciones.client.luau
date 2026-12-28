@@ -5,6 +5,8 @@
 --   - Efectos: completos / reducidos (PreferenciasEfectos);
 --   - Sonido: 100 % → 60 % → 30 % → apagado (PreferenciasSonido);
 --   - Música: 100 % → 50 % → apagada;
+--   - Sonidos chistosos (los quejidos al recibir un golpe): 100 % → 60 % →
+--     30 % → apagados;
 --   - Calidad: Automática → Alta → Media → Baja (CalidadGrafica);
 --   - Vista: tercera persona / primera persona (PreferenciasVista; también
 --     con V, R1 o el botón VISTA);
@@ -84,6 +86,7 @@ end
 local filaEfectos = fila("Efectos", PreferenciasEfectos.alternar)
 local filaSonido = fila("Sonido", PreferenciasSonido.siguienteEfectos)
 local filaMusica = fila("Musica", PreferenciasSonido.siguienteMusica)
+local filaChistosos = fila("Chistosos", PreferenciasSonido.siguienteChistosos)
 local filaCalidad = fila("Calidad", CalidadGrafica.siguiente)
 local filaVista = fila("Vista", PreferenciasVista.alternarVista)
 local filaMovimiento = fila("MovimientoCamara", PreferenciasVista.siguienteMovimiento)
@@ -140,6 +143,8 @@ function actualizar()
 	filaSonido.Text = "Sonido: " .. porcentaje(PreferenciasSonido.efectos())
 	local musica = PreferenciasSonido.musica()
 	filaMusica.Text = "Música: " .. (if musica <= 0 then "apagada" else porcentaje(musica))
+	local chistosos = PreferenciasSonido.chistosos()
+	filaChistosos.Text = "Sonidos chistosos: " .. (if chistosos <= 0 then "apagados" else porcentaje(chistosos))
 	local elegida = CalidadGrafica.elegida()
 	-- En automática muestra también en qué nivel va ahora (corto, para que
 	-- entre en la fila).

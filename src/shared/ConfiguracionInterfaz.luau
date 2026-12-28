@@ -176,7 +176,9 @@ local ConfiguracionInterfaz = {
 	-- Botón "Opciones" (arriba a la derecha) y su panel: efectos completos o
 	-- reducidos, volumen de los sonidos y de la música.
 	Opciones = table.freeze({
-		AnchoBoton = 200,
+		-- Ancho para que entren "Sonidos chistosos: 100 %" y "Cámara: quieta
+		-- (efectos)", las filas más largas.
+		AnchoBoton = 260,
 		AltoBoton = 36,
 		MargenBoton = 20,
 		TamanoTextoBoton = 20,

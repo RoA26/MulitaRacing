@@ -15,8 +15,10 @@ local Workspace = game:GetService("Workspace")
 
 local ConfiguracionMulita = require(ReplicatedStorage.Compartido.ConfiguracionMulita)
 local ConfiguracionPoderes = require(ReplicatedStorage.Compartido.ConfiguracionPoderes)
+local ConfiguracionSonido = require(ReplicatedStorage.Compartido.ConfiguracionSonido)
 local Mulitas = require(ReplicatedStorage.Compartido.Mulitas)
 local Reloj = require(ReplicatedStorage.Compartido.Reloj)
+local ReglasQuejidos = require(ReplicatedStorage.Compartido.ReglasQuejidos)
 local VientosPista = require(ReplicatedStorage.Compartido.VientosPista)
 local LimiteMensajes = require(script.Parent.LimiteMensajes)
 local Autorizaciones = require(script.Parent.Autorizaciones)
@@ -59,6 +61,9 @@ local turnoImpulso: { [Piloto]: number? } = {}
 
 -- Segundos seguidos que cada mulita lleva sobre el vacío (sin pista debajo).
 local tiempoSobreVacio: { [Piloto]: number? } = {}
+-- Quién va en el último tramo de la carrera (lo avisa Partida). Sirve para
+-- elegir el sonido chistoso de un golpe; no cambia nada del juego.
+local enTramoFinal: { [Piloto]: boolean? } = {}
 
 -- El rayo que busca pista debajo de cada mulita ignora a todas las mulitas: si
 -- no, una mulita encima de otra creería que tiene suelo. Se completa en iniciar(),
@@ -216,7 +221,14 @@ function ServicioMulitas.aplicarImpulso(piloto: Piloto, velocidad: Vector3, dura
 	end
 	mulita.AssemblyLinearVelocity += velocidad
 	-- Aviso a todos los clientes: solo sonido e imagen, no cambia nada del juego.
-	AvisoEfecto:FireAllClients(if esGolpe == false then "Lanzada" else "Golpe", mulita)
+	-- En un golpe va también qué grupo de sonido chistoso le toca (leve, salir
+	-- volando o tumbado en el último tramo).
+	if esGolpe == false then
+		AvisoEfecto:FireAllClients("Lanzada", mulita)
+	else
+		local grupo = ReglasQuejidos.grupoGolpe(velocidad.Y, enTramoFinal[piloto] == true, ConfiguracionSonido.Quejidos.SubidaVolando)
+		AvisoEfecto:FireAllClients("Golpe", mulita, grupo)
+	end
 
 	-- Al terminar, el jugador recupera su física. El turno evita que el aviso de
 	-- un empujón viejo devuelva el control en medio de uno nuevo.
@@ -290,6 +302,8 @@ local function revisarCaidas(dt: number)
 		end
 		if mulita.Position.Y < alturaCaida then
 			tiempoSobreVacio[piloto] = nil
+			-- Se cayó de la pista: el sonido chistoso de caída (solo sonido).
+			AvisoEfecto:FireAllClients("Caida", mulita)
 			ServicioMulitas.reaparecer(piloto)
 			continue
 		end
@@ -335,6 +349,11 @@ local function alPedirReaparecer(jugador: Player)
 end
 
 -- ── Crear y perder mulitas ──────────────────────────────────────────────────
+
+-- Partida avisa quién entra o sale del último tramo de la carrera.
+function ServicioMulitas.marcarTramoFinal(piloto: Piloto, si: boolean)
+	enTramoFinal[piloto] = if si then true else nil
+end
 
 -- Se llama cuando una mulita deja de estar en el mundo (por ejemplo, cayó muy
 -- por debajo del mapa y Roblox la borró).
@@ -423,6 +442,7 @@ local function alQuitarPiloto(piloto: Piloto)
 	tiempoSobreVacio[piloto] = nil
 	turnoColocar[piloto] = nil
 	turnoImpulso[piloto] = nil
+	enTramoFinal[piloto] = nil
 	if mulita ~= nil then
 		mulita:Destroy()
 	end

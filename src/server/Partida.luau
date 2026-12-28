@@ -81,6 +81,13 @@ local function ponerEnJugador(piloto: Piloto, nombre: string, valor: any)
 	end
 end
 
+-- El último tramo va al jugador (para su pantalla y su música) y a
+-- ServicioMulitas (para el sonido chistoso de un golpe, también de las IA).
+local function ponerTramoFinal(piloto: Piloto, valor: boolean?)
+	ponerEnJugador(piloto, "TramoFinal", valor)
+	ServicioMulitas.marcarTramoFinal(piloto, valor == true)
+end
+
 -- ── Dónde aparece cada uno ──────────────────────────────────────────────────
 
 -- Un lugar del lobby donde no haya otra mulita. Antes se usaba el número del
@@ -238,7 +245,7 @@ local function prepararLargada(): { Piloto }
 		ponerEnJugador(piloto, "Corriendo", true)
 		ponerEnJugador(piloto, "Posicion", lugar)
 		ponerEnJugador(piloto, "Vuelta", 1)
-		ponerEnJugador(piloto, "TramoFinal", nil)
+		ponerTramoFinal(piloto, nil)
 		ponerEnJugador(piloto, "TiempoFinal", nil)
 
 		-- Primero congelar y después colocar: así, al terminar de colocarla,
@@ -282,7 +289,7 @@ local function entrarEnCuenta(jugador: Player)
 	ponerEnJugador(piloto, "Corriendo", true)
 	ponerEnJugador(piloto, "Posicion", lugar)
 	ponerEnJugador(piloto, "Vuelta", 1)
-	ponerEnJugador(piloto, "TramoFinal", nil)
+	ponerTramoFinal(piloto, nil)
 	ponerEnJugador(piloto, "TiempoFinal", nil)
 	ServicioMulitas.congelar(piloto, true)
 	ServicioMulitas.colocar(piloto, datos.parrilla[lugar])
@@ -316,7 +323,7 @@ local function publicarProgreso()
 	for posicion, corredor in orden do
 		ponerEnJugador(corredor.piloto, "Posicion", posicion)
 		ponerEnJugador(corredor.piloto, "Vuelta", SeguimientoCarrera.vueltaActual(corredor))
-		ponerEnJugador(corredor.piloto, "TramoFinal", if SeguimientoCarrera.tramoFinal(corredor) then true else nil)
+		ponerTramoFinal(corredor.piloto, if SeguimientoCarrera.tramoFinal(corredor) then true else nil)
 		ponerEnJugador(corredor.piloto, "TiempoFinal", corredor.tiempoFinal)
 	end
 end
@@ -438,7 +445,7 @@ local function devolverAlLobby()
 		ponerEnJugador(piloto, "Corriendo", nil)
 		ponerEnJugador(piloto, "Posicion", nil)
 		ponerEnJugador(piloto, "Vuelta", nil)
-		ponerEnJugador(piloto, "TramoFinal", nil)
+		ponerTramoFinal(piloto, nil)
 		ponerEnJugador(piloto, "TiempoFinal", nil)
 		if piloto.jugador ~= nil then
 			ServicioMulitas.congelar(piloto, false)

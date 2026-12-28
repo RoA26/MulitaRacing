@@ -1173,3 +1173,17 @@ apretadas y no contarlas hasta que se suelten.
 **IsGamepadButtonDown**: lo mismo para los botones del mando (la cruz:
 `DPadUp`, `DPadLeft`...). `Enum.KeyCode[nombre]` convierte un texto como
 "DPadLeft" en el código de la tecla.
+
+**AudioPlayer.IsReady**: dice si el audio ya se cargó y se puede tocar. Es
+`false` mientras carga o si no se pudo cargar (por ejemplo, un número de audio
+equivocado o sin permiso). Mirarlo antes de `Play()` permite usar un sonido
+de repuesto en vez de quedarse en silencio.
+
+**Random**: `Random.new()` crea un generador de números al azar.
+`:NextInteger(1, n)` da un entero de 1 a n y `:NextNumber()`, un número con
+coma entre 0 y 1. Sirve para elegir un audio al azar y variar el tono.
+
+**ScriptProfilerService**: el perfilador de scripts. Desde el cliente,
+`ServerStart()` y `ServerStop()` miden cuánto tiempo gasta cada script del
+servidor; `ServerRequestData()` pide el resultado y `DeserializeJSON` lo
+convierte en una tabla. Sirve para saber qué script hace lento el juego.

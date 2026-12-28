@@ -102,6 +102,47 @@ local ConfiguracionSonido = {
 	VozMaxSpeed = table.freeze({ 0, 0, 0 }),
 	VolumenVoz = 1,
 
+	-- ── Sonidos chistosos ──
+	-- Cuando a un corredor le pegan, suelta un sonido chistoso al azar (nunca
+	-- el mismo dos veces seguidas). Lo oyen todos, más bajo según la
+	-- distancia. Va aparte del golpe de siempre, que sigue sonando.
+	-- Cada grupo es una lista de números de audio: para poner los tuyos, sube
+	-- el audio a Roblox y agrega su número a la lista (ver docs/sonidos.md).
+	-- Si una lista queda vacía ({}) o un audio no carga, suena el golpe de
+	-- siempre (Efectos.Golpe) en su lugar, sin error.
+	-- Los de ahora son provisionales, de ProSoundEffects (con licencia).
+	Quejidos = table.freeze({
+		Grupos = table.freeze({
+			-- Golpe leve (el rebuzno, choques chicos): quejidos cortos.
+			GolpeLeve = table.freeze({ 9120417632, 9120417581, 9120417141, 9120415873 }),
+			-- Salir volando (martillo, batazo, peñón, meteorito…): silbatos de
+			-- caricatura.
+			SalirVolando = table.freeze({ 9119197896, 9119197913, 9119197920, 9119198140 }),
+			-- Caer de la pista: silbato que baja y un grito.
+			Caida = table.freeze({ 9119198132, 9119198150, 9119198473, 9125652949 }),
+			-- Ser tumbado en el último tramo de la carrera: el que más duele.
+			TumbadoFinal = table.freeze({ 9120415788, 9120416464, 9120417872, 9126216804 }),
+		} :: { [string]: { number } }),
+		-- Volumen de todos (1 = normal) y su velocidad base.
+		Volumen = 0.9,
+		Velocidad = 1,
+		-- Cuánto cambia el tono en cada uso: hasta ±12 % (así no suena igual).
+		VariacionTono = 0.12,
+		-- Un mismo corredor no vuelve a quejarse antes de estos segundos.
+		EsperaPorCorredor = 1.2,
+		-- Entre dos quejidos cualesquiera, al menos esto (si 8 reciben un
+		-- golpe a la vez, suenan de a uno).
+		EsperaEntreTodos = 0.15,
+		-- Y nunca más de estos a la vez.
+		MaximoALaVez = 3,
+		-- Ninguno dura más que esto (segundos): los silbatos largos se cortan.
+		DuracionMaxima = 2.5,
+		-- Un golpe que lanza hacia arriba a esta velocidad (studs/s) o más es
+		-- "salir volando"; menos, "golpe leve". (El rebuzno empuja con 20;
+		-- martillo, peñón y batazo, con 45 o más.)
+		SubidaVolando = 40,
+	}),
+
 	-- ── Cascos ──
 	-- Un sonido de cascos en bucle mientras tu mulita corre. Se acelera con la
 	-- velocidad: a VelocidadMaxima suena a VelocidadAudioMaxima.
@@ -156,6 +197,9 @@ local ConfiguracionSonido = {
 	-- Lo mismo, aparte, para la música (así se puede bajar solo la música).
 	NivelesMusica = table.freeze({ 1, 0.5, 0 }),
 	MusicaInicial = 1,
+	-- Y para los sonidos chistosos (0 = apagados).
+	NivelesChistosos = table.freeze({ 1, 0.6, 0.3, 0 }),
+	ChistososInicial = 1,
 }
 
 return table.freeze(ConfiguracionSonido)
