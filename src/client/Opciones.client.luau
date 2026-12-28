@@ -9,7 +9,7 @@
 --     30 % → apagados;
 --   - Calidad: Automática → Alta → Media → Baja (CalidadGrafica);
 --   - Vista: tercera persona / primera persona (PreferenciasVista; también
---     con V, R1 o el botón VISTA);
+--     con T, R1 o el botón VISTA);
 --   - Cámara: cuánto se mueve (normal → suave → quieta);
 --   - Manejo: WASD (la de siempre) o Flechas: en un duelo, esas teclas
 --     manejan y las otras responden (PreferenciasManejo; se guarda);

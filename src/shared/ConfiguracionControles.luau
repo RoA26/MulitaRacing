@@ -1,9 +1,24 @@
 --!strict
 -- ConfiguracionControles
--- Los números de los controles: mando (gamepad) y pantalla táctil (celular).
--- El teclado no necesita números (una tecla está apretada o no).
+-- Los números de los controles: teclas de la cámara y de reaparecer, mando
+-- (gamepad) y pantalla táctil (celular).
 
 local ConfiguracionControles = {
+	-- ── Teclas ──
+	-- Por su nombre en Enum.KeyCode (texto, para que las pruebas fuera de
+	-- Roblox puedan leer este módulo). Manejar, galope (Espacio) y poder (E)
+	-- están en sus scripts.
+	--   CambiarVista: tercera ↔ primera persona.
+	--   MirarAtras: mientras se mantiene apretada.
+	--   Reaparecer: volver al último punto de control. Era la R; pasó a
+	--   Retroceso (Backspace) cuando la R quedó para mirar atrás. Está lejos
+	--   de WASD y de las flechas: no se aprieta sin querer.
+	Teclas = table.freeze({
+		CambiarVista = "T",
+		MirarAtras = "R",
+		Reaparecer = "Backspace",
+	}),
+
 	-- ── Mando ──
 	Mando = table.freeze({
 		-- La palanca izquierda casi nunca vuelve exactamente al centro: por debajo

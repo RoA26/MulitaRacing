@@ -2,7 +2,7 @@
 -- ConfiguracionDuelo
 -- Los números de los duelos de flechas. Hay dos, cada uno con su interruptor:
 --
---   - El evento "LAS PALABRAS NO IMPORTAN": una vez por carrera, en un momento
+--   - El evento "GO BEYOND": una vez por carrera, en un momento
 --     al azar de la mitad de la carrera. Entran todos los que siguen
 --     corriendo. Premio para los 3 mejores puestos en aciertos: súper turbo
 --     demencial, fuerte y medio.
@@ -63,10 +63,10 @@ local ConfiguracionDuelo = {
 	-- Todas las mulitas van como mucho a esta proporción de la velocidad máxima.
 	FactorLento = 0.35,
 
-	-- ── Evento "LAS PALABRAS NO IMPORTAN" ──
+	-- ── Evento "GO BEYOND" ──
 	Evento = table.freeze({
 		Activado = true,
-		Frase = "LAS PALABRAS NO IMPORTAN",
+		Frase = "GO BEYOND",
 		-- Segundos del aviso (pantalla oscurecida y la frase en grande).
 		Aviso = 1.5,
 		-- Ocurre cuando el que va primero pasa un punto al azar entre estas

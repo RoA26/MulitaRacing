@@ -306,8 +306,8 @@ local Aparicion = {
 	-- de devolverle el control; si no, su física podría "pisarla" con la vieja.
 	TiempoAncladaAlColocar = 0.5,
 
-	-- Segundos de espera entre dos pedidos de reaparecer con la tecla R.
-	-- Sin esto, alguien podría usar R para teletransportarse una y otra vez.
+	-- Segundos de espera entre dos pedidos de reaparecer (tecla Retroceso, Y o VOLVER).
+	-- Sin esto, alguien podría usarla para teletransportarse una y otra vez.
 	EsperaReaparicionManual = 5,
 
 	-- Segundos que una mulita puede estar sobre el vacío (sin pista debajo) antes
@@ -371,7 +371,7 @@ local Interfaz = {
 
 -- ── Cámara ──────────────────────────────────────────────────────────────────
 -- Dos vistas: tercera persona (desde atrás y arriba, la de siempre) y primera
--- persona (desde los ojos del conductor). Se cambia con V, R1 del mando o el
+-- persona (desde los ojos del conductor). Se cambia con T, R1 del mando o el
 -- botón VISTA, y en Opciones.
 local Camara = {
 	-- Tercera persona: studs detrás de la mulita y por encima de ella. Alta y
@@ -458,7 +458,7 @@ local Camara = {
 		TransparenciaPiezas = 0.55,
 	}),
 
-	-- Mirar atrás (Q, L1 del mando o el botón ATRÁS, mientras se mantiene).
+	-- Mirar atrás (R, L1 del mando o el botón ATRÁS, mientras se mantiene).
 	MirarAtras = table.freeze({
 		-- En tercera persona, la cámara se pone delante de la mulita, a esta
 		-- distancia y altura, mirando hacia atrás.

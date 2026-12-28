@@ -174,7 +174,7 @@ end
 
 RunService.PreSimulation:Connect(alSimular)
 
--- Tecla R: pedir reaparecer en el último checkpoint (por si quedaste atascado
+-- Tecla Retroceso (ConfiguracionControles.Teclas; antes era la R): pedir reaparecer en el último checkpoint (por si quedaste atascado
 -- y no quieres esperar a que el servidor lo note). El servidor decide si se puede.
 local function alPedirReaparecer(_nombreAccion: string, estadoTecla: Enum.UserInputState, _entrada: InputObject): Enum.ContextActionResult
 	if estadoTecla == Enum.UserInputState.Begin then
@@ -182,7 +182,13 @@ local function alPedirReaparecer(_nombreAccion: string, estadoTecla: Enum.UserIn
 	end
 	return Enum.ContextActionResult.Sink
 end
-ContextActionService:BindAction("Reaparecer", alPedirReaparecer, false, Enum.KeyCode.R, Enum.KeyCode.ButtonY)
+ContextActionService:BindAction(
+	"Reaparecer",
+	alPedirReaparecer,
+	false,
+	(Enum.KeyCode :: any)[ConfiguracionControles.Teclas.Reaparecer],
+	Enum.KeyCode.ButtonY
+)
 ControlesTactiles.alTocar("Reaparecer", function()
 	PedirReaparecer:FireServer()
 end)

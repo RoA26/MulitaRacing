@@ -1,6 +1,6 @@
 --!strict
 -- ReglasDuelo
--- Las reglas de los duelos de flechas (el evento "LAS PALABRAS NO IMPORTAN" y
+-- Las reglas de los duelos de flechas (el evento "GO BEYOND" y
 -- el poder "¡PIQUE!"), sin nada de Roblox: cuándo sale cada flecha, qué
 -- respuesta vale, cómo se cuentan los aciertos, quién gana y qué premio toca.
 -- Las usa ControlDuelo (servidor) y las prueba pruebas/ReglasDuelo.prueba.luau.

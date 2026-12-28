@@ -424,7 +424,7 @@ local function bostezo(piloto: Piloto, mulita: BasePart, lista: { SeguimientoCar
 	end)
 end
 
--- La gorra del Pupi: el servidor solo marca hasta cuándo te protege. El
+-- La gorra del difunto Pupi: el servidor solo marca hasta cuándo te protege. El
 -- brillo de colores, la estela y la gorra los dibuja cada pantalla
 -- (EfectosPoderes), así no gasta red.
 local function gorra(mulita: BasePart)

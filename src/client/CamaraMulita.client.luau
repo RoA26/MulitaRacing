@@ -4,7 +4,7 @@
 --   - tercera persona: desde atrás y arriba, como en los juegos de carreras;
 --   - primera persona: desde los ojos del conductor, con las manos, las
 --     riendas, el lomo y las orejas de la mulita a la vista.
--- En las dos se puede mirar atrás mientras se mantiene Q, L1 o ATRÁS.
+-- En las dos se puede mirar atrás mientras se mantiene R, L1 o ATRÁS.
 -- Va aparte del manejo para que cada script haga una sola cosa: la vista no
 -- cambia nada del manejo, solo desde dónde se mira.
 

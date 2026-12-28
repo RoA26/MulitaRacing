@@ -12,7 +12,7 @@
 --   Perfectos: un galope perfecto
 --   Poderes:   usar un poder
 --   Duelos:    ganar un duelo de flechas (un pique, o el 1º puesto del
---              evento "LAS PALABRAS NO IMPORTAN")
+--              evento "GO BEYOND")
 export type TipoMision = "Carreras" | "Podio" | "Ganar" | "Perfectos" | "Poderes" | "Duelos"
 
 export type Mision = {

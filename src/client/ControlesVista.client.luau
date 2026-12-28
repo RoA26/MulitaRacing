@@ -1,16 +1,20 @@
 --!strict
 -- ControlesVista
 -- Las teclas y botones de la cámara:
---   - cambiar de vista (tercera ↔ primera persona): V, R1 del mando o el botón
+--   - cambiar de vista (tercera ↔ primera persona): T, R1 del mando o el botón
 --     VISTA del celular. Se puede en cualquier momento, también en el lobby;
---   - mirar atrás: Q, L1 del mando o el botón ATRÁS, mientras se mantiene.
--- Ninguna choca con las de siempre (WASD y flechas, Espacio, E, R; A, X, Y,
--- R2, L2 y la cruz del mando).
+--   - mirar atrás: R, L1 del mando o el botón ATRÁS, mientras se mantiene.
+-- Las teclas están en ConfiguracionControles.Teclas (antes eran V y Q).
+-- Ninguna choca con las de siempre (WASD y flechas, Espacio, E, Retroceso;
+-- A, X, Y, R2, L2 y la cruz del mando).
 -- Usa ContextActionService, como todos los controles del juego: así no se
 -- mezclan dos sistemas de entrada distintos.
 
 local ContextActionService = game:GetService("ContextActionService")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
+
+local ConfiguracionControles = require(ReplicatedStorage.Compartido.ConfiguracionControles)
 
 local ControlesTactiles = require(script.Parent.ControlesTactiles)
 local PreferenciasVista = require(script.Parent.PreferenciasVista)
@@ -31,8 +35,9 @@ local function alMirarAtras(_nombre: string, estado: Enum.UserInputState, _entra
 	return Enum.ContextActionResult.Pass
 end
 
-ContextActionService:BindAction("CambiarVista", alCambiarVista, false, Enum.KeyCode.V, Enum.KeyCode.ButtonR1)
-ContextActionService:BindAction("MirarAtras", alMirarAtras, false, Enum.KeyCode.Q, Enum.KeyCode.ButtonL1)
+local Teclas = ConfiguracionControles.Teclas
+ContextActionService:BindAction("CambiarVista", alCambiarVista, false, (Enum.KeyCode :: any)[Teclas.CambiarVista], Enum.KeyCode.ButtonR1)
+ContextActionService:BindAction("MirarAtras", alMirarAtras, false, (Enum.KeyCode :: any)[Teclas.MirarAtras], Enum.KeyCode.ButtonL1)
 
 if ControlesTactiles.activos() then
 	ControlesTactiles.alTocar("Vista", PreferenciasVista.alternarVista)

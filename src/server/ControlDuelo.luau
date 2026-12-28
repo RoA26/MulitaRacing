@@ -2,7 +2,7 @@
 -- ControlDuelo
 -- Los duelos de flechas en el servidor (las reglas están en ReglasDuelo y los
 -- números en ConfiguracionDuelo). Hay dos, y nunca a la vez:
---   - El evento "LAS PALABRAS NO IMPORTAN": una vez por carrera, cuando el
+--   - El evento "GO BEYOND": una vez por carrera, cuando el
 --     que va primero pasa un punto al azar de la mitad de la carrera. Entran
 --     todos los que siguen corriendo.
 --   - El poder "¡PIQUE!": ControlPoderes llama a ControlDuelo.retar, que mete

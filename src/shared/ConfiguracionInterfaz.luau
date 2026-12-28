@@ -124,7 +124,7 @@ local ConfiguracionInterfaz = {
 		ColorFondo = Color3.fromRGB(20, 20, 20),
 		-- Aviso grande en el centro ("¡Pulgas! Volante invertido").
 		TamanoTextoAviso = 34,
-		AnchoAviso = 600,
+		AnchoAviso = 700,
 		AltoAviso = 44,
 		AlturaAviso = 0.25,
 		ColorAvisoPulgas = Color3.fromRGB(255, 170, 90),
@@ -207,7 +207,7 @@ local ConfiguracionInterfaz = {
 	-- Duelo de flechas: aviso, flecha grande, barra de tiempo, franjas del
 	-- pique y resultado.
 	Duelo = table.freeze({
-		-- La frase del aviso ("LAS PALABRAS NO IMPORTAN" o "¡PIQUE!"). Arriba:
+		-- La frase del aviso ("GO BEYOND" o "¡PIQUE!"). Arriba:
 		-- mientras dura el duelo sigues manejando y el camino se tiene que ver.
 		AlturaFrase = 0.12,
 		TamanoFrase = 54,

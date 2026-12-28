@@ -80,7 +80,7 @@ local TEXTOS: { [string]: { [Dispositivo]: string } } = {
 		tactil = "Cada galope gasta estamina. A tiempo justo = turbo perfecto",
 	},
 	Reaparecer = {
-		teclado = "¿Atascado? R te devuelve al último punto de control",
+		teclado = "¿Atascado? Retroceso te devuelve al último punto de control",
 		mando = "¿Atascado? Y te devuelve al último punto de control",
 		tactil = "¿Atascado? VOLVER te devuelve al último punto de control",
 	},

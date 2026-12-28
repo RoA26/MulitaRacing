@@ -158,13 +158,13 @@ local Bostezo = {
 	Color = Color3.fromRGB(170, 140, 230),
 }
 
--- La gorra del Pupi: mientras dura, ningún poder de otro te toca. Corredor,
+-- La gorra del difunto Pupi: mientras dura, ningún poder de otro te toca. Corredor,
 -- mula y carreta brillan con colores que cambian suave y dejan una estela; en
 -- el último tramo el brillo se apaga poco a poco para avisar que se termina.
 -- (Es el mismo poder de inmunidad que antes era el poncho.)
 local Gorra = {
-	Nombre = "La gorra del Pupi",
-	Duracion = 4,
+	Nombre = "La gorra del difunto Pupi",
+	Duracion = 5,
 	-- Segundos que tarda una vuelta completa de colores (suave, sin destellos).
 	VueltaColores = 2.5,
 	-- Los últimos segundos, el brillo se apaga de a poco.

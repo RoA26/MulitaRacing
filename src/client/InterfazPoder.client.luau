@@ -59,6 +59,18 @@ esquinas.Parent = recuadro
 
 local textoNombre = ElementosInterfaz.crearTexto("Nombre", "", Estilo.TamanoTextoNombre, recuadro)
 textoNombre.Size = UDim2.new(1, 0, 0.6, 0)
+-- Los nombres largos ("La gorra del difunto Pupi", "Martillo del Trueno") no
+-- entran a ese tamaño: la letra se achica sola hasta que entren, sin pasar
+-- del tamaño normal.
+textoNombre.TextScaled = true
+local tamanoNombre = Instance.new("UITextSizeConstraint")
+tamanoNombre.MaxTextSize = Estilo.TamanoTextoNombre
+tamanoNombre.Parent = textoNombre
+local margenNombre = Instance.new("UIPadding")
+margenNombre.PaddingLeft = UDim.new(0, 8)
+margenNombre.PaddingRight = UDim.new(0, 8)
+margenNombre.PaddingTop = UDim.new(0, 4)
+margenNombre.Parent = textoNombre
 local textoTecla = ElementosInterfaz.crearTexto(
 	"Tecla",
 	"",
@@ -108,7 +120,7 @@ local function actualizar(dt: number)
 		aviso.Text = "¡Bostezo! Te dio sueño: vas más lento"
 		aviso.TextColor3 = Estilo.ColorAvisoSueno
 	elseif m ~= nil and activo(m, "ProtegidaHasta") and m:GetAttribute("EnDuelo") ~= true then
-		aviso.Text = "¡Gorra del Pupi! Ningún poder te toca"
+		aviso.Text = "Gorra del difunto Pupi: intocable"
 		aviso.TextColor3 = Estilo.ColorAvisoGorra
 	elseif m ~= nil and activo(m, "RebufoHasta") then
 		-- Detrás de un rival: el rebufo (lo decide el servidor).

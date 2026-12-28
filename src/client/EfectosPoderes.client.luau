@@ -3,7 +3,7 @@
 -- Lo que se ve de algunos poderes, dibujado en cada pantalla (no en el
 -- servidor: así no gasta red). El servidor solo marca atributos en la mulita
 -- y avisa por AvisoEfecto; aquí no se decide nada.
---   - La gorra del Pupi (atributo ProtegidaHasta): corredor, mula y carreta
+--   - La gorra del difunto Pupi (atributo ProtegidaHasta): corredor, mula y carreta
 --     se tiñen de colores que cambian suave, con una luz del mismo color;
 --     dejan estela y el conductor lleva una gorra. En el último tramo el
 --     brillo se apaga de a poco.
@@ -60,7 +60,7 @@ local function soldar(a: BasePart, b: BasePart, c0: CFrame)
 	union.Parent = b
 end
 
--- ── La gorra del Pupi ──────────────────────────────────────────────────────
+-- ── La gorra del difunto Pupi ──────────────────────────────────────────────────────
 -- La pieza de la mulita es una caja invisible (la física); lo que se ve son
 -- sus piezas hijas (mula, carreta, conductor). Por eso el brillo tiñe esas
 -- piezas hacia el color del momento (y al final les devuelve su color), y una

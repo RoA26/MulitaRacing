@@ -5,7 +5,7 @@
 --     ojos del conductor);
 --   - movimiento: "Normal", "Suave" o "Quieta" (cuánto se mueve la cámara por
 --     cosas que no hacen falta: rebote, vaivén, temblores);
---   - mirando atrás: mientras se mantiene Q, L1 o el botón ATRÁS.
+--   - mirando atrás: mientras se mantiene R, L1 o el botón ATRÁS.
 -- Lo usan la cámara (CamaraMulita), lo que se esconde en primera persona
 -- (TransparenciaCamara), los controles (ControlesVista) y Opciones.
 -- ¿Por qué un módulo aparte? Así la tecla, el botón del celular y la fila de
