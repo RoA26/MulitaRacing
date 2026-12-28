@@ -948,3 +948,46 @@ y cambiarla si no convence.
         persona gana claramente, se puede bajar un poco su altura.
     - Rendimiento: igual en las dos vistas (unos 31-34 cuadros por segundo
       en Studio con 8 carromulas, como antes).
+
+125. **Práctica de la primera vez** (ServicioPractica, PracticaCliente,
+    ConfiguracionPractica; tanda 18).
+    - **Dónde**: en el corral del lobby, mientras se espera la carrera. Así
+      no hace falta una pista nueva ni esperar a que termine una carrera.
+    - **Qué enseña, haciéndolo**, en 5 pasos: manejar pasando por 3 arcos,
+      un galope perfecto (si sale mal, se llena la estamina y se repite),
+      agarrar una caja y usar el poder (siempre el Globo, que se ve bien y
+      no molesta a nadie), un duelo de flechas solo (8 flechas) y un Triple
+      acierto. Usa las mismas pantallas y reglas que la carrera, así lo que
+      se aprende es lo de verdad.
+    - **Sin premios**: no da monedas ni avanza misiones. Quien practica no
+      cuenta para la largada (ServicioSala.presentes): si está solo, el
+      lobby espera; si hay otros, la carrera sale sin él.
+    - **Se recuerda** en los datos guardados (la ayuda "Practica"), al
+      terminarla o saltarla. Empieza sola una vez, solo si nunca se vio.
+      Se repite desde Opciones ("Práctica: repetir"); durante una carrera
+      dice "al terminar" y no hace nada.
+    - El servidor hace la caja, decide si la agarraste (por distancia) y
+      juzga el duelo y el triple. Los arcos son solo de tu pantalla: son
+      para aprender a manejar, no dan nada.
+
+126. **Ayudas de la primera vez y botón según el dispositivo**
+    (ConfiguracionAyudas, Dispositivo, Tutorial; tanda 18).
+    - La primera vez que te toca cada poder o duelo, arriba sale una línea
+      con qué hace y su botón. Se guarda cuál viste (en los datos, limpiado
+      por el servidor) y no se repite. Va en el mismo cartel de los
+      consejos de la primera carrera, arriba al centro y angosto, que no
+      tapa la pista.
+    - Los consejos viejos de "poder", "pique" y "duelo" se quitaron: los
+      reemplazan estas ayudas.
+    - **Qué dispositivo**: se usa `UserInputService.PreferredInput` (lo que
+      recomienda Roblox ahora) y no LastInputType ni TouchEnabled. Si
+      están los botones del celular, manda "táctil".
+    - Durante la práctica no salen (la práctica tiene su panel), así la
+      ayuda queda para la primera carrera de verdad.
+
+127. **Límite de mensajes por conexión** (LimiteMensajes; tanda 18).
+    Antes había una cubeta por remoto y jugador. El botón del poder lo
+    escuchan dos módulos (los poderes y la práctica) y cada toque gastaba
+    dos veces: con toques rápidos del Triple acierto se perdían. Ahora cada
+    `conectar` tiene su propia cubeta. Un tramposo no gana nada: cada
+    oyente sigue limitado igual.

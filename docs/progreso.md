@@ -1433,3 +1433,50 @@ velocidad ni diseños.
 - Las medidas de cuadros/s de la primera tanda de carreras se tiraron: el
   piloto automático cambiaba una copia de la preferencia, no la del juego,
   y todas esas carreras eran en tercera persona.
+
+## Decimoctava tanda — que se entienda y que no falle
+
+Detalle en decisiones.md, entradas 125 a 127, y en auditoria.md ("Auditoría
+de lo nuevo desde la copa"). Sin mecánicas, pistas ni diseños nuevos.
+
+1. **Práctica de la primera vez** en el corral, en 5 pasos: manejar por 3
+   arcos, un galope perfecto, agarrar una caja y usar el poder, un duelo de
+   flechas y un Triple acierto. Empieza sola la primera vez, se puede saltar,
+   se recuerda en tus datos y se repite desde Opciones ("Práctica: repetir").
+   No da premios y quien practica no cuenta para la largada.
+2. **Ayudas de la primera vez**: la primera vez que te toca cada poder o
+   duelo, arriba sale una línea con qué hace y su botón según juegues con
+   teclado, mando o celular. Se guarda y no se repite. Los botones del
+   poder, el duelo y el Triple acierto también cambian según el dispositivo.
+3. **Textos** revisados: los 47 textos de ayudas y práctica entran en dos
+   líneas (medido); sin teclas viejas (la Q que queda es la de mirar atrás);
+   "punto de control" en vez de "checkpoint".
+4. **Auditoría** de lo nuevo desde la copa: dos arreglos (límite de mensajes
+   por conexión; ayudas que no salen en la práctica) y 6 cosas menores
+   anotadas.
+5. **Guía para probar con amigos** reescrita: cómo invitar, qué probar en 20
+   minutos y qué preguntarles.
+
+### Probado en Studio
+- La práctica completa con piloto automático: 3 arcos, galope perfecto,
+  caja, poder usado con la E de verdad, duelo (8 de 8), Triple acierto (3
+  de 3) y el final. Queda "Practica" en los datos y al volver a entrar no
+  empieza sola. Repetir desde Opciones y "Saltar práctica" funcionan; el
+  lobby espera mientras el único jugador practica.
+- Reaparecer en medio de un duelo, agarrar otro poder durante un Triple
+  acierto y cambiar de vista tres veces en un salto del Cielo: sin errores.
+- **3 copas seguidas con IA** (12 carreras, 161 poderes usados, 17 duelos):
+  0 errores. Memoria Luau del cliente entre 862 y 915 MB sin subir; objetos
+  en el mundo iguales cada vez que se vuelve a una pista (Volcán 3215,
+  3210, 3205). Cuadros/s entre 30 y 39, salvo una carrera en 26 mientras
+  corrían las comprobaciones en la misma computadora.
+- **Guardado**: monedas, skins, skin equipada y récords se guardan al salir
+  (con el servidor andando) y se cargan iguales al volver. Al final la
+  cuenta de prueba quedó exactamente como estaba antes de esta tanda
+  (5853 monedas, skin Nieve, sin ayudas vistas).
+- Captura: practica-arcos.jpg.
+
+### Sin probar
+- La práctica en un celular o con mando de verdad (los textos por
+  dispositivo se eligen con PreferredInput, que en Studio da teclado).
+- Dos personas a la vez: una practicando y otra corriendo.

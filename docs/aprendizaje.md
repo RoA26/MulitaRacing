@@ -1106,3 +1106,17 @@ Cancel.
 misma tabla a todos los scripts del juego, pero el código que corremos para
 probar desde afuera carga otra copia. Cambiar esa copia no cambia el juego:
 para probar de verdad hay que usar el juego como un jugador (teclas, clics).
+
+**PreferredInput**: `UserInputService.PreferredInput` dice con qué juega la
+persona (teclado y ratón, mando o pantalla táctil) y cambia si agarra otro.
+Es lo que Roblox recomienda para elegir qué botón mostrar, en vez de mirar
+la última tecla apretada.
+
+**Medir un texto antes de mostrarlo**: `TextService:GetTextBoundsAsync`
+dice cuánto alto ocupa un texto con una letra, un tamaño y un ancho dados.
+Con eso comprobamos que todas las ayudas entren en dos líneas sin cortarse.
+
+**Una tabla vacía como llave única**: `local llave = {}` crea una tabla que
+no es igual a ninguna otra. Sirve como nombre único para guardar cosas: el
+límite de mensajes usa una por cada conexión, así dos oyentes del mismo
+remoto no comparten la cuenta.
