@@ -1900,8 +1900,7 @@ comprobé que el último cambio había llegado a Studio.
 - Cómo se ve: capturas, colores, si la pantalla se lee y los botones de
   votación con 6 pistas. Studio no dibujaba.
 - Manejar de verdad en el peralte con teclado; celular y mando.
-- **La cuenta de prueba no quedó como antes**: tiene 15 monedas más
-  (5993) y la ayuda "Pulgas" marcada como vista. La copia del principio
-  está, pero Studio no deja escribir en el almacén desde el asistente.
+- (La cuenta de prueba quedó igual que antes: guardé una copia al empezar
+  y la devolví desde un servidor de Play; 5978 monedas.)
 - Los fuegos artificiales no tienen sonido, y la música del óvalo es la
   del Volcán.
