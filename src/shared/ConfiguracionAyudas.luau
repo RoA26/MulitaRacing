@@ -8,8 +8,8 @@
 -- En los textos, {b} es el botón del poder y {f} cómo se responden las flechas,
 -- según con qué juegues (teclado, mando o celular).
 
--- Una ayuda por poder (el nombre del poder, como en ConfiguracionPoderes) y
--- por tipo de duelo.
+-- Una ayuda por poder (el nombre del poder, como en ConfiguracionPoderes),
+-- por tipo de duelo y por evento de la carrera (meteorito y rebufo).
 local TEXTOS: { [string]: string } = {
 	Rebuzno = "Rebuzno: {b} y empujas a los que están cerca",
 	Penon = "Peñón: {b} y rueda derecho hasta chocar con alguien o un muro",
@@ -26,6 +26,9 @@ local TEXTOS: { [string]: string } = {
 	Caldero = "Caldero: {b} y te salva de un golpe",
 	DueloPique = "Duelo: {f} hacia donde apunta cada flecha",
 	DueloEvento = "Duelo de todos: {f} hacia donde apunta cada flecha",
+	-- Los eventos de la carrera (no son poderes).
+	Meteorito = "¡Meteorito! Sal del círculo rojo antes de que caiga",
+	Rebufo = "Rebufo: detrás de un rival vas un poco más rápido; ¡pásalo!",
 }
 
 -- La práctica de la primera vez.
@@ -46,9 +49,13 @@ local ConfiguracionAyudas = {
 	-- El botón del poder y las flechas, según con qué se juega.
 	BotonPoder = table.freeze({ teclado = "E", mando = "X", tactil = "PODER" }),
 	Flechas = table.freeze({
-		teclado = "flechas o WASD",
 		mando = "la cruz del mando",
-		tactil = "desliza el dedo",
+		tactil = "desliza el dedo a la derecha",
+	}),
+	-- En el teclado responden las teclas que NO manejan (opción "Manejo").
+	RespuestaTeclado = table.freeze({
+		WASD = "las flechas",
+		Flechas = "W A S D",
 	}),
 
 	-- Segundos que se ve cada ayuda.

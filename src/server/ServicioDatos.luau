@@ -44,6 +44,7 @@ local EquiparSkin = Remotos:WaitForChild("EquiparSkin") :: RemoteEvent
 local ResultadoTienda = Remotos:WaitForChild("ResultadoTienda") :: RemoteEvent
 local AvisoProgreso = Remotos:WaitForChild("AvisoProgreso") :: RemoteEvent
 local MarcarAyuda = Remotos:WaitForChild("MarcarAyuda") :: RemoteEvent
+local ElegirManejo = Remotos:WaitForChild("ElegirManejo") :: RemoteEvent
 
 local ServicioDatos = {}
 
@@ -169,6 +170,8 @@ local function publicar(jugador: Player, registro: Registro)
 		end
 	end
 	jugador:SetAttribute("Ayudas", table.concat(vistas, ","))
+	-- La opción "Manejo" (la pantalla la lee en PreferenciasManejo).
+	jugador:SetAttribute("Manejo", datos.Manejo or "WASD")
 end
 
 -- Cambia los datos del jugador (ya validados) y los marca para guardar.
@@ -212,6 +215,7 @@ local function cargar(jugador: Player)
 	datos.Records = ReglasProgreso.normalizarRecords(guardado.Records, nombresPistas, Progreso)
 	datos.Misiones = ReglasProgreso.normalizarMisiones(guardado.Misiones, hoy(), Progreso)
 	datos.Ayudas = ReglasTienda.normalizarAyudas(guardado.Ayudas, ConfiguracionAyudas.Claves)
+	datos.Manejo = ReglasTienda.normalizarManejo(guardado.Manejo)
 	local registro: Registro = {
 		datos = datos,
 		cargado = bien,
@@ -303,6 +307,19 @@ function ServicioDatos.marcarAyuda(jugador: Player, clave: any)
 		return
 	end
 	local nuevos = ReglasTienda.marcarAyuda(registro.datos, clave, ConfiguracionAyudas.Claves)
+	if nuevos ~= nil then
+		cambiar(jugador, registro, nuevos)
+	end
+end
+
+-- Guarda la opción "Manejo" que eligió en Opciones (solo "WASD" o
+-- "Flechas"; lo demás se ignora).
+function ServicioDatos.elegirManejo(jugador: Player, opcion: any)
+	local registro = registros[jugador]
+	if registro == nil then
+		return
+	end
+	local nuevos = ReglasTienda.elegirManejo(registro.datos, opcion)
 	if nuevos ~= nil then
 		cambiar(jugador, registro, nuevos)
 	end
@@ -478,6 +495,7 @@ function ServicioDatos.iniciar()
 	LimiteMensajes.conectar(ComprarSkin, alComprar)
 	LimiteMensajes.conectar(EquiparSkin, alEquipar)
 	LimiteMensajes.conectar(MarcarAyuda, ServicioDatos.marcarAyuda)
+	LimiteMensajes.conectar(ElegirManejo, ServicioDatos.elegirManejo)
 end
 
 return ServicioDatos

@@ -23,12 +23,14 @@ local Dispositivo = require(script.Parent.Dispositivo)
 local ElementosInterfaz = require(script.Parent.ElementosInterfaz)
 local EscalaInterfaz = require(script.Parent.EscalaInterfaz)
 local MiMulita = require(script.Parent.MiMulita)
+local PreferenciasManejo = require(script.Parent.PreferenciasManejo)
 
 local Estilo = ConfiguracionInterfaz.Tutorial
 local jugador = Players.LocalPlayer
 local EstadoPartida = ReplicatedStorage:WaitForChild("EstadoPartida")
 local ResultadoGalope = ReplicatedStorage:WaitForChild("Remotos"):WaitForChild("ResultadoGalope") :: RemoteEvent
 local AvisoDuelo = ReplicatedStorage:WaitForChild("Remotos"):WaitForChild("AvisoDuelo") :: RemoteEvent
+local AvisoEfecto = ReplicatedStorage:WaitForChild("Remotos"):WaitForChild("AvisoEfecto") :: RemoteEvent
 local MarcarAyuda = ReplicatedStorage:WaitForChild("Remotos"):WaitForChild("MarcarAyuda") :: RemoteEvent
 
 local mulita: BasePart? = nil
@@ -142,7 +144,7 @@ local function textoDe(nombre: string, tipo: Dispositivo): string
 	end
 	local texto = ConfiguracionAyudas.Textos[clave] or ""
 	texto = string.gsub(texto, "{b}", ConfiguracionAyudas.BotonPoder[tipo])
-	texto = string.gsub(texto, "{f}", ConfiguracionAyudas.Flechas[tipo])
+	texto = string.gsub(texto, "{f}", PreferenciasManejo.textoRespuesta(tipo))
 	return texto
 end
 
@@ -166,12 +168,24 @@ AvisoDuelo.OnClientEvent:Connect(function(que: any, datos: any)
 	end
 end)
 
--- La primera vez que te toca cada poder (en carrera o en la práctica).
+-- El primer meteorito que ves venir (mientras corres): cómo se esquiva.
+AvisoEfecto.OnClientEvent:Connect(function(tipo: any)
+	if tipo == "MeteoritoAviso" and jugador:GetAttribute("Corriendo") == true then
+		pedirAyuda("Meteorito")
+	end
+end)
+
+-- La primera vez que te toca cada poder (en carrera o en la práctica), y
+-- la primera vez que vas en el rebufo de alguien.
 RunService.Heartbeat:Connect(function()
 	local m = mulita
 	local poder = if m ~= nil then m:GetAttribute("Poder") else nil
 	if typeof(poder) == "string" then
 		pedirAyuda(poder)
+	end
+	local rebufo = if m ~= nil then m:GetAttribute("RebufoHasta") else nil
+	if typeof(rebufo) == "number" and Reloj.ahora() < rebufo then
+		pedirAyuda("Rebufo")
 	end
 end)
 

@@ -7,10 +7,16 @@
 --     queda; se pone verde o roja según lo que diga el servidor;
 --   - en el pique, franjas inclinadas a la izquierda con cada participante;
 --   - el resultado.
--- Se responde con flechas, WASD o la cruz del mando; en el celular,
--- deslizando el dedo en cualquier dirección y lugar de la pantalla (una capa
--- transparente encima de todo recibe el dedo, así no se aprietan otros
--- botones ni se mueve nada más).
+-- Mientras respondes sigues manejando tu mulita:
+--   - teclado: responden las teclas que NO elegiste en Opciones → "Manejo"
+--     (con WASD, la de siempre, responden las flechas; con Flechas, WASD);
+--     las elegidas manejan (PreferenciasManejo);
+--   - mando: responde la cruz; la palanca maneja;
+--   - celular: se responde deslizando el dedo en la mitad DERECHA de la
+--     pantalla (una capa transparente recibe el dedo y los botones de ese
+--     lado se esconden); los de la izquierda siguen girando, con los dos
+--     dedos a la vez.
+-- La flecha grande muestra la tecla que toca: ▲ o W, según la opción.
 -- Sin destellos: lo que aparece entra suave, y con "efectos reducidos" la
 -- pantalla se oscurece menos, no pierde color y las flechas no hacen "pop".
 -- Cada respuesta se manda al servidor, que es quien decide si vale.
@@ -27,12 +33,13 @@ local ConfiguracionDuelo = require(ReplicatedStorage.Compartido.ConfiguracionDue
 local ConfiguracionInterfaz = require(ReplicatedStorage.Compartido.ConfiguracionInterfaz)
 local Formato = require(ReplicatedStorage.Compartido.Formato)
 local Reloj = require(ReplicatedStorage.Compartido.Reloj)
-local ConfiguracionAyudas = require(ReplicatedStorage.Compartido.ConfiguracionAyudas)
 local ControlesTactiles = require(script.Parent.ControlesTactiles)
 local Dispositivo = require(script.Parent.Dispositivo)
 local ElementosInterfaz = require(script.Parent.ElementosInterfaz)
 local EscalaInterfaz = require(script.Parent.EscalaInterfaz)
 local PreferenciasEfectos = require(script.Parent.PreferenciasEfectos)
+local PreferenciasManejo = require(script.Parent.PreferenciasManejo)
+local ReglasManejo = require(ReplicatedStorage.Compartido.ReglasManejo)
 
 local C = ConfiguracionDuelo
 local Estilo = ConfiguracionInterfaz.Duelo
@@ -45,21 +52,16 @@ local AvisoDuelo = Remotos:WaitForChild("AvisoDuelo") :: RemoteEvent
 -- Cómo se dibuja cada flecha. Triángulos: la letra GothamBold los tiene (las
 -- flechas finas "↑" podrían salir como un cuadradito vacío).
 local DIBUJO: { [string]: string } = { Arriba = "▲", Derecha = "▶", Abajo = "▼", Izquierda = "◀" }
--- Qué teclas son cada flecha.
-local TECLAS: { [Enum.KeyCode]: string } = {
-	[Enum.KeyCode.Up] = "Arriba",
-	[Enum.KeyCode.W] = "Arriba",
-	[Enum.KeyCode.DPadUp] = "Arriba",
-	[Enum.KeyCode.Right] = "Derecha",
-	[Enum.KeyCode.D] = "Derecha",
-	[Enum.KeyCode.DPadRight] = "Derecha",
-	[Enum.KeyCode.Down] = "Abajo",
-	[Enum.KeyCode.S] = "Abajo",
-	[Enum.KeyCode.DPadDown] = "Abajo",
-	[Enum.KeyCode.Left] = "Izquierda",
-	[Enum.KeyCode.A] = "Izquierda",
-	[Enum.KeyCode.DPadLeft] = "Izquierda",
-}
+-- Si en el teclado responde WASD (opción "Flechas"), se muestra la letra.
+local LETRA: { [string]: string } = { Arriba = "W", Derecha = "D", Abajo = "S", Izquierda = "A" }
+
+-- Cómo se dibuja la flecha que toca, según con qué se juega y la opción.
+local function dibujo(simbolo: string): string
+	if Dispositivo.actual() == "teclado" and PreferenciasManejo.opcion() == "Flechas" then
+		return LETRA[simbolo] or "?"
+	end
+	return DIBUJO[simbolo] or "?"
+end
 
 -- ── Pantalla ─────────────────────────────────────────────────────────────────
 local pantalla = Instance.new("ScreenGui")
@@ -81,10 +83,12 @@ oscuro.ZIndex = 1
 oscuro.Parent = pantalla
 
 -- La capa transparente que recibe el dedo en el celular (encima de los otros
--- botones, debajo de lo que se dibuja del duelo).
+-- botones, debajo de lo que se dibuja del duelo). Solo la mitad derecha: en
+-- la izquierda siguen los botones de girar.
 local capaDedo = Instance.new("TextButton")
 capaDedo.Name = "CapaDedo"
-capaDedo.Size = UDim2.fromScale(1, 1)
+capaDedo.Position = UDim2.fromScale(0.5, 0)
+capaDedo.Size = UDim2.fromScale(0.5, 1)
 capaDedo.BackgroundTransparency = 1
 capaDedo.Text = ""
 capaDedo.AutoButtonColor = false
@@ -146,10 +150,12 @@ barra.BackgroundColor3 = Estilo.ColorBarra
 barra.BorderSizePixel = 0
 barra.ZIndex = 6
 barra.Parent = fondoBarra
+-- El contador, a la derecha de la flecha (debajo tapaba el camino).
 local contador = ElementosInterfaz.crearTexto("Contador", "", Estilo.TamanoContador, flecha)
-contador.AnchorPoint = Vector2.new(0.5, 0)
-contador.Position = UDim2.new(0.5, 0, 1, 14 + Estilo.AltoBarra)
-contador.Size = UDim2.fromOffset(420, Estilo.TamanoContador + 8)
+contador.AnchorPoint = Vector2.new(0, 0.5)
+contador.Position = UDim2.new(1, 24, 0.5, 0)
+contador.Size = UDim2.fromOffset(300, Estilo.TamanoContador + 8)
+contador.TextXAlignment = Enum.TextXAlignment.Left
 contador.ZIndex = 5
 
 -- Las franjas del pique.
@@ -270,28 +276,34 @@ local function responder(simbolo: string)
 end
 
 local function alTecla(_accion: string, estado: Enum.UserInputState, entrada: InputObject): Enum.ContextActionResult
-	if estado == Enum.UserInputState.Begin then
-		local simbolo = TECLAS[entrada.KeyCode]
-		if simbolo ~= nil then
-			responder(simbolo)
-		end
+	-- Solo cuentan las teclas que responden con la opción elegida, y nunca
+	-- una que ya estaba apretada al empezar (PreferenciasManejo la bloquea
+	-- hasta que la sueltes). Las que manejan siguen de largo.
+	local simbolo = PreferenciasManejo.respuesta(entrada.KeyCode)
+	if simbolo == nil then
+		return Enum.ContextActionResult.Pass
 	end
-	-- Sink: mientras dura el duelo, estas teclas no hacen otra cosa.
+	if estado == Enum.UserInputState.Begin then
+		responder(simbolo)
+	end
+	-- Sink: mientras dura el duelo, las teclas de responder no hacen otra cosa.
 	return Enum.ContextActionResult.Sink
 end
 
 local function escuchar(si: boolean)
+	PreferenciasManejo.marcarRespondiendo(si)
 	if si then
 		local lista = {}
-		for tecla in TECLAS do
-			table.insert(lista, tecla)
+		for _, nombre in ReglasManejo.Teclas do
+			table.insert(lista, (Enum.KeyCode :: any)[nombre])
 		end
 		ContextActionService:BindActionAtPriority("RespuestaDuelo", alTecla, false, Enum.ContextActionPriority.High.Value, table.unpack(lista))
 	else
 		ContextActionService:UnbindAction("RespuestaDuelo")
 	end
-	-- La capa para deslizar, solo en el celular.
+	-- La capa para deslizar y los botones de la derecha, solo en el celular.
 	capaDedo.Visible = si and ControlesTactiles.activos()
+	ControlesTactiles.modoDuelo(si)
 end
 
 -- Celular: deslizar el dedo. Se anota dónde apoyó cada dedo y, apenas se
@@ -391,10 +403,9 @@ local function alEmpezar(datos: any)
 		armarFranjas(lista)
 		franjas.Visible = true
 	end
-	-- Con qué se responde, según con qué se juega ("flechas o WASD", "la cruz
-	-- del mando", "desliza el dedo").
-	local como = Dispositivo.elegir(ConfiguracionAyudas.Flechas)
-	ayuda.Text = "Responde cada flecha: " .. como
+	-- Con qué se responde, según con qué se juega y la opción ("las
+	-- flechas", "W A S D", "la cruz del mando", "desliza a la derecha").
+	ayuda.Text = "Responde cada flecha: " .. PreferenciasManejo.textoRespuesta(Dispositivo.actual())
 	escuchar(true)
 end
 
@@ -409,7 +420,7 @@ local function alFlecha(indice: any, simbolo: any, cierra: any)
 	ayuda.Text = ""
 	oscurecer(false)
 	flecha.Visible = true
-	flecha.Text = DIBUJO[simbolo] or "?"
+	flecha.Text = dibujo(simbolo)
 	flecha.BackgroundColor3 = Estilo.ColorFlecha
 	pintarContador()
 	if not reducidos() then

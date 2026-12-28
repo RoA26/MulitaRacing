@@ -27,6 +27,9 @@ export type Datos = {
 	-- Ayudas que ya vio (la práctica de la primera vez, la de cada poder y
 	-- cada duelo): clave → true. Ver ConfiguracionAyudas.
 	Ayudas: { [string]: boolean }?,
+	-- La opción "Manejo" ("Flechas"; nil = la de siempre, WASD). Ver
+	-- ReglasManejo.
+	Manejo: string?,
 }
 
 export type ConfigPremios = {
@@ -103,6 +106,7 @@ local function copiar(datos: Datos): Datos
 		Records = datos.Records,
 		Misiones = datos.Misiones,
 		Ayudas = datos.Ayudas,
+		Manejo = datos.Manejo,
 	}
 end
 
@@ -119,6 +123,27 @@ function ReglasTienda.normalizarAyudas(crudo: any, validas: { string }): { [stri
 		end
 	end
 	return limpias
+end
+
+-- La opción "Manejo" guardada, limpia: solo "Flechas" se guarda (la de
+-- siempre, WASD, queda como nil y no ocupa lugar).
+function ReglasTienda.normalizarManejo(crudo: any): string?
+	return if crudo == "Flechas" then "Flechas" else nil
+end
+
+-- Elige la opción "Manejo". Devuelve los datos nuevos, o nil si no hace
+-- falta cambiar nada (lo mismo que ya tenía, o algo que no es una opción).
+function ReglasTienda.elegirManejo(datos: Datos, opcion: any): Datos?
+	if opcion ~= "WASD" and opcion ~= "Flechas" then
+		return nil
+	end
+	local nueva = ReglasTienda.normalizarManejo(opcion)
+	if nueva == datos.Manejo then
+		return nil
+	end
+	local nuevos = copiar(datos)
+	nuevos.Manejo = nueva
+	return nuevos
 end
 
 -- Marca una ayuda como vista. Devuelve los datos nuevos, o nil si no hace

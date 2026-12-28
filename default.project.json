@@ -95,6 +95,9 @@
         "MarcarAyuda": {
           "$className": "RemoteEvent"
         },
+        "ElegirManejo": {
+          "$className": "RemoteEvent"
+        },
         "Practica": {
           "$className": "RemoteEvent"
         }

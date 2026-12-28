@@ -14,12 +14,15 @@ local ConfiguracionControles = {
 		UmbralGatillo = 0.3,
 	}),
 
-	-- ── Manejo automático durante un duelo de flechas ──
-	-- (ver ManejoMulita): a qué distancia adelante mira por la línea central
-	-- (studs) y cuánto gira por cada radián de diferencia (como la IA).
-	DueloAutomatico = table.freeze({
+	-- ── Ayuda suave durante un duelo de flechas ──
+	-- (ver ManejoMulita): si no tocas la dirección, la mulita gira hacia la
+	-- línea central. A qué distancia adelante mira (studs), cuánto gira por
+	-- cada radián de diferencia y el tope del giro (1 = el giro entero de un
+	-- jugador: con menos, la ayuda nunca dobla mejor que manejar bien).
+	AyudaDuelo = table.freeze({
 		DistanciaAdelante = 20,
-		GananciaGiro = 1.5,
+		GananciaGiro = 1.2,
+		GiroMaximo = 0.5,
 	}),
 
 	-- ── Pantalla táctil ──

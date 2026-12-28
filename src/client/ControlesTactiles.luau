@@ -134,6 +134,15 @@ end
 -- Los botones que solo se ven en carrera.
 local SOLO_EN_CARRERA: { [string]: boolean } = { Reaparecer = true, Poder = true, Atras = true }
 
+-- En un duelo de flechas la mitad derecha de la pantalla es para deslizar
+-- (DueloCliente): los botones de ese lado se esconden para que no estorben.
+-- Los de la izquierda (girar) siguen, así se maneja con un dedo y se
+-- responde con el otro.
+local enDuelo = false
+function ControlesTactiles.modoDuelo(si: boolean)
+	enDuelo = si
+end
+
 -- ¿Algún dedo sigue apoyado en este botón? Olvida los dedos que ya se levantaron.
 local function apretado(boton: Boton): boolean
 	for dedo in boton.dedos do
@@ -193,9 +202,12 @@ if activos then
 	RunService.RenderStepped:Connect(function()
 		local corriendo = jugador:GetAttribute("Corriendo") == true
 		for nombre, boton in botones do
-			if SOLO_EN_CARRERA[nombre] then
-				boton.objeto.Visible = corriendo
-				if not corriendo then
+			local lado = DISPOSICION[nombre]
+			local escondidoPorDuelo = enDuelo and not lado.izquierda
+			if SOLO_EN_CARRERA[nombre] or not lado.izquierda then
+				local visible = (corriendo or not SOLO_EN_CARRERA[nombre]) and not escondidoPorDuelo
+				boton.objeto.Visible = visible
+				if not visible then
 					-- Un botón escondido no puede quedar "apretado".
 					table.clear(boton.dedos)
 				end

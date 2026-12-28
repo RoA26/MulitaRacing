@@ -9,6 +9,11 @@
 --   Mando: gatillo derecho acelera, gatillo izquierdo frena, palanca izquierda
 --   (o la cruz) gira. La palanca gira más o menos según cuánto la inclines.
 --   Celular: botones en pantalla (ControlesTactiles); acelera sola.
+-- En un duelo de flechas sigues manejando mientras respondes: las teclas de
+-- la opción "Manejo" manejan y las otras responden (PreferenciasManejo y
+-- ReglasManejo); en el mando, la palanca maneja y la cruz responde; en el
+-- celular, los botones de la izquierda manejan. Si no tocas la dirección, una
+-- ayuda suave te mantiene en la pista.
 
 local ContextActionService = game:GetService("ContextActionService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -20,10 +25,12 @@ local ConfiguracionPista = require(ReplicatedStorage.Compartido.ConfiguracionPis
 local ControlesTactiles = require(script.Parent.ControlesTactiles)
 local ManejoArcade = require(ReplicatedStorage.Compartido.ManejoArcade)
 local MiMulita = require(script.Parent.MiMulita)
+local PreferenciasManejo = require(script.Parent.PreferenciasManejo)
+local ReglasManejo = require(ReplicatedStorage.Compartido.ReglasManejo)
 local RutaPista = require(ReplicatedStorage.Compartido.RutaPista)
 
 local EstadoPartida = ReplicatedStorage:WaitForChild("EstadoPartida")
-local Automatico = ConfiguracionControles.DueloAutomatico
+local Ayuda = ConfiguracionControles.AyudaDuelo
 
 local PedirReaparecer = ReplicatedStorage:WaitForChild("Remotos"):WaitForChild("PedirReaparecer") :: RemoteEvent
 
@@ -45,16 +52,12 @@ MiMulita.alAparecer(function(nueva: BasePart)
 	mulita = nueva
 end)
 
--- ¿Está apretada alguna de las dos teclas? (por ejemplo W o flecha arriba)
-local function apretada(tecla1: Enum.KeyCode, tecla2: Enum.KeyCode): boolean
-	return UserInputService:IsKeyDown(tecla1) or UserInputService:IsKeyDown(tecla2)
-end
-
 local Mando = ConfiguracionControles.Mando
 local MANDO = Enum.UserInputType.Gamepad1
 
 -- Lo que dice el mando: giro (-1 a 1, como el teclado: + = izquierda),
--- acelerar y frenar. Sin mando conectado, todo en cero.
+-- acelerar y frenar. Sin mando conectado, todo en cero. (La cruz se lee con
+-- las teclas, en PreferenciasManejo: en un duelo responde en vez de girar.)
 local function leerMando(): (number, boolean, boolean)
 	if not UserInputService:GetGamepadConnected(MANDO) then
 		return 0, false, false
@@ -80,23 +83,18 @@ local function leerMando(): (number, boolean, boolean)
 			frenar = entrada.Position.Z > Mando.UmbralGatillo
 		end
 	end
-	if UserInputService:IsGamepadButtonDown(MANDO, Enum.KeyCode.DPadLeft) then
-		giro += 1
-	end
-	if UserInputService:IsGamepadButtonDown(MANDO, Enum.KeyCode.DPadRight) then
-		giro -= 1
-	end
 	return giro, acelerar, frenar
 end
 
 -- ── Cada cuadro ─────────────────────────────────────────────────────────────
 -- PreSimulation se dispara justo ANTES de que Roblox calcule la física del
 -- cuadro: es el mejor momento para decirle a la mulita qué velocidad tener.
--- ── Manejo automático durante un duelo de flechas ──
--- Mientras aprietas flechas no puedes manejar: la mulita sigue sola la línea
--- central de la pista (la misma que sigue la IA), así no se va contra un muro
--- ni se cae. Los puntos se leen de ConfiguracionPista (la pista actual la dice
--- EstadoPartida.Pista) y se guardan para no rearmarlos en cada cuadro.
+-- ── Ayuda suave durante un duelo de flechas ──
+-- Mientras respondes puede que no toques la dirección: entonces la mulita
+-- gira hacia la línea central de la pista (la misma que sigue la IA), con un
+-- tope, así no se va contra un muro. En cuanto giras, mandas tú. Los puntos
+-- se leen de ConfiguracionPista (la pista actual la dice EstadoPartida.Pista)
+-- y se guardan para no rearmarlos en cada cuadro.
 local pistaGuardada: string? = nil
 local xs: { number } = {}
 local zs: { number } = {}
@@ -120,17 +118,17 @@ end
 -- El giro para seguir la pista. Si la mulita está lejos de la línea central
 -- (más que medio camino: va por un atajo, que es un puente recto), sigue
 -- derecho en vez de doblar hacia la pista y caerse del puente.
-local function giroAutomatico(m: BasePart): number
+local function giroHaciaPista(m: BasePart): number
 	local lx, lz = lineaCentral()
 	if #lx < 2 then
 		return 0
 	end
 	local p = m.Position
-	local tx, tz, lateral = RutaPista.objetivo(lx, lz, p.X, p.Z, Automatico.DistanciaAdelante)
+	local tx, tz, lateral = RutaPista.objetivo(lx, lz, p.X, p.Z, Ayuda.DistanciaAdelante)
 	if lateral > ConfiguracionPista.Ancho / 2 then
 		return 0
 	end
-	return RutaPista.giro(estado.rumbo, RutaPista.angulo(tx - p.X, tz - p.Z), Automatico.GananciaGiro)
+	return RutaPista.giro(estado.rumbo, RutaPista.angulo(tx - p.X, tz - p.Z), Ayuda.GananciaGiro)
 end
 
 local function alSimular(dt: number)
@@ -140,18 +138,10 @@ local function alSimular(dt: number)
 		return
 	end
 
-	-- Si el jugador está escribiendo en el chat, ignoramos las teclas (si no,
-	-- escribir "sow" movería la mulita).
-	local escribiendo = UserInputService:GetFocusedTextBox() ~= nil
-	local giro = 0
-	if not escribiendo and apretada(Enum.KeyCode.A, Enum.KeyCode.Left) then
-		giro += 1
-	end
-	if not escribiendo and apretada(Enum.KeyCode.D, Enum.KeyCode.Right) then
-		giro -= 1
-	end
-	local acelerar = not escribiendo and apretada(Enum.KeyCode.W, Enum.KeyCode.Up)
-	local frenar = not escribiendo and apretada(Enum.KeyCode.S, Enum.KeyCode.Down)
+	-- Las teclas (y la cruz del mando), según la opción "Manejo" y si estás
+	-- en un duelo. Mientras escribes en el chat, ninguna.
+	local enDuelo = PreferenciasManejo.enDuelo(m)
+	local giro, acelerar, frenar = PreferenciasManejo.teclas(enDuelo)
 
 	-- Se suma el mando: si alguien usa los dos a la vez, cuenta cualquiera.
 	local giroMando, acelerarMando, frenarMando = leerMando()
@@ -167,10 +157,10 @@ local function alSimular(dt: number)
 		acelerar = acelerar or (ConfiguracionControles.Tactil.AceleraSola and not frenarTactil)
 	end
 
-	-- En un duelo de flechas las flechas y WASD responden el duelo (lo marca
-	-- el servidor en el atributo EnDuelo): la mulita maneja sola.
-	if m:GetAttribute("EnDuelo") == true then
-		giro, acelerar, frenar = giroAutomatico(m), true, false
+	-- En un duelo, si no tocas la dirección, la ayuda suave gira hacia la
+	-- pista (con tope: nunca mejor que manejar bien).
+	if enDuelo and math.abs(giro) < 1e-3 then
+		giro = ReglasManejo.ayuda(0, giroHaciaPista(m), Ayuda.GiroMaximo)
 	end
 
 	local entradas: ManejoArcade.Entradas = {

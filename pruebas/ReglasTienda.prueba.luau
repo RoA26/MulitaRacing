@@ -186,4 +186,17 @@ prueba.igual(ReglasTienda.marcarAyuda(base, 5, validas), nil, "clave que no es t
 local sumados = ReglasTienda.sumar(conAyuda :: any, 10, C)
 prueba.comprobar((sumados.Ayudas :: any).Globo == true, "las ayudas pasan a la copia al sumar monedas")
 
+-- ── Opción "Manejo" ──
+prueba.igual(ReglasTienda.normalizarManejo("Flechas"), "Flechas", "Flechas se guarda")
+prueba.igual(ReglasTienda.normalizarManejo("WASD"), nil, "WASD es la de siempre: no ocupa lugar")
+prueba.igual(ReglasTienda.normalizarManejo({}), nil, "algo roto: la de siempre")
+local conFlechas = ReglasTienda.elegirManejo(base, "Flechas")
+prueba.igual(conFlechas and conFlechas.Manejo, "Flechas", "elige Flechas")
+prueba.igual(base.Manejo, nil, "no cambia los datos originales")
+prueba.igual(ReglasTienda.elegirManejo(conFlechas :: any, "Flechas"), nil, "la misma: nada que cambiar")
+prueba.igual(ReglasTienda.elegirManejo(base, "Volante"), nil, "una opción que no existe se ignora")
+local deVuelta = ReglasTienda.elegirManejo(conFlechas :: any, "WASD")
+prueba.comprobar(deVuelta ~= nil and deVuelta.Manejo == nil, "vuelve a WASD")
+prueba.igual(ReglasTienda.sumar(conFlechas :: any, 5, C).Manejo, "Flechas", "la opción pasa a la copia al sumar monedas")
+
 prueba.terminar()

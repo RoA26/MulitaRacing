@@ -27,6 +27,7 @@ local ElementosInterfaz = require(script.Parent.ElementosInterfaz)
 local EscalaInterfaz = require(script.Parent.EscalaInterfaz)
 local MiMulita = require(script.Parent.MiMulita)
 local PedidoPractica = require(script.Parent.PedidoPractica)
+local PreferenciasManejo = require(script.Parent.PreferenciasManejo)
 
 local C = ConfiguracionPractica
 local jugador = Players.LocalPlayer
@@ -371,7 +372,7 @@ RunService.Heartbeat:Connect(function()
 	local tipo = Dispositivo.actual()
 	local base = TEXTOS[paso][tipo]
 	base = string.gsub(base, "{b}", ConfiguracionAyudas.BotonPoder[tipo])
-	base = string.gsub(base, "{f}", ConfiguracionAyudas.Flechas[tipo])
+	base = string.gsub(base, "{f}", PreferenciasManejo.textoRespuesta(tipo))
 	if paso == "Manejar" and #arcos > 0 then
 		base ..= string.format(" (%d/%d)", math.min(arcoSiguiente - 1, #arcos), #arcos)
 	end
