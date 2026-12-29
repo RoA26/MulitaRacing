@@ -169,6 +169,21 @@ local function cerrarAnillo()
 	anillo.Visible = false
 end
 
+-- Vive200 (lo decide el servidor: Vive200Hasta, y Vive200Pausa durante GO
+-- BEYOND). Mientras dura, el galope no gasta estamina ni espera, y el
+-- siguiente anillo se abre solo: después de cada toque y de cada anillo
+-- perdido. Lo abre esta pantalla mandando IniciarGalope, como siempre: si
+-- lo abriera el servidor, el lag correría el momento perfecto.
+local function conVive200(m: BasePart): boolean
+	local hasta = m:GetAttribute("Vive200Hasta")
+	return typeof(hasta) == "number" and Reloj.ahora() < hasta and m:GetAttribute("Vive200Pausa") == nil
+end
+
+local function abrirAnillo()
+	inicioAnillo = os.clock()
+	IniciarGalope:FireServer()
+end
+
 -- ── Barra espaciadora ───────────────────────────────────────────────────────
 local function alGalopar(_nombreAccion: string, estado: Enum.UserInputState, _entrada: InputObject): Enum.ContextActionResult
 	-- Solo nos interesa el momento de apretar, no el de soltar.
@@ -190,15 +205,19 @@ local function alGalopar(_nombreAccion: string, estado: Enum.UserInputState, _en
 		local yaEspero = typeof(esperaHasta) ~= "number" or Reloj.ahora() >= esperaHasta
 		-- Anclada = congelada (cuenta regresiva) o reapareciendo: el servidor lo
 		-- rechazaría y el anillo parpadearía (B10 de la auditoría).
-		if alcanza and yaEspero and not m.Anchored then
-			inicioAnillo = os.clock()
-			IniciarGalope:FireServer()
+		if (conVive200(m) or (alcanza and yaEspero)) and not m.Anchored then
+			abrirAnillo()
 		end
 	else
 		-- Segundo toque: confirmar. Cerramos el anillo ya; el resultado lo
 		-- anuncia el servidor un instante después.
 		cerrarAnillo()
 		ConfirmarGalope:FireServer()
+		-- Con Vive200, el siguiente anillo ya (llega al servidor después
+		-- del confirmar: los mensajes de un jugador llegan en orden).
+		if conVive200(m) then
+			abrirAnillo()
+		end
 	end
 	-- Sink = "esta tecla ya la usé yo", para que ningún otro control la use.
 	return Enum.ContextActionResult.Sink
@@ -213,6 +232,21 @@ ControlesTactiles.alTocar("Galope", function()
 	alGalopar("Galopar", Enum.UserInputState.Begin, nil :: any)
 end)
 
+-- ¿Ya se reintentó tras un rechazo? (Uno solo, para no insistir sin fin.)
+local reintentando = false
+
+-- Al activarse Vive200 (o al volver de la pausa de GO BEYOND), el primer
+-- anillo se abre solo.
+local estabaConVive200 = false
+RunService.Heartbeat:Connect(function()
+	local m = mulita
+	local ahora = m ~= nil and conVive200(m)
+	if ahora and not estabaConVive200 and inicioAnillo == nil and m ~= nil and not m.Anchored then
+		abrirAnillo()
+	end
+	estabaConVive200 = ahora
+end)
+
 -- ── Resultado que manda el servidor ─────────────────────────────────────────
 ResultadoGalope.OnClientEvent:Connect(function(resultado: string)
 	if resultado == Nombres.Galope.Perfecto then
@@ -224,9 +258,27 @@ ResultadoGalope.OnClientEvent:Connect(function(resultado: string)
 	elseif resultado == Nombres.Galope.Perdido then
 		cerrarAnillo()
 		mostrarMensaje("Galope perdido", Interfaz.ColorEstaminaInsuficiente)
+		local m = mulita
+		if m ~= nil and conVive200(m) then
+			abrirAnillo()
+		end
 	elseif resultado == Nombres.Galope.Rechazado then
 		-- El servidor no aceptó el galope: borramos el anillo sin hacer ruido.
 		cerrarAnillo()
+		-- Con Vive200 puede pasar que el pedido llegue justo antes de que
+		-- el servidor dé por perdido el anillo anterior: se reintenta una
+		-- vez, un instante después.
+		local m = mulita
+		if m ~= nil and conVive200(m) and not reintentando then
+			reintentando = true
+			task.delay(0.15, function()
+				reintentando = false
+				local actual = mulita
+				if actual ~= nil and inicioAnillo == nil and conVive200(actual) then
+					abrirAnillo()
+				end
+			end)
+		end
 	end
 end)
 

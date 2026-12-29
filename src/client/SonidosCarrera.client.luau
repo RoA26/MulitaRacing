@@ -42,6 +42,7 @@ local Nombres = require(ReplicatedStorage.Compartido.Nombres)
 local Reloj = require(ReplicatedStorage.Compartido.Reloj)
 local MiMulita = require(script.Parent.MiMulita)
 local PreferenciasSonido = require(script.Parent.PreferenciasSonido)
+local MomentoGalope = require(script.Parent.MomentoGalope)
 
 local jugador = Players.LocalPlayer
 local EstadoPartida = ReplicatedStorage:WaitForChild("EstadoPartida")
@@ -66,11 +67,21 @@ local function conectar(desde: Instance, hasta: Instance)
 	cable.Parent = desde
 end
 
+-- El tono de todo (efectos y música), justo antes de los parlantes: lo baja
+-- el momento de Vive200 (la tensión) y vuelve a 1. En 1 queda en Bypass
+-- (deja pasar el sonido sin tocarlo).
+local tonoGeneral = Instance.new("AudioPitchShifter")
+tonoGeneral.Name = "TonoMomento"
+tonoGeneral.Pitch = 1
+tonoGeneral.Bypass = true
+tonoGeneral.Parent = carpeta
+conectar(tonoGeneral, salida)
+
 local function perilla(nombre: string): AudioFader
 	local fader = Instance.new("AudioFader")
 	fader.Name = nombre
 	fader.Parent = carpeta
-	conectar(fader, salida)
+	conectar(fader, tonoGeneral)
 	return fader
 end
 
@@ -415,6 +426,9 @@ local function actualizarTramoFinal(dt: number)
 end
 
 RunService.RenderStepped:Connect(function(dt: number)
+	local tono = MomentoGalope.valores().tono
+	tonoGeneral.Bypass = math.abs(tono - 1) < 0.005
+	tonoGeneral.Pitch = tono
 	revisarCuenta()
 	actualizarCascos()
 	revisarPique()

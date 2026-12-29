@@ -1397,3 +1397,16 @@ una pieza invisible.
 **PointLight**: una luz que sale de una pieza en todas direcciones, con
 `Range` (hasta dónde llega, en studs) y `Brightness`. Sirve para que un
 rayo ilumine solo lo que tiene cerca, sin tapar la pantalla entera.
+
+**ColorCorrectionEffect**: un efecto en Lighting que cambia el color de
+toda la imagen. `Saturation` negativo apaga los colores (−1 = gris). Si se
+crea desde un LocalScript, solo lo ve ese jugador.
+
+**AudioPitchShifter**: en la cadena de cables del audio nuevo, cambia el
+tono (`Pitch`, 1 = normal) de todo lo que pasa por él. Con `Bypass = true`
+deja pasar el sonido sin tocarlo.
+
+**CFrame.fromMatrix**: arma un CFrame con una posición y sus tres ejes. Si
+un eje de la cámara es más largo que 1, la imagen se estira hacia ese
+lado. Es un truco, no algo oficial: hay que calcularlo siempre sobre la
+cámara limpia de ese cuadro.

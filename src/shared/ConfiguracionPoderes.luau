@@ -41,15 +41,15 @@ local Pesos = {
 	-- El batazo sale poco adelante (el primero no tiene a quién perseguir).
 	Adelante = table.freeze({
 		Rebuzno = 20, Penon = 8, Pulgas = 2, Globo = 15, Bostezo = 5, Gorra = 12,
-		Batazo = 2, MaxSpeed = 2, Varilla = 18, Johnatan = 3, Tapa = 3, Caldero = 15,
+		Batazo = 2, MaxSpeed = 2, Varilla = 18, Johnatan = 3, Tapa = 3, Caldero = 15, Vive200 = 4,
 	}),
 	Medio = table.freeze({
 		Rebuzno = 12, Penon = 14, Pulgas = 8, Globo = 10, Bostezo = 8, Gorra = 6,
-		Batazo = 10, MaxSpeed = 8, Varilla = 10, Johnatan = 8, Tapa = 10, Caldero = 8,
+		Batazo = 10, MaxSpeed = 8, Varilla = 10, Johnatan = 8, Tapa = 10, Caldero = 8, Vive200 = 10,
 	}),
 	Atras = table.freeze({
 		Rebuzno = 5, Penon = 12, Pulgas = 14, Globo = 6, Bostezo = 8, Gorra = 4,
-		Batazo = 14, MaxSpeed = 16, Varilla = 3, Johnatan = 12, Tapa = 14, Caldero = 4,
+		Batazo = 14, MaxSpeed = 16, Varilla = 3, Johnatan = 12, Tapa = 14, Caldero = 4, Vive200 = 14,
 	}),
 }
 
@@ -428,6 +428,89 @@ local Johnatan = {
 	DuracionMancha = 2,
 }
 
+-- Vive200: durante unos segundos vives del galope. El galope no gasta
+-- estamina ni tiene espera, y el siguiente anillo se abre solo: solo hay que
+-- marcar el ritmo. Cada perfecto seguido sube un nivel (y un turbo más
+-- fuerte); un débil o un perdido vuelve al nivel 0, pero el poder sigue.
+local Vive200 = {
+	Nombre = "Vive200",
+	-- Segundos que dura el poder.
+	Duracion = 6,
+	-- El turbo de cada nivel (studs/s extra), del 1 al tope. El prompt pedía
+	-- 30, 38, 48, 54, 60 y 66, pero una racha perfecta sacaba 7,3 s (más de
+	-- los 7 permitidos): se bajaron los tres últimos (ver decisiones).
+	Niveles = table.freeze({ 30, 38, 48, 52, 56, 60 }),
+	-- Segundos que dura cada turbo.
+	DuracionTurbo = 1.5,
+	-- Qué parte de lo normal carga el pique cada galope (para que no lo
+	-- llene de una).
+	FactorPique = 0.5,
+	-- Desde este nivel deja la estela arcoíris.
+	NivelEstela = 3,
+	-- ── La botellita (8 piezas, en la mano, la dibuja cada cliente) ──
+	ColorVidrio = Color3.fromRGB(60, 190, 90),
+	ColorCorcho = Color3.fromRGB(190, 145, 90),
+	ColorHerradura = Color3.fromRGB(245, 230, 200),
+	Alto = 1.1,
+	-- Segundos que la botellita queda en la mano antes de desaparecer.
+	EnMano = 1.2,
+	-- Chispas verdes de la crin y la cola: por segundo en el nivel 0 y
+	-- cuántas más por nivel.
+	ColorChispas = Color3.fromRGB(110, 255, 120),
+	ChispasBase = 8,
+	ChispasPorNivel = 8,
+	-- ── Lo que se siente (solo en la pantalla de quien lo usa) ──
+	-- Cada galope perfecto tiene dos tiempos: TENSIÓN (el mundo parece
+	-- detenerse) y DISPARO (la mula sale y la cámara se queda atrás). Al
+	-- tercero seguido (y cada tres), el ESTIRÓN: lo mismo, más grande.
+	-- Distancias en studs que se suman a la de la cámara (18 de base);
+	-- campos de visión en grados que se suman al de turbo.
+	Momento = table.freeze({
+		Tension = 0.2,
+		Ida = 0.15,
+		Vuelta = 0.6,
+		DistanciaTension = -4,
+		DistanciaDisparo = 6,
+		CampoTension = -8,
+		CampoDisparo = 20,
+		-- Cuánto se apagan los colores (0 = nada, 1 = gris) y el tono del
+		-- sonido en la tensión.
+		ColorTension = 0.35,
+		TonoTension = 0.85,
+		-- Cuánto se estira la imagen hacia el frente (0,12 = 12 %).
+		Estirar = 0.12,
+		-- El rebote al volver (qué parte se pasa para el otro lado).
+		Rebote = 0.15,
+		-- El estirón (cada tres perfectos seguidos).
+		VueltaEstiron = 0.9,
+		DistanciaEstiron = 12,
+		CampoEstiron = 30,
+		EstirarEstiron = 0.25,
+		-- Campo de visión máximo en los momentos, y entre galopes.
+		CampoMaximo = 110,
+		CampoMaximoEntre = 100,
+		-- Entre galopes: cada nivel deja la cámara más atrás y más abierta.
+		DistanciaPorNivel = 1,
+		CampoPorNivel = 3,
+		-- En las curvas, la cámara se inclina hacia adentro hasta esto
+		-- (grados).
+		InclinacionCurva = 6,
+		-- En primera persona: solo campo y deformación, a la mitad.
+		FactorPrimera = 0.5,
+		-- Con el pique activo (sin Vive200), cada perfecto lleva una versión
+		-- a esta parte, sin deformación.
+		FactorPique = 0.4,
+		-- Interruptor de la deformación (CFrame.fromMatrix con un eje
+		-- estirado: es un truco, no una función oficial) y qué eje. Probado
+		-- en Studio: con "X" la imagen se abre a los costados (se siente
+		-- como salir disparado); con "Y" la mula se ve más alta y flaca.
+		Deformar = true,
+		EjeDeformar = "X",
+		-- Líneas de velocidad del estirón: cuántas.
+		Lineas = 26,
+	}),
+}
+
 -- Tapa de olla: se lanza como un platillo hacia el de adelante. Vuela de
 -- verdad: dobla de a poco hacia su objetivo, rebota en los muros y, al pegarle
 -- a un rival, salta hacia el siguiente más cercano, hasta 3 golpes. Cada
@@ -482,7 +565,7 @@ local ConfiguracionPoderes = {
 	-- Orden en que se muestran (y se prueban).
 	Lista = table.freeze({
 		"Rebuzno", "Penon", "Pulgas", "Globo", "Bostezo", "Gorra",
-		"Batazo", "MaxSpeed", "Varilla", "Johnatan", "Tapa", "Caldero",
+		"Batazo", "MaxSpeed", "Varilla", "Johnatan", "Tapa", "Caldero", "Vive200",
 	}),
 	Fuertes = Fuertes,
 	Equilibrio = table.freeze(Equilibrio),
@@ -499,6 +582,7 @@ local ConfiguracionPoderes = {
 	Varilla = table.freeze(Varilla),
 	Johnatan = table.freeze(Johnatan),
 	Tapa = table.freeze(Tapa),
+	Vive200 = table.freeze(Vive200),
 	Caldero = table.freeze(Caldero),
 }
 

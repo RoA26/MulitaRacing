@@ -1616,3 +1616,36 @@ y cambiarla si no convence.
        SurfaceGui por cara (con piezas pasaba de 12). Primero se hizo con
        un marco y su trazo y se leía "CO": se cambió.
      - En Studio (Pradera, 24 marcas a IA): 10 escapes y 14 golpes.
+
+159. **Vive200**:
+     - Niveles 30, 38, 48, 52, 56, 60 (el prompt decía 54, 60 y 66 para
+       los últimos tres). Con esos, una racha perfecta sacaba 7,3 s
+       (simulación de ReglasVive200, a 45 studs/s) y el prompt pide
+       bajarla si pasa de 7. Ahora: perfecto 7,0 s, a medias 3,9 s y
+       MaxSpeed 3,0 s. Se dejaron iguales los tres primeros porque el
+       estirón cae en el tercero.
+     - Un anillo abierto con el poder activo sigue sus reglas aunque el
+       poder termine antes de confirmarlo (da su turbo, pero no deja nivel).
+     - Al terminar el poder vuelve la espera de siempre, contada desde que
+       termina el último turbo.
+     - GO BEYOND: el servidor mira el atributo EnDuelo de la mulita. En
+       pausa publica Vive200Pausa (los segundos que quedaban) y, al
+       volver, un Vive200Hasta nuevo. No se puede activar durante GO BEYOND
+       (queda guardado, como MaxSpeed).
+     - El estirón cuenta los perfectos seguidos en el cliente, no el nivel
+       (en el tope el nivel ya no sube).
+     - Deformación: se probaron los dos ejes con un estiramiento fuerte. Con
+       X la imagen se abre a los costados (se siente como salir disparado),
+       con Y la mula se ve más alta. Quedó X.
+     - El sonido baja de tono con un AudioPitchShifter justo antes de los
+       parlantes (efectos y música juntos), en Bypass fuera del momento.
+     - La botellita es de 7 piezas; la herradura es una "U" en la etiqueta.
+     - Probado en Studio (Pradera): cinco perfectos seguidos subieron del
+       nivel 1 al 5 y la velocidad pasó de 42 a 75. La cámara medida cuadro
+       a cuadro: en la tensión se pega unos 3 studs, en el disparo se aleja
+       a unos 29 y el campo de visión llega a 105-110; en el estirón del
+       tercero, 34 studs.
+     - En Studio, a veces el primer toque de E de la herramienta de
+       teclado no llegó (el poder quedó guardado; mandando el remoto
+       funcionó). Parece cosa de la herramienta, no del juego: anotado
+       por si se repite con un teclado de verdad.

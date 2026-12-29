@@ -68,6 +68,8 @@ local ConfiguracionSonido = {
 		Tapa = sonido(9119072660, 0.7, 1.2),
 		-- El caldero: un golpe de metal hueco.
 		Caldero = sonido(9116524438, 0.8, 0.8),
+		-- Vive200: el corcho que salta (el silbido del globo, muy rápido).
+		Vive200 = sonido(9126284289, 0.8, 2),
 	} :: { [string]: Sonido }),
 
 	-- Lo que pasa después de usar algunos poderes (los avisa el servidor).

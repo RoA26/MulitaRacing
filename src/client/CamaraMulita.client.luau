@@ -13,6 +13,8 @@ local RunService = game:GetService("RunService")
 local Workspace = game:GetService("Workspace")
 
 local ConfiguracionMulita = require(ReplicatedStorage.Compartido.ConfiguracionMulita)
+local ConfiguracionPoderes = require(ReplicatedStorage.Compartido.ConfiguracionPoderes)
+local ReglasMomento = require(ReplicatedStorage.Compartido.ReglasMomento)
 local ConfiguracionSensacion = require(ReplicatedStorage.Compartido.ConfiguracionSensacion)
 local ReglasSensacion = require(ReplicatedStorage.Compartido.ReglasSensacion)
 local MiMulita = require(script.Parent.MiMulita)
@@ -21,6 +23,7 @@ local PreferenciasEfectos = require(script.Parent.PreferenciasEfectos)
 local MirarCarrera = require(script.Parent.MirarCarrera)
 local PreferenciasVista = require(script.Parent.PreferenciasVista)
 local SacudidaCamara = require(script.Parent.SacudidaCamara)
+local MomentoGalope = require(script.Parent.MomentoGalope)
 local Reloj = require(ReplicatedStorage.Compartido.Reloj)
 local Nombres = require(ReplicatedStorage.Compartido.Nombres)
 
@@ -29,6 +32,7 @@ local EstadoPartida = ReplicatedStorage:WaitForChild("EstadoPartida")
 local Camara = ConfiguracionMulita.Camara
 local Primera = Camara.PrimeraPersona
 local Atras = Camara.MirarAtras
+local Vive = ConfiguracionPoderes.Vive200.Momento
 
 local mulita: BasePart? = nil
 -- Cuando aparece una mulita nueva, la cámara salta directo a su lugar en vez de
@@ -51,6 +55,61 @@ local rumboCabeza = Vector3.new(0, 0, -1)
 local cabeceoPendiente = 0
 local inclinacionCurva = 0
 local recorrido = 0
+
+-- El campo de visión suavizado, sin lo de Vive200 encima: el suavizado de
+-- siempre (SuavizadoCampoVision 4) es lento y se comería el golpe del
+-- momento, así que el momento se suma después, con su propia curva.
+local campoSuave: number? = nil
+-- Vive200: la inclinación hacia adentro en las curvas (radianes, suave) y
+-- la dirección del cuadro anterior para medir el giro.
+local inclinacionVive = 0
+local planaAnteriorVive = Vector3.new(0, 0, -1)
+
+-- ¿Tu mula tiene Vive200 activo? Devuelve si sí y el nivel de la racha.
+local function vive200De(m: BasePart): (boolean, number)
+	local hasta = m:GetAttribute("Vive200Hasta")
+	if typeof(hasta) ~= "number" or Reloj.ahora() >= hasta or m:GetAttribute("Vive200Pausa") ~= nil then
+		return false, 0
+	end
+	local nivel = m:GetAttribute("Vive200Nivel")
+	return true, if typeof(nivel) == "number" then nivel else 0
+end
+
+-- El campo final: el suavizado, más lo que deja cada nivel (sin pasar de
+-- CampoMaximoEntre), más el momento (sin pasar de CampoMaximo). En primera
+-- persona, la mitad y sin pasar de CampoMaximoEntre.
+local function campoConVive(base: number, activo: boolean, nivel: number, momento: ReglasMomento.Valores, primera: boolean, factor: number): number
+	local parte = if primera then Vive.FactorPrimera else 1
+	local entre = base
+	if activo then
+		entre = math.min(base + nivel * Vive.CampoPorNivel * parte * factor, math.max(base, Vive.CampoMaximoEntre))
+	end
+	local delta = momento.campo * parte * factor
+	local maximo = if primera then Vive.CampoMaximoEntre else Vive.CampoMaximo
+	if delta > 0 then
+		return math.min(entre + delta, math.max(entre, maximo))
+	end
+	return entre + delta
+end
+
+-- La deformación del momento: la imagen se estira hacia el frente. Es un
+-- truco conocido (no una función oficial): un CFrame de cámara con un eje
+-- más largo estira lo que se ve. Se calcula SIEMPRE sobre la cámara limpia
+-- de este cuadro (recién armada arriba), nunca sobre una ya deformada, y
+-- solo mientras hay un momento andando. Se apaga con Vive.Deformar.
+local function deformar(camara: Camera, estirar: number)
+	if not Vive.Deformar or estirar <= 0.001 or not MomentoGalope.andando() then
+		return
+	end
+	local cf = camara.CFrame
+	local x, y, z = cf.XVector, cf.YVector, cf.ZVector
+	if Vive.EjeDeformar == "X" then
+		x *= 1 + estirar
+	else
+		y *= 1 + estirar
+	end
+	camara.CFrame = CFrame.fromMatrix(cf.Position, x, y, z)
+end
 
 -- Al cambiar de vista, la cámara salta a su nuevo lugar (no cruza volando).
 PreferenciasVista.alCambiar(function()
@@ -209,6 +268,22 @@ local function actualizarCamara(dt: number)
 	)
 	campoObjetivo = ReglasSensacion.campo(campoObjetivo, intensidad, enSuper, factor, PreferenciasEfectos.reducidos(), ConfiguracionSensacion)
 
+	-- Vive200 (solo tu mula, no la que miras en VER LA CARRERA).
+	local conVive, nivelVive = false, 0
+	if m == mulita then
+		conVive, nivelVive = vive200De(m)
+	end
+	local momento = MomentoGalope.valores()
+	-- En las curvas, la cámara se inclina hacia adentro (hasta 6 grados).
+	local objetivoVive = 0
+	if conVive and dt > 0 then
+		local giro = math.acos(math.clamp(planaAnteriorVive:Dot(plana), -1, 1)) / dt
+		local lado = if planaAnteriorVive:Cross(plana).Y >= 0 then 1 else -1
+		objetivoVive = math.clamp(giro / 2, 0, 1) * lado * math.rad(Vive.InclinacionCurva) * factor
+	end
+	planaAnteriorVive = plana
+	inclinacionVive += (objetivoVive - inclinacionVive) * (1 - math.exp(-6 * dt))
+
 	-- Temblor de un golpe o un choque (0 si no hay, o con efectos reducidos).
 	local temblor = SacudidaCamara.desplazamiento() * factor
 	-- Y el empujón del pique: hacia donde mira la mulita.
@@ -219,13 +294,19 @@ local function actualizarCamara(dt: number)
 		saltarAlLugar = false
 		local cf = vistaPrimeraPersona(m, plana, dt, factor, saltar)
 		camaraSuave = nil
+		local base: number = campoSuave or campoObjetivo
 		if saltar then
-			camara.FieldOfView = campoObjetivo
+			base = campoObjetivo
 		else
 			local mezclaCampo = 1 - math.exp(-Camara.SuavizadoCampoVision * dt)
-			camara.FieldOfView += (campoObjetivo - camara.FieldOfView) * mezclaCampo
+			base += (campoObjetivo - base) * mezclaCampo
 		end
+		campoSuave = base
+		-- En primera persona la cámara no se aleja de los ojos: solo campo y
+		-- deformación, a la mitad.
+		camara.FieldOfView = campoConVive(base, conVive, nivelVive, momento, true, factor)
 		camara.CFrame = (cf + temblor) * CFrame.Angles(0, 0, inclinacion)
+		deformar(camara, momento.estirar * Vive.FactorPrimera * factor)
 		return
 	end
 
@@ -254,10 +335,11 @@ local function actualizarCamara(dt: number)
 	local anterior = camaraSuave
 	local muyLejos = anterior == nil or (anterior.Position - posicion).Magnitude > Camara.DistanciaSalto
 	local suave: CFrame
+	local base = campoSuave or campoObjetivo
 	if saltarAlLugar or muyLejos or anterior == nil then
 		saltarAlLugar = false
 		suave = objetivo
-		camara.FieldOfView = campoObjetivo
+		base = campoObjetivo
 	else
 		-- Nos acercamos al lugar ideal de a poco: así la cámara se atrasa un
 		-- pelín en las curvas y se nota el giro (y el derrape), en vez de estar
@@ -265,9 +347,23 @@ local function actualizarCamara(dt: number)
 		local mezcla = 1 - math.exp(-Camara.Suavizado * dt)
 		suave = anterior:Lerp(objetivo, mezcla)
 		local mezclaCampo = 1 - math.exp(-Camara.SuavizadoCampoVision * dt)
-		camara.FieldOfView += (campoObjetivo - camara.FieldOfView) * mezclaCampo
+		base += (campoObjetivo - base) * mezclaCampo
 	end
 	camaraSuave = suave
+	campoSuave = base
+	camara.FieldOfView = campoConVive(base, conVive, nivelVive, momento, false, factor)
+
+	-- Vive200: la cámara se queda atrás (o se pega en la tensión), sumado
+	-- después del suavizado para que el golpe no se pierda. Mirando atrás,
+	-- no. Va antes del rayo de las paredes: así nunca atraviesa un muro ni
+	-- pierde de vista a la mula.
+	if not PreferenciasVista.mirandoAtras() then
+		local extra = momento.distancia
+		if conVive then
+			extra += nivelVive * Vive.DistanciaPorNivel
+		end
+		suave += -plana * extra * factor
+	end
 
 	-- ¿Hay una pared entre la mulita y la cámara? Entonces la cámara se pone
 	-- delante de la pared, para no ver desde adentro del muro. Se revisa al
@@ -278,12 +374,14 @@ local function actualizarCamara(dt: number)
 	local origen = m.Position + Vector3.new(0, Camara.AlturaMirada, 0)
 	local haciaCamara = suave.Position - origen
 	local pared = Workspace:Raycast(origen, haciaCamara, parametrosPared)
+	local giro = inclinacion + inclinacionVive
 	if pared ~= nil then
 		local libre = math.max((pared.Position - origen).Magnitude - Camara.MargenPared, 0)
-		camara.CFrame = (suave + (haciaCamara.Unit * libre - haciaCamara) + temblor) * CFrame.Angles(0, 0, inclinacion)
+		camara.CFrame = (suave + (haciaCamara.Unit * libre - haciaCamara) + temblor) * CFrame.Angles(0, 0, giro)
 	else
-		camara.CFrame = (suave + temblor) * CFrame.Angles(0, 0, inclinacion)
+		camara.CFrame = (suave + temblor) * CFrame.Angles(0, 0, giro)
 	end
+	deformar(camara, momento.estirar * factor)
 end
 
 -- BindToRenderStep corre la función en cada cuadro con una prioridad: ponemos

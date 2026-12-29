@@ -2149,3 +2149,13 @@ rayo; se escapa con un turbo de +30. En Studio (Pradera): 10 escapes y 14
 golpes de 24; cartel recortado y número grande en la pantalla del marcado.
 Capturas en `docs/capturas/johnatan-vive200/`. Para probar en persona:
 que te marquen a ti y escaparte galopando.
+
+**Paso 2, Vive200** — decisiones (159). Servidor (ControlGalope +
+ReglasVive200), anillo automático en GalopeCliente, cámara (MomentoGalope
++ ReglasMomento en CamaraMulita), tono, colores, líneas, botellita y
+chispas (Vive200Cliente). En Studio: racha del 1 al 5, de 42 a 75 de
+velocidad, cámara medida cuadro a cuadro. **Sin probar en Studio**: la
+pausa de GO BEYOND (sí en las pruebas), la primera persona, los efectos
+reducidos, la botellita de cerca y la IA usándolo en una carrera entera.
+**Para probar en persona**: marcar el ritmo con la barra (¿se siente el
+instante detenido?, ¿el tercero pega más?) y decir si marea.

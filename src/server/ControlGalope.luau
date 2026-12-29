@@ -21,6 +21,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
 local ConfiguracionMulita = require(ReplicatedStorage.Compartido.ConfiguracionMulita)
+local ConfiguracionPoderes = require(ReplicatedStorage.Compartido.ConfiguracionPoderes)
 local Nombres = require(ReplicatedStorage.Compartido.Nombres)
 local Reloj = require(ReplicatedStorage.Compartido.Reloj)
 local LimiteMensajes = require(script.Parent.LimiteMensajes)
@@ -30,6 +31,7 @@ local RegistroVelocidad = require(script.Parent.RegistroVelocidad)
 local ReglasEstamina = require(script.Parent.ReglasEstamina)
 local ReglasGalope = require(script.Parent.ReglasGalope)
 local ReglasPique = require(script.Parent.ReglasPique)
+local ReglasVive200 = require(script.Parent.ReglasVive200)
 local ServicioMulitas = require(script.Parent.ServicioMulitas)
 
 type Piloto = Pilotos.Piloto
@@ -38,6 +40,7 @@ local Estamina = ConfiguracionMulita.Estamina
 local Galope = ConfiguracionMulita.Galope
 local SuperTurbo = ConfiguracionMulita.SuperTurbo
 local Pique = ConfiguracionMulita.Pique
+local Vive200 = ConfiguracionPoderes.Vive200
 
 local Remotos = ReplicatedStorage:WaitForChild("Remotos")
 local IniciarGalope = Remotos:WaitForChild("IniciarGalope") :: RemoteEvent
@@ -59,6 +62,14 @@ type EstadoGalope = {
 	pique: ReglasPique.Estado,
 	-- ¿El último pique se cargó solo con perfectos?
 	piquePelero: boolean,
+	-- Vive200: hasta cuándo dura, el nivel de la racha y, en pausa (GO
+	-- BEYOND), los segundos que quedaban.
+	vive200Hasta: number,
+	vive200Nivel: number,
+	vive200Pausa: number?,
+	-- ¿El anillo abierto se abrió con Vive200 activo? (Ese galope sigue
+	-- sus reglas aunque el poder termine antes de confirmarlo.)
+	anilloVive200: boolean,
 }
 
 local estados: { [Piloto]: EstadoGalope? } = {}
@@ -146,9 +157,34 @@ local function publicarPique(piloto: Piloto, estado: EstadoGalope)
 	end
 end
 
+-- Publica Vive200 en la mulita. En pausa, Vive200Hasta queda como estaba
+-- y Vive200Pausa dice cuánto quedaba (los clientes lo muestran quieto).
+local function publicarVive200(piloto: Piloto, estado: EstadoGalope)
+	local mulita = ServicioMulitas.obtener(piloto)
+	if mulita ~= nil then
+		ponerAtributo(mulita, "Vive200Hasta", estado.vive200Hasta)
+		ponerAtributo(mulita, "Vive200Nivel", estado.vive200Nivel)
+		if mulita:GetAttribute("Vive200Pausa") ~= estado.vive200Pausa then
+			mulita:SetAttribute("Vive200Pausa", estado.vive200Pausa)
+		end
+	end
+end
+
+local function vive200Activo(estado: EstadoGalope, t: number): boolean
+	return ReglasVive200.activo(estado.vive200Hasta, estado.vive200Pausa, t)
+end
+
 -- Suma el galope a la carga del pique; si se llena, se activa.
-local function cargarPique(piloto: Piloto, estado: EstadoGalope, resultado: string, t: number)
-	local nuevo, seActivo, pelero = ReglasPique.sumar(estado.pique, resultado, t, Pique)
+local function cargarPique(piloto: Piloto, estado: EstadoGalope, resultado: string, t: number, factor: number?)
+	local config = Pique
+	if factor ~= nil and factor ~= 1 then
+		-- Vive200: cada galope carga una parte de lo normal.
+		local copia = table.clone(Pique) :: any
+		copia.PorPerfecto = Pique.PorPerfecto * factor
+		copia.PorDebil = Pique.PorDebil * factor
+		config = copia
+	end
+	local nuevo, seActivo, pelero = ReglasPique.sumar(estado.pique, resultado, t, config)
 	estado.pique = nuevo
 	if seActivo then
 		estado.piquePelero = pelero
@@ -179,6 +215,11 @@ function ControlGalope.empezar(piloto: Piloto)
 	local sinTurbo = t >= estado.turboTerminaEn
 	local yaEspero = t >= estado.esperaHasta
 	local alcanzaEstamina = ReglasEstamina.alcanza(estado.estamina, Estamina)
+	-- Vive200: sin estamina, sin espera y sin esperar que termine el turbo.
+	local conVive200 = vive200Activo(estado, t)
+	if conVive200 then
+		sinTurbo, yaEspero, alcanzaEstamina = true, true, true
+	end
 
 	if not (tieneMulita and anilloCerrado and sinTurbo and yaEspero and alcanzaEstamina) then
 		-- Avisamos al cliente para que borre el anillo que ya empezó a dibujar.
@@ -186,9 +227,47 @@ function ControlGalope.empezar(piloto: Piloto)
 		return
 	end
 
-	-- Se cobra al empezar (ver ConfiguracionMulita: así no se puede cancelar gratis).
-	estado.estamina = ReglasEstamina.cobrar(estado.estamina, Estamina)
+	-- Se cobra al empezar (ver ConfiguracionMulita: así no se puede cancelar
+	-- gratis). Con Vive200 no se cobra.
+	if not conVive200 then
+		estado.estamina = ReglasEstamina.cobrar(estado.estamina, Estamina)
+	end
 	estado.inicioAnillo = t
+	estado.anilloVive200 = conVive200
+end
+
+-- ── Galope con Vive200 ───────────────────────────────────────────────────────
+-- Sin espera: el siguiente anillo se puede abrir ya. Perfecto sube el
+-- nivel (y su turbo); débil o perdido lo vuelven a 0. Un débil nunca baja
+-- un turbo más fuerte que siga andando.
+local function confirmarVive200(piloto: Piloto, estado: EstadoGalope, resultado: string, t: number)
+	estado.vive200Nivel = ReglasVive200.nivelSiguiente(estado.vive200Nivel, resultado, Vive200)
+	estado.esperaHasta = t
+	if resultado ~= Nombres.Galope.Perdido then
+		local extra, duracion
+		if resultado == Nombres.Galope.Perfecto then
+			extra, duracion = ReglasVive200.turboDe(estado.vive200Nivel, Vive200), Vive200.DuracionTurbo
+			EventosProgreso.avisar(piloto.jugador, "Perfectos")
+		else
+			extra, duracion = Galope.Debil.VelocidadExtra, Galope.Debil.Duracion
+		end
+		estado.velocidadExtra, estado.turboTerminaEn =
+			ReglasVive200.combinar(estado.velocidadExtra, estado.turboTerminaEn, extra, t + duracion, t)
+		RegistroVelocidad.anotar(piloto, string.format("Vive200 %s (nivel %d): +%.0f", resultado, estado.vive200Nivel, estado.velocidadExtra))
+		cargarPique(piloto, estado, resultado, t, Vive200.FactorPique)
+		-- Desde el nivel 3, la estela arcoíris (dura lo que el turbo).
+		local mulita = ServicioMulitas.obtener(piloto)
+		if mulita ~= nil and estado.vive200Nivel >= Vive200.NivelEstela and resultado == Nombres.Galope.Perfecto then
+			ponerEstela(mulita, duracion)
+		end
+	end
+	-- Un anillo abierto con Vive200 que se confirma cuando el poder ya
+	-- terminó: da su turbo, pero no deja nivel colgado.
+	if not vive200Activo(estado, t) then
+		estado.vive200Nivel = 0
+	end
+	publicarVive200(piloto, estado)
+	avisar(piloto, resultado)
 end
 
 -- ── Paso 2: confirmar el galope ─────────────────────────────────────────────
@@ -209,6 +288,11 @@ function ControlGalope.confirmar(piloto: Piloto)
 	-- La regla (perfecto, débil o perdido) vive en ReglasGalope para poder
 	-- probarla fuera de Studio.
 	local resultado = ReglasGalope.clasificar(t - inicio, Galope)
+	if estado.anilloVive200 then
+		estado.anilloVive200 = false
+		confirmarVive200(piloto, estado, resultado, t)
+		return
+	end
 	if resultado == Nombres.Galope.Perdido then
 		-- Doble toque demasiado rápido, o demasiado tarde (normalmente el bucle de
 		-- abajo ya lo habría dado por perdido, pero el mensaje pudo llegar justo
@@ -252,8 +336,35 @@ local function alPasarCuadro(dt: number)
 		local inicio = estado.inicioAnillo
 		if inicio ~= nil and t > inicio + Galope.DuracionAnillo + Galope.TiempoMaximoAtraso then
 			estado.inicioAnillo = nil
-			estado.esperaHasta = t + esperaEntreGalopes(estado, t)
-			avisar(piloto, Nombres.Galope.Perdido)
+			if estado.anilloVive200 then
+				-- Perdido con Vive200: nivel 0, sin espera.
+				estado.anilloVive200 = false
+				confirmarVive200(piloto, estado, Nombres.Galope.Perdido, t)
+			else
+				estado.esperaHasta = t + esperaEntreGalopes(estado, t)
+				avisar(piloto, Nombres.Galope.Perdido)
+			end
+		end
+
+		-- Vive200: en pausa mientras corre GO BEYOND (EnDuelo), y al
+		-- terminar el tiempo, nivel 0 y vuelve la espera de siempre.
+		local mulitaVive = ServicioMulitas.obtener(piloto)
+		if estado.vive200Hasta > 0 then
+			local enDuelo = mulitaVive ~= nil and mulitaVive:GetAttribute("EnDuelo") == true
+			local pausa = estado.vive200Pausa
+			if enDuelo and pausa == nil and t < estado.vive200Hasta then
+				estado.vive200Pausa = estado.vive200Hasta - t
+				publicarVive200(piloto, estado)
+			elseif not enDuelo and pausa ~= nil then
+				estado.vive200Hasta = t + pausa
+				estado.vive200Pausa = nil
+				publicarVive200(piloto, estado)
+			elseif pausa == nil and t >= estado.vive200Hasta then
+				estado.vive200Hasta = 0
+				estado.vive200Nivel = 0
+				estado.esperaHasta = math.max(estado.esperaHasta, estado.turboTerminaEn + esperaEntreGalopes(estado, t))
+				publicarVive200(piloto, estado)
+			end
 		end
 
 		-- No se recarga mientras galopa (ver ReglasEstamina.recargar).
@@ -291,6 +402,10 @@ local function alAgregarPiloto(piloto: Piloto)
 		esperaHasta = 0,
 		pique = ReglasPique.nuevo(),
 		piquePelero = false,
+		vive200Hasta = 0,
+		vive200Nivel = 0,
+		vive200Pausa = nil,
+		anilloVive200 = false,
 	}
 end
 
@@ -323,6 +438,25 @@ function ControlGalope.darTurbo(piloto: Piloto, duracion: number, extra: number)
 	estado.turboTerminaEn = math.max(estado.turboTerminaEn, t + duracion)
 	estado.velocidadExtra = extra
 	RegistroVelocidad.anotar(piloto, string.format("turbo (duelo o MaxSpeed): +%.0f por %.1f s", extra, duracion))
+end
+
+-- Activa Vive200 por "duracion" segundos (el poder). El nivel empieza en 0.
+function ControlGalope.activarVive200(piloto: Piloto, duracion: number)
+	local estado = estados[piloto]
+	if estado == nil then
+		return
+	end
+	estado.vive200Hasta = ahora() + duracion
+	estado.vive200Nivel = 0
+	estado.vive200Pausa = nil
+	RegistroVelocidad.anotar(piloto, string.format("Vive200 por %.0f s", duracion))
+	publicarVive200(piloto, estado)
+end
+
+-- ¿Tiene Vive200 activo (y no en pausa)?
+function ControlGalope.vive200Activo(piloto: Piloto): boolean
+	local estado = estados[piloto]
+	return estado ~= nil and vive200Activo(estado, ahora())
 end
 
 -- El turbo que lleva ahora (velocidad extra y hasta cuándo). Solo los
@@ -363,6 +497,9 @@ function ControlGalope.reiniciarEstamina(piloto: Piloto)
 	estado.pique = ReglasPique.nuevo()
 	estado.piquePelero = false
 	publicarPique(piloto, estado)
+	estado.vive200Hasta, estado.vive200Nivel, estado.vive200Pausa = 0, 0, nil
+	estado.anilloVive200 = false
+	publicarVive200(piloto, estado)
 end
 
 -- Borra el pique (al terminar la carrera).

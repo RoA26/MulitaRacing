@@ -257,7 +257,10 @@ local function manejar(piloto: Piloto, estado: EstadoIA, dt: number)
 		local diferencia = math.abs(ReglasIA.normalizarAngulo(deseado - estado.manejo.rumbo))
 		local enRecta = hacia.Magnitude >= ConfiguracionIA.DistanciaMinimaRecta
 			and diferencia <= math.rad(ConfiguracionIA.AnguloMaximoRecta)
-		if ReglasIA.quiereGalopar(enRecta, puedeGalopar(mulita, ahora), dt, estado.dificultad, aleatorio) then
+		-- Con Vive200 galopa sin parar (abre el siguiente anillo apenas
+		-- confirma), con su probabilidad normal de perfecto.
+		local conVive200 = ControlGalope.vive200Activo(piloto)
+		if conVive200 or ReglasIA.quiereGalopar(enRecta, puedeGalopar(mulita, ahora), dt, estado.dificultad, aleatorio) then
 			ControlGalope.empezar(piloto)
 			local espera = ReglasIA.esperaConfirmacion(
 				estado.dificultad,

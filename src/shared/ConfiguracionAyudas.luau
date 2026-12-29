@@ -21,6 +21,7 @@ local TEXTOS: { [string]: string } = {
 	Batazo = "Batazo: {b} y un bate volador persigue al de adelante",
 	MaxSpeed = "MaxSpeed: {b} y te tomas un turbo de 3 segundos",
 	Varilla = "Varilla: 3 cargas; cada {b} deja una detrás. ¡No la choques tú!",
+	Vive200 = "Vive200: {b} y galopa al ritmo: cada perfecto seguido va más rápido",
 	Johnatan = "Johnatan: {b} y el mazo marca al de adelante: si no galopa, le cae un rayo",
 	Tapa = "Tapa de olla: {b} y rebota en los muros y en hasta 3 rivales",
 	Caldero = "Caldero: {b} y te salva de un golpe",

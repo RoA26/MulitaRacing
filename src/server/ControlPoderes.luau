@@ -1332,8 +1332,8 @@ function ControlPoderes.usar(piloto: Piloto): boolean
 		-- Ya terminó (o no corre): no puede usar poderes.
 		return false
 	end
-	-- MaxSpeed no va a la vez que un duelo: queda guardado.
-	if poder == "MaxSpeed" and (ControlDuelo.enCurso() or mulita:GetAttribute("EnDuelo") == true) then
+	-- MaxSpeed y Vive200 no van a la vez que un duelo: quedan guardados.
+	if (poder == "MaxSpeed" or poder == "Vive200") and (ControlDuelo.enCurso() or mulita:GetAttribute("EnDuelo") == true) then
 		return false
 	end
 	-- El batazo necesita a alguien adelante y al alcance; si no, queda guardado.
@@ -1431,6 +1431,10 @@ function ControlPoderes.usar(piloto: Piloto): boolean
 		mulita:SetAttribute("MaxSpeedHasta", Reloj.ahora() + M.Duracion)
 	elseif poder == "Varilla" then
 		varilla(piloto, mulita)
+	elseif poder == "Vive200" then
+		-- La botellita, las chispas y la cámara los pone cada cliente
+		-- (Vive200Cliente); aquí solo empiezan las reglas.
+		ControlGalope.activarVive200(piloto, ConfiguracionPoderes.Vive200.Duracion)
 	elseif poder == "Johnatan" and fin ~= nil and objetivoJohnatan ~= nil then
 		johnatan(piloto, mulita, objetivoJohnatan, fin)
 	elseif poder == "Tapa" and fin ~= nil and objetivosTapa[1] ~= nil then
