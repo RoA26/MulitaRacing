@@ -103,14 +103,17 @@ local function marcar(piloto: Piloto, valor: boolean, tapadoHasta: number?)
 end
 
 -- Lo que ven los clientes de cada participante: nombre, si es jugador (su
--- UserId, para la foto del avatar) y aciertos.
-local function participantesEnDatos(d: ReglasDuelo.Duelo<Piloto>): { { Nombre: string, UserId: number?, Aciertos: number } }
+-- UserId, para la foto del avatar), el nombre de su mulita (para copiar su
+-- carromula en las franjas y ponerle la marca sobre la cabeza) y aciertos.
+local function participantesEnDatos(d: ReglasDuelo.Duelo<Piloto>): { { Nombre: string, UserId: number?, Mulita: string?, Aciertos: number } }
 	local lista = {}
 	for piloto, p in d.participantes do
 		local jugador = piloto.jugador
+		local mulita = ServicioMulitas.obtener(piloto)
 		table.insert(lista, {
 			Nombre = piloto.nombre,
 			UserId = if jugador ~= nil then jugador.UserId else nil,
+			Mulita = if mulita ~= nil then mulita.Name else nil,
 			Aciertos = p.aciertos,
 		})
 	end

@@ -209,55 +209,108 @@ local ConfiguracionInterfaz = {
 		DuracionAviso = 4,
 	}),
 
-	-- Duelo de flechas: aviso, flecha grande, barra de tiempo, franjas del
-	-- pique y resultado.
+	-- Duelo de flechas (el pique y GO BEYOND), con el estilo de recortes
+	-- (colores y letras en ConfiguracionRecortes). Lo dibuja DueloCliente.
+	-- Quien está en el duelo sigue manejando: la pantalla queda tapada como
+	-- mucho TapadoEntero segundos y después todo se encoge a una banda.
 	Duelo = table.freeze({
-		-- La frase del aviso ("GO BEYOND" o "¡PIQUE!"). Arriba:
-		-- mientras dura el duelo sigues manejando y el camino se tiene que ver.
-		AlturaFrase = 0.12,
-		TamanoFrase = 54,
-		TamanoAyuda = 24,
-		ColorFrase = Color3.fromRGB(255, 225, 120),
-		-- La flecha que hay que responder: un cuadrado arriba, en la franja
-		-- del cielo (en 0,3 tapaba el camino de adelante, y ahora en el duelo
-		-- se sigue manejando). El contador va a su derecha, no debajo.
-		AlturaFlecha = 0.11,
-		TamanoFlecha = 100,
-		TamanoTextoFlecha = 70,
-		ColorFlecha = Color3.fromRGB(30, 30, 40),
-		ColorAcierto = Color3.fromRGB(60, 170, 80),
-		ColorError = Color3.fromRGB(190, 60, 60),
-		ColorSinRespuesta = Color3.fromRGB(90, 90, 100),
-		-- Escala del "pop" al salir cada flecha (sin efectos reducidos) y
-		-- cuánto dura: suave, no un destello.
-		EscalaPop = 1.12,
-		DuracionPop = 0.12,
-		-- Barra del tiempo que queda, debajo de la flecha.
-		AltoBarra = 12,
-		ColorBarra = Color3.fromRGB(255, 200, 60),
-		ColorFondoBarra = Color3.fromRGB(20, 20, 20),
-		-- Contador "Flecha 3 de 8 · 2 aciertos".
-		TamanoContador = 26,
-		-- Franjas del pique: a la izquierda, inclinadas, una por participante.
-		-- Debajo del panel de posición (que está arriba a la izquierda).
-		FranjaX = 0.02,
-		FranjaY = 0.33,
-		AnchoFranja = 300,
-		AltoFranja = 64,
-		SeparacionFranjas = 10,
-		InclinacionFranja = -8,
-		TamanoNombreFranja = 22,
-		ColoresFranja = table.freeze({
-			Color3.fromRGB(210, 80, 60),
-			Color3.fromRGB(60, 120, 210),
-			Color3.fromRGB(70, 170, 90),
-			Color3.fromRGB(200, 160, 50),
+		-- ── Las franjas grandes (una por corredor) ──
+		-- Columnas torcidas, una al lado de la otra, que caen de arriba y de
+		-- abajo por turno. Son más altas y un poco más anchas que la pantalla,
+		-- para que al girar no quede una esquina sin tapar.
+		GiroFranja = -6,
+		AltoFranja = 1.3,
+		SobranteFranja = 0.06,
+		EntreFranjas = 0.12,
+		EntradaFranja = 0.2,
+		-- Tapada entera como mucho esto (s); después se encoge en Encoger s.
+		-- (ConfiguracionDuelo.Pique.SegundosTapado = TapadoEntero + Encoger.)
+		TapadoEntero = 0.6,
+		Encoger = 0.2,
+		-- La banda de arriba: en el medio (los costados son del panel de
+		-- posición y de Opciones) y no más del 18 % del alto.
+		BandaX = 0.22,
+		BandaAncho = 0.56,
+		-- (Las franjas son 1,3 veces más altas que la banda y van giradas:
+		-- con 0,15 llegaban al 20 % de la pantalla; con 0,12, al ~15 %.)
+		BandaAlto = 0.12,
+		-- La franja de quien va ganando se ensancha (proporción).
+		EnsancheLider = 1.35,
+		-- ── El título ("¡TRIPLE PIQUE!") ──
+		AltoTitulo = 110,
+		AlturaTitulo = 0.45,
+		-- Tiene que terminar de caer antes de encogerse: si el título es
+		-- largo, sus letras caen más seguido (nunca se atrasa la flecha).
+		TituloMaximo = 0.45,
+		Titulos = table.freeze({
+			[2] = "¡PIQUE!",
+			[3] = "¡TRIPLE PIQUE!",
+			[4] = "¡PIQUE CUARTO DE MULA!",
 		}),
-		-- El resultado ("¡METIÓ EL PIQUE!", tu puesto en el evento…).
-		AlturaResultado = 0.2,
-		TamanoResultado = 48,
-		TamanoDetalle = 26,
-		ColorAviso = Color3.fromRGB(255, 220, 90),
+		-- En el evento se ve al jugador y a los que van más cerca.
+		CercanosEvento = 2,
+		-- La cámara del avatar en cada franja (studs desde la mulita: X a la
+		-- izquierda, Y arriba, Z adelante es negativo) y su campo visual.
+		CamaraAvatar = Vector3.new(-6, 2.6, -9),
+		MiraAvatar = Vector3.new(0, 1.2, 2.5),
+		CampoVisual = 38,
+		-- ── La cinta de flechas, abajo en el centro ──
+		-- Entre el anillo del galope (más arriba) y el borde de abajo; los
+		-- costados son de los botones del celular y del velocímetro.
+		CintaDesdeAbajo = 64,
+		GiroCinta = -3,
+		AltoCinta = 66,
+		TamanoActual = 84,
+		TamanoSiguiente = 38,
+		SeparacionFlechas = 10,
+		-- Lo que sale al acertar (uno al azar) y al fallar.
+		Gritos = table.freeze({ "¡ESO!", "¡DALE!", "¡UEPA!", "¡BRAVO!" }),
+		GritoFallo = "¡UY!",
+		DuracionGrito = 0.55,
+		TamanoGrito = 44,
+		-- La ayuda ("Responde cada flecha: …"), encima de la cinta.
+		TamanoAyuda = 24,
+		-- Donde va el cartel del tutorial durante el duelo: debajo de la banda.
+		AlturaAyudaTutorial = 0.19,
+		-- ── El letrero del final (como mucho un tercio de la pantalla) ──
+		AnchoLetrero = 0.42,
+		AltoLetrero = 0.3,
+		AlturaLetrero = 0.2,
+		DuracionLetrero = 1.5,
+		AltoTituloLetrero = 52,
+		-- "¡DEJÓ EL PELERO!": pelos que caen (sin efectos reducidos).
+		Pelos = 18,
+		ColorPelo = Color3.fromRGB(120, 85, 55),
+	}),
+
+	-- Tarjetas del borde para los que NO están en el duelo: "¡PIQUE!" con los
+	-- que compiten y, al final, "¡FULANO METIÓ EL PIQUE!". A la derecha, entre
+	-- Opciones (arriba) y los botones del celular (abajo): no tapan el centro
+	-- de la pista, las posiciones ni el velocímetro. Tamaño en proporción de
+	-- la pantalla (Ancho × Alto < 15 %).
+	Tarjetas = table.freeze({
+		Ancho = 0.27,
+		Alto = 0.13,
+		Arriba = 0.27,
+		Giro = -4,
+		Duracion = 1.5,
+		-- Entrada y salida (s).
+		Entrada = 0.2,
+		Salida = 0.15,
+		-- La raya roja que la cruza de golpe, al entrar.
+		Raya = 0.12,
+		-- Una tarjeta que esperó más que esto se descarta; como mucho
+		-- Maximo esperando.
+		Vejez = 3,
+		Maximo = 3,
+	}),
+
+	-- La marca sobre la cabeza de los que compiten en un pique (en el mundo).
+	MarcaCabeza = table.freeze({
+		Ancho = 4.5,
+		Alto = 1.6,
+		Altura = 7,
+		DistanciaMaxima = 260,
 	}),
 
 	-- Efectos del súper turbo (solo en la pantalla de quien lo tiene).

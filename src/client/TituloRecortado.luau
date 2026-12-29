@@ -33,7 +33,10 @@ export type Titulo = {
 	ancho: number,
 	alto: number,
 	-- Las letras caen una por una (devuelve cuántos segundos tarda).
-	caer: () -> number,
+	-- "entreLetras" cambia la espera entre una y otra (por defecto, la de
+	-- ConfiguracionRecortes): un título largo que tiene poco tiempo cae más
+	-- seguido.
+	caer: (entreLetras: number?) -> number,
 	-- Todas a su lugar, de una (sin animación).
 	mostrar: () -> (),
 	-- Esconde las letras (para volver a hacerlas caer).
@@ -161,16 +164,17 @@ function TituloRecortado.crear(texto: string, alto: number, padre: Instance?, se
 		marco = marco,
 		ancho = anchoTotal,
 		alto = alto,
-		caer = function(): number
+		caer = function(entreLetras: number?): number
 			corriendo += 1
 			local este = corriendo
 			if EstiloRecortes.reducidos() then
 				titulo.mostrar()
 				return 0
 			end
+			local cada = entreLetras or T.EntreLetras
 			for i, l in letras do
 				l.soporte.Visible = false
-				task.delay((i - 1) * T.EntreLetras, function()
+				task.delay((i - 1) * cada, function()
 					if este ~= corriendo or l.soporte.Parent == nil then
 						return
 					end
@@ -179,7 +183,7 @@ function TituloRecortado.crear(texto: string, alto: number, padre: Instance?, se
 					TweenService:Create(l.escala, TweenInfo.new(T.DuracionCaida, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Scale = 1 }):Play()
 				end)
 			end
-			return (#letras - 1) * T.EntreLetras + T.DuracionCaida
+			return (#letras - 1) * cada + T.DuracionCaida
 		end,
 		mostrar = function()
 			corriendo += 1

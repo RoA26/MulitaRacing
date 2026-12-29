@@ -156,14 +156,13 @@ ResultadoGalope.OnClientEvent:Connect(function(resultado: string)
 	end
 end)
 
--- ¿Estás en un duelo ahora? Mientras dura, la flecha ocupa el lugar del
--- consejo y el consejo baja (ver más abajo).
+-- ¿Estás en un duelo ahora? Mientras dura, la banda de las franjas ocupa el
+-- lugar del consejo (arriba) y el consejo baja, justo debajo de ella (ver
+-- DueloCliente).
 local enMiDuelo = false
 local Duelo = ConfiguracionInterfaz.Duelo
 local posicionNormal = UDim2.new(0.5, 0, 0, Estilo.Arriba)
--- Debajo de la flecha (su centro está en AlturaFlecha) y de la barra que
--- cuelga 10 px por debajo de ella (ver DueloCliente).
-local posicionEnDuelo = UDim2.new(0.5, 0, Duelo.AlturaFlecha, Duelo.TamanoFlecha / 2 + 10 + Duelo.AltoBarra + Estilo.MargenBajoFlecha)
+local posicionEnDuelo = UDim2.new(0.5, 0, Duelo.AlturaAyudaTutorial, Estilo.MargenBajoFlecha)
 
 -- Al empezar el primer duelo de cada tipo en que estás: cómo se responde.
 AvisoDuelo.OnClientEvent:Connect(function(que: any, datos: any)

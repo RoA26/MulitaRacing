@@ -39,6 +39,9 @@ local ConfiguracionSonido = {
 		Rompible = sonido(9118167346, 0.6, 1.7),
 		-- Arranca tu súper turbo: un brillo mágico, más agudo.
 		SuperTurbo = sonido(9113248001, 1, 1.5),
+		-- La tarjeta "¡PIQUE!" de los que no compiten: el "zum" del galope,
+		-- más agudo y bajito, cuando la raya roja la cruza.
+		TarjetaPique = sonido(9120718279, 0.45, 1.6),
 	} :: { [string]: Sonido }),
 
 	-- Un sonido por poder, cuando alguien lo usa.

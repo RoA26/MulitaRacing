@@ -1928,3 +1928,12 @@ Studio de 1736×764): 46 en carrera y 40 durante un pique.
     Antes, la protección duraba todo el duelo.
   - Pruebas nuevas en `ReglasDuelo.prueba.luau`: tramo despejado, rampas,
     meta, las 6 pistas de verdad y la pantalla tapada.
+- **El pique con el estilo nuevo** (`DueloCliente`, reescrito): franjas
+  torcidas que caen de arriba y de abajo con el avatar y la mula de cada
+  corredor (`VistaAvatar`: una copia quieta en un ViewportFrame, o la foto
+  en calidad baja), título de letras recortadas, banda arriba con 8
+  cuadritos por corredor (la del que gana se ensancha), cinta de flechas
+  abajo con aro de tiempo, "¡ESO!"/"¡UY!", letrero final con silueta y
+  pelos que caen si acertó las 8. Para los que no compiten: tarjeta en el
+  borde derecho con raya roja y sonido corto (`ColaTarjetas`, con pruebas),
+  y una marca "¡PIQUE!" sobre la cabeza de los que compiten.
