@@ -18,13 +18,11 @@ local TEXTOS: { [string]: string } = {
 	Bostezo = "Bostezo: {b} y los de alrededor se duermen",
 	Gorra = "La gorra del difunto Pupi: {b} y ningún poder te toca por 5 s",
 	Batazo = "Batazo: {b} y un muñeco persigue al de adelante",
-	Pique = "¡Pique!: {b} cerca de rivales para retarlos",
 	MaxSpeed = "MaxSpeed: {b} cuando la aguja pase por lo dorado, 3 veces",
 	Varilla = "Varilla: 3 cargas; cada {b} deja una detrás. ¡No la choques tú!",
 	Martillo = "Martillo: {b} y tumbas a los que están cerca",
 	Tapa = "Tapa de olla: {b} y rebota en los muros y en hasta 3 rivales",
 	Caldero = "Caldero: {b} y te salva de un golpe",
-	DueloPique = "Duelo: {f} hacia donde apunta cada flecha",
 	DueloEvento = "Duelo de todos: {f} hacia donde apunta cada flecha",
 	-- Los eventos de la carrera (no son poderes).
 	Meteorito = "¡Meteorito! Sal del círculo rojo antes de que caiga",

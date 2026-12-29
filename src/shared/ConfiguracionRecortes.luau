@@ -2,7 +2,7 @@
 -- ConfiguracionRecortes
 -- El estilo "papel recortado" de la interfaz: colores, letras, inclinaciones,
 -- bordes, sombras y tiempos de las animaciones. Lo usan las piezas de
--- EstiloRecortes (cliente) y todo lo que se arma con ellas: el pique, el menú
+-- EstiloRecortes (cliente) y todo lo que se arma con ellas: GO BEYOND, el menú
 -- y los velocímetros.
 --
 -- La idea: recortes de papel rojo, negro y blanco pegados con fuerza, cada

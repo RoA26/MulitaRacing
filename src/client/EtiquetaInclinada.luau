@@ -2,7 +2,7 @@
 -- EtiquetaInclinada
 -- Un cartel de papel recortado: un recorte torcido (con borde blanco y
 -- sombra negra) y un texto adentro. Es la pieza más usada: nombres en las
--- franjas del pique, "¡ESO!", el letrero del final, las opciones del menú…
+-- franjas de GO BEYOND, "¡ESO!", el letrero del final, las opciones del menú…
 --
 -- Uso:
 --   local e = EtiquetaInclinada.crear("¡ESO!", { fondo = Rojo, alto = 60, giro = -5 }, padre)

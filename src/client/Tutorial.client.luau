@@ -176,7 +176,7 @@ AvisoDuelo.OnClientEvent:Connect(function(que: any, datos: any)
 	for _, p in datos.Participantes do
 		if typeof(p) == "table" and p.UserId == jugador.UserId then
 			enMiDuelo = true
-			pedirAyuda(if datos.Tipo == "Evento" then "DueloEvento" else "DueloPique")
+			pedirAyuda("DueloEvento")
 		end
 	end
 end)

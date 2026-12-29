@@ -1,9 +1,9 @@
 --!strict
 -- EventosProgreso
 -- Un "tablero de avisos" para las misiones diarias: cuando pasa algo que
--- cuenta (un galope perfecto, un poder usado, un duelo ganado, una carrera
+-- cuenta (un galope perfecto, un poder usado, un pique metido, una carrera
 -- terminada), quien lo ve lo avisa aquí, y ServicioDatos lo anota.
--- ¿Por qué un módulo aparte? ControlGalope, ControlPoderes y ControlDuelo
+-- ¿Por qué un módulo aparte? ControlGalope, ControlPoderes y Partida
 -- avisan, y ServicioDatos escucha. Si se requirieran directamente, podrían
 -- quedar en un círculo (A requiere a B que requiere a A) y Roblox no lo
 -- permite. Este módulo no requiere a nadie.

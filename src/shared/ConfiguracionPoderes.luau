@@ -39,19 +39,17 @@ local Pesos = {
 	-- salen sobre todo los de defensa (gorra, caldero) y la varilla, que se
 	-- deja para los que vienen detrás.
 	-- El batazo sale poco adelante (el primero no tiene a quién perseguir).
-	-- El pique sale más en el medio, donde casi siempre hay rivales cerca.
-	-- Poco: cada pique pone toda la carrera en cámara lenta un rato.
 	Adelante = table.freeze({
 		Rebuzno = 20, Penon = 8, Pulgas = 2, Globo = 15, Bostezo = 5, Gorra = 12,
-		Batazo = 2, Pique = 4, MaxSpeed = 2, Varilla = 18, Martillo = 3, Tapa = 3, Caldero = 15,
+		Batazo = 2, MaxSpeed = 2, Varilla = 18, Martillo = 3, Tapa = 3, Caldero = 15,
 	}),
 	Medio = table.freeze({
 		Rebuzno = 12, Penon = 14, Pulgas = 8, Globo = 10, Bostezo = 8, Gorra = 6,
-		Batazo = 10, Pique = 6, MaxSpeed = 8, Varilla = 10, Martillo = 8, Tapa = 10, Caldero = 8,
+		Batazo = 10, MaxSpeed = 8, Varilla = 10, Martillo = 8, Tapa = 10, Caldero = 8,
 	}),
 	Atras = table.freeze({
 		Rebuzno = 5, Penon = 12, Pulgas = 14, Globo = 6, Bostezo = 8, Gorra = 4,
-		Batazo = 14, Pique = 4, MaxSpeed = 16, Varilla = 3, Martillo = 12, Tapa = 14, Caldero = 4,
+		Batazo = 14, MaxSpeed = 16, Varilla = 3, Martillo = 12, Tapa = 14, Caldero = 4,
 	}),
 }
 
@@ -242,14 +240,6 @@ local Batazo = {
 	DuracionCartel = 1.2,
 }
 
--- ¡Pique!: reta a hasta 3 rivales cercanos a un duelo de flechas (los
--- números del duelo están en ConfiguracionDuelo.Pique). Si no hay nadie cerca,
--- no se gasta.
-local Pique = {
-	Nombre = "¡Pique!",
-	Color = Color3.fromRGB(255, 120, 60),
-}
-
 -- MaxSpeed: una lata de energizante. Al tomarla salen tres pruebas de tiempo
 -- seguidas, sin pausa (es el viejo "Triple acierto"): en cada una una aguja
 -- gira en un dial y hay que apretar el botón del poder (E, X del mando o
@@ -404,7 +394,7 @@ local ConfiguracionPoderes = {
 	-- Orden en que se muestran (y se prueban).
 	Lista = table.freeze({
 		"Rebuzno", "Penon", "Pulgas", "Globo", "Bostezo", "Gorra",
-		"Batazo", "Pique", "MaxSpeed", "Varilla", "Martillo", "Tapa", "Caldero",
+		"Batazo", "MaxSpeed", "Varilla", "Martillo", "Tapa", "Caldero",
 	}),
 	Fuertes = Fuertes,
 	Equilibrio = table.freeze(Equilibrio),
@@ -417,7 +407,6 @@ local ConfiguracionPoderes = {
 	Bostezo = table.freeze(Bostezo),
 	Gorra = table.freeze(Gorra),
 	Batazo = table.freeze(Batazo),
-	Pique = table.freeze(Pique),
 	MaxSpeed = table.freeze(MaxSpeed),
 	Varilla = table.freeze(Varilla),
 	Martillo = table.freeze(Martillo),

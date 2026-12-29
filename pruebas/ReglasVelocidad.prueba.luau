@@ -287,10 +287,10 @@ do -- Los golpes reales de los poderes (con la configuración de los poderes):
 	end
 end
 
-do -- Duelo de flechas: cámara lenta (frena de golpe) durante el aviso y las
-	-- flechas, y después el premio más fuerte del evento (súper turbo
-	-- demencial), en bajada. Y el turbo del pique, encadenado con un galope
-	-- perfecto (ControlGalope.darTurbo se queda con el más fuerte).
+do -- Duelo de flechas: cámara lenta (si FactorLento < 1, frena de golpe)
+	-- durante el aviso y las flechas, y después el premio más fuerte del
+	-- evento (súper turbo demencial), en bajada. Y galopes perfectos seguidos
+	-- con el pique activo (la espera a la mitad).
 	local D = ConfiguracionDuelo
 	local m = nueva()
 	correr(m, 4)
@@ -305,8 +305,10 @@ do -- Duelo de flechas: cámara lenta (frena de golpe) durante el aviso y las
 	turbo(m, demencial.VelocidadExtra, demencial.Duracion)
 	correr(m, demencial.Duracion, 0.3)
 	correr(m, 2)
-	turbo(m, math.max(D.Pique.Premio.VelocidadExtra, Galope.Perfecto.VelocidadExtra), D.Pique.Premio.Duracion)
-	correr(m, D.Pique.Premio.Duracion + 2, 0.3)
+	for _ = 1, 3 do
+		turbo(m, Galope.Perfecto.VelocidadExtra, Galope.Perfecto.Duracion)
+		correr(m, Galope.Perfecto.Duracion + Galope.EsperaEntreGalopes * ConfiguracionMulita.Pique.FactorEspera, 0.3)
+	end
 	sinCastigo(m, "duelo: cámara lenta y premios")
 end
 

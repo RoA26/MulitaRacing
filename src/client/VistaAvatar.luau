@@ -1,7 +1,7 @@
 --!strict
 -- VistaAvatar
 -- El avatar de un corredor con su mula, para mostrarlo en la pantalla (las
--- franjas del pique, el letrero del final y el menú).
+-- franjas de GO BEYOND, el letrero del final y el menú).
 --
 -- Dos formas:
 --   - ventana(): un ViewportFrame (una "ventanita" que dibuja objetos 3D)

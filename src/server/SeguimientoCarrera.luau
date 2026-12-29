@@ -299,12 +299,6 @@ function SeguimientoCarrera.fraccion(corredor: Corredor): number
 	return math.clamp(corredor.cruces / math.max(total, 1), 0, 1)
 end
 
--- La pista de la carrera en curso (nil entre carreras). La usa el pique para
--- buscar un tramo despejado.
-function SeguimientoCarrera.pista(): ConstruirPista.DatosPista?
-	return datos
-end
-
 -- Cuántas vueltas tiene la carrera en curso.
 function SeguimientoCarrera.vueltasTotales(): number
 	return vueltas()

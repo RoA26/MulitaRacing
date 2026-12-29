@@ -1,5 +1,5 @@
 --!strict
--- Prueba de ColaTarjetas: las tarjetas del pique salen una tras otra, cada
+-- Prueba de ColaTarjetas: las tarjetas del borde salen una tras otra, cada
 -- una el tiempo que le toca, y las que esperaron demasiado se descartan.
 
 local Prueba = require("./Prueba")

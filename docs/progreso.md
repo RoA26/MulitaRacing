@@ -2091,3 +2091,13 @@ deja el de piezas) y el servidor sin internet.
 `docs/prueba-con-amigos.md` actualizado al menú, el corral y los
 personajes. Los datos guardados de la cuenta de prueba quedaron iguales a la
 copia de seguridad.
+
+## Tanda 29 — el pique como pasiva
+
+**Pasos 1 y 2** — decisiones (150). La carga y la espera corta, probadas con
+ReglasPique (23 comprobaciones) y en una carrera en Pradera: las IA
+metieron 2, 2, 2, 2, 1, 0 y 0 piques.
+
+**Paso 3** — decisiones (151). Sin el poder viejo. GO BEYOND probado en
+Glaciar: franjas en la banda, título debajo, se corre a 44-47 y la ayuda
+mantiene la mula en la pista. Capturas en `docs/capturas/39/`.

@@ -30,7 +30,7 @@ do
 			prueba.igual(m.Tipo, "Carreras", m.Id .. ": pista solo en misiones de carreras")
 		end
 		prueba.comprobar(
-			table.find({ "Carreras", "Podio", "Ganar", "Perfectos", "Poderes", "Duelos" }, m.Tipo) ~= nil,
+			table.find({ "Carreras", "Podio", "Ganar", "Perfectos", "Poderes", "Pique" }, m.Tipo) ~= nil,
 			m.Id .. ": tipo conocido"
 		)
 		-- Nada de pagar: ninguna misión habla de Robux ni de comprar.
@@ -101,7 +101,7 @@ do -- Hasta la meta: se cobra una vez sola.
 	prueba.igual(estado.Cobradas[m.Id], true, "queda cobrada")
 end
 do -- Otro tipo no cuenta.
-	local dia, m = diaCon("Duelos")
+	local dia, m = diaCon("Pique")
 	local estado = ReglasProgreso.avanzar(ReglasProgreso.nuevasMisiones(dia), dia, "Poderes", 1, nil, C)
 	prueba.igual(estado.Progreso[m.Id], nil, "otro tipo no suma")
 end

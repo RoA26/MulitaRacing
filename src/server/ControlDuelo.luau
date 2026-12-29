@@ -1,28 +1,20 @@
 --!strict
 -- ControlDuelo
--- Los duelos de flechas en el servidor (las reglas están en ReglasDuelo y los
--- números en ConfiguracionDuelo). Hay dos, y nunca a la vez:
---   - El evento "GO BEYOND": una vez por carrera, cuando el
---     que va primero pasa un punto al azar de la mitad de la carrera. Entran
---     todos los que siguen corriendo.
---   - El poder "¡PIQUE!": ControlPoderes llama a ControlDuelo.retar, que mete
---     al que lo usó y a hasta 3 rivales cercanos. Nunca empieza justo antes
---     de un salto, una curva cerrada o la meta: espera a un tramo despejado
---     (ReglasDuelo.despejado). Si no queda ninguno antes de la meta, no
---     empieza y el poder queda guardado (nunca se gastó).
--- Mientras dura un duelo:
---   - cámara lenta para toda la carrera (atributo LentoHasta de EstadoPartida,
---     que lee ManejoArcade);
+-- El duelo de flechas "GO BEYOND" en el servidor (las reglas están en
+-- ReglasDuelo y los números en ConfiguracionDuelo): una vez por carrera,
+-- cuando el que va primero pasa un punto al azar de la mitad de la carrera.
+-- Entran todos los que siguen corriendo. (Antes había también un poder
+-- "¡Pique!" que retaba a 3 rivales; ahora el pique es una pasiva del galope,
+-- ver ReglasPique.)
+-- Mientras dura:
+--   - se corre a velocidad normal: la cámara lenta (LentoHasta de
+--     EstadoPartida) solo se pone si FactorLento es menor que 1;
 --   - los participantes tienen el atributo EnDuelo en su mulita: el control
---     de velocidad no castiga (ValidarVelocidad) y el rebufo no cuenta;
---   - al principio, mientras las franjas grandes tapan su pantalla (atributo
---     TapadoHasta), la ayuda de dirección los mantiene en la pista
---     (ManejoMulita) y no reciben golpes (Mulitas.protegida). Al destaparse,
---     todo vuelve a la normalidad;
+--     de velocidad no castiga (ValidarVelocidad), el rebufo no cuenta y, si
+--     no tocan la dirección, una ayuda suave los mantiene en la pista;
 --   - cada flecha se manda a los jugadores recién cuando sale, y se juzga con
 --     la hora del servidor. El cliente solo dice "en la flecha 3 apreté ▶".
--- Ningún duelo empieza mientras alguien toma un MaxSpeed (el evento
--- espera a que termine; el pique queda guardado): nunca van a la vez.
+-- No empieza mientras alguien toma un MaxSpeed: espera a que termine.
 -- Al final da los premios (ControlGalope) y avisa a todos.
 
 local Players = game:GetService("Players")
@@ -34,7 +26,6 @@ local Nombres = require(ReplicatedStorage.Compartido.Nombres)
 local Reloj = require(ReplicatedStorage.Compartido.Reloj)
 local ControlGalope = require(script.Parent.ControlGalope)
 local ControlTripleAcierto = require(script.Parent.ControlTripleAcierto)
-local EventosProgreso = require(script.Parent.EventosProgreso)
 local LimiteMensajes = require(script.Parent.LimiteMensajes)
 local Pilotos = require(script.Parent.Pilotos)
 local RegistroVelocidad = require(script.Parent.RegistroVelocidad)
@@ -43,7 +34,6 @@ local SeguimientoCarrera = require(script.Parent.SeguimientoCarrera)
 local ServicioMulitas = require(script.Parent.ServicioMulitas)
 
 type Piloto = Pilotos.Piloto
-type Tipo = "Evento" | "Pique"
 
 local C = ConfiguracionDuelo
 local EstadoPartida = ReplicatedStorage:WaitForChild("EstadoPartida")
@@ -60,7 +50,6 @@ end
 
 -- El duelo en curso (solo uno a la vez) y sus datos.
 local duelo: ReglasDuelo.Duelo<Piloto>? = nil
-local tipo: Tipo = "Evento"
 -- Cuántas flechas ya se mandaron a los jugadores y de cuántas se avisó el
 -- marcador (para hacerlo una sola vez cada una).
 local mandadas = 0
@@ -143,29 +132,32 @@ local function planearIA(d: ReglasDuelo.Duelo<Piloto>, piloto: Piloto)
 	end
 end
 
--- Empieza un duelo con estos participantes (ya revisados).
-local function empezar(nuevoTipo: Tipo, quienes: { Piloto }, retador: Piloto?)
+-- Empieza el duelo con estos participantes (ya revisados).
+local function empezar(quienes: { Piloto })
 	local ahora = Reloj.ahora()
-	local aviso = if nuevoTipo == "Evento" then C.Evento.Aviso else C.Pique.Aviso
-	local d = ReglasDuelo.nuevo(quienes, ahora, aviso, ReglasDuelo.secuencia(aleatorio, C), C)
+	local d = ReglasDuelo.nuevo(quienes, ahora, C.Evento.Aviso, ReglasDuelo.secuencia(aleatorio, C), C)
 	duelo = d
-	tipo = nuevoTipo
 	mandadas = 0
 	marcadas = 0
 	table.clear(respuestasIA)
-	-- Cámara lenta para todos desde el aviso hasta el final.
-	EstadoPartida:SetAttribute("LentoHasta", d.termina + C.MargenLagMaximo)
+	-- Cámara lenta para todos desde el aviso hasta el final, solo si está
+	-- encendida (FactorLento < 1). Hoy no: se responde corriendo.
+	if C.FactorLento < 1 then
+		EstadoPartida:SetAttribute("LentoHasta", d.termina + C.MargenLagMaximo)
+	end
+	-- Las franjas ya no tapan la pantalla (SegundosTapado 0): nadie maneja
+	-- a ciegas ni queda protegido de golpes.
+	local tapadoHasta = if C.Evento.SegundosTapado > 0 then ahora + C.Evento.SegundosTapado else nil
 	for _, piloto in quienes do
-		marcar(piloto, true, ahora + C.Pique.SegundosTapado)
-		RegistroVelocidad.anotar(piloto, if nuevoTipo == "Evento" then "entra al evento de duelo" else "entra a un pique")
+		marcar(piloto, true, tapadoHasta)
+		RegistroVelocidad.anotar(piloto, "entra al evento de duelo")
 		if piloto.jugador == nil then
 			planearIA(d, piloto)
 		end
 	end
 	local tiempos = ReglasDuelo.tiempos(C)
 	AvisoDuelo:FireAllClients("Empieza", {
-		Tipo = nuevoTipo,
-		Retador = if retador ~= nil then retador.nombre else nil,
+		Tipo = "Evento",
 		Participantes = participantesEnDatos(d),
 		Revela = d.revela,
 		Termina = d.termina,
@@ -186,39 +178,17 @@ local function jugadoresEn(d: ReglasDuelo.Duelo<Piloto>): { Player }
 end
 
 local function cerrar(d: ReglasDuelo.Duelo<Piloto>)
-	local resultado: { [string]: any } = { Tipo = tipo }
+	local resultado: { [string]: any } = { Tipo = "Evento" }
 	local tabla: { { [string]: any } } = {}
-	if tipo == "Evento" then
-		local premios = ReglasDuelo.premiosEvento(d, #C.Evento.Premios)
-		for _, fila in ReglasDuelo.puestos(d) do
-			local piloto = fila.quien
-			local numero = premios[piloto]
-			if numero ~= nil and Pilotos.existe(piloto) then
-				local premio = C.Evento.Premios[numero]
-				ControlGalope.darSuperTurbo(piloto, premio.Duracion, premio.VelocidadExtra)
-				if numero == 1 then
-					-- Misiones diarias ("gana un duelo").
-					EventosProgreso.avisar(piloto.jugador, "Duelos")
-				end
-			end
-			table.insert(tabla, { Nombre = piloto.nombre, Aciertos = fila.aciertos, Puesto = fila.puesto, Premio = numero })
+	local premios = ReglasDuelo.premiosEvento(d, #C.Evento.Premios)
+	for _, fila in ReglasDuelo.puestos(d) do
+		local piloto = fila.quien
+		local numero = premios[piloto]
+		if numero ~= nil and Pilotos.existe(piloto) then
+			local premio = C.Evento.Premios[numero]
+			ControlGalope.darSuperTurbo(piloto, premio.Duracion, premio.VelocidadExtra)
 		end
-	else
-		local ganadores, aciertos, perfecto = ReglasDuelo.ganadoresPique(d)
-		local nombres = {}
-		for _, piloto in ganadores do
-			if Pilotos.existe(piloto) then
-				ControlGalope.darTurbo(piloto, C.Pique.Premio.Duracion, C.Pique.Premio.VelocidadExtra)
-				EventosProgreso.avisar(piloto.jugador, "Duelos")
-			end
-			table.insert(nombres, piloto.nombre)
-		end
-		for _, fila in ReglasDuelo.puestos(d) do
-			table.insert(tabla, { Nombre = fila.quien.nombre, Aciertos = fila.aciertos, Puesto = fila.puesto })
-		end
-		resultado.Ganadores = nombres
-		resultado.Aciertos = aciertos
-		resultado.Perfecto = perfecto
+		table.insert(tabla, { Nombre = piloto.nombre, Aciertos = fila.aciertos, Puesto = fila.puesto, Premio = numero })
 	end
 	resultado.Tabla = tabla
 	resultado.Flechas = #d.flechas
@@ -249,8 +219,8 @@ local function revisarEvento()
 	if ControlTripleAcierto.alguno() then
 		return
 	end
-	-- Si se pasó (había un pique y esperó demasiado), se suspende: nunca
-	-- cerca de la meta.
+	-- Si se pasó (esperó a un MaxSpeed demasiado), se suspende: nunca cerca
+	-- de la meta.
 	if primero > C.Evento.LimiteFraccion then
 		eventoHecho = true
 		return
@@ -263,194 +233,7 @@ local function revisarEvento()
 	end
 	eventoHecho = true
 	if #quienes >= C.Evento.MinimoParticipantes then
-		empezar("Evento", quienes, nil)
-	end
-end
-
--- ── Pique ────────────────────────────────────────────────────────────────────
-
-local TD = C.Pique.TramoDespejado
-
--- La línea central de la pista actual como ruta (se arma una vez por pista)
--- y dónde queda la meta en ella.
-local ruta: ReglasDuelo.Ruta? = nil
-local rutaDe: string? = nil
-local lugarMeta = 0
-
-local function rutaActual(): ReglasDuelo.Ruta?
-	local datos = SeguimientoCarrera.pista()
-	if datos == nil then
-		return nil
-	end
-	if rutaDe ~= datos.nombre then
-		local puntos: { ReglasDuelo.Punto } = {}
-		for _, p in datos.centro do
-			table.insert(puntos, { x = p.X, y = p.Y, z = p.Z })
-		end
-		local saltos: { number } = {}
-		local listaSaltos = datos.tema.Saltos
-		if listaSaltos ~= nil then
-			for _, salto in listaSaltos do
-				table.insert(saltos, salto.Tramo)
-			end
-		end
-		local nueva = ReglasDuelo.armarRuta(puntos, saltos, TD.PendienteRampa)
-		local meta = datos.tema.Checkpoints[1]
-		lugarMeta = ReglasDuelo.lugarDeTramo(nueva, meta.Segmento, meta.Fraccion)
-		ruta = nueva
-		rutaDe = datos.nombre
-	end
-	return ruta
-end
-
--- ¿Puede empezar un pique aquí? "ya" (despejado), "despues" (hay un tramo
--- despejado más adelante) o "nunca" (no queda ninguno antes de la meta).
-local function tramoPara(piloto: Piloto): "ya" | "despues" | "nunca"
-	local r = rutaActual()
-	local mulita = ServicioMulitas.obtener(piloto)
-	local corredor = SeguimientoCarrera.obtener(piloto)
-	if r == nil or mulita == nil or corredor == nil then
-		-- Sin datos de la pista no hay cómo revisar: como antes, empieza.
-		return "ya"
-	end
-	local p = mulita.Position
-	local lugar = ReglasDuelo.lugarEnRuta(r, p.X, p.Y, p.Z)
-	-- En la última vuelta, el pique entero tiene que caber antes de la meta.
-	local limite = r.total
-	if SeguimientoCarrera.vueltaActual(corredor) >= SeguimientoCarrera.vueltasTotales() then
-		limite = ReglasDuelo.distanciaAdelante(r, lugar, lugarMeta)
-	end
-	local adelante = ReglasDuelo.buscarDespejado(r, lugar, limite, TD.Distancia, TD.RadioMinimo, TD.Paso)
-	if adelante == nil then
-		return "nunca"
-	end
-	return if adelante == 0 then "ya" else "despues"
-end
-
--- Los piques que esperan un tramo despejado. El poder sigue en la caja del
--- piloto hasta que el pique empieza de verdad: "alEmpezar" lo gasta (y
--- devuelve false si ya no lo tiene).
-type Espera = { alEmpezar: () -> boolean, desde: number }
-local esperando: { [Piloto]: Espera } = {}
-
-local function avisarEspera(piloto: Piloto, que: string?)
-	local mulita = ServicioMulitas.obtener(piloto)
-	if mulita ~= nil then
-		mulita:SetAttribute("PiqueEsperando", if que == "Esperando" then true else nil)
-	end
-	local jugador = piloto.jugador
-	if jugador ~= nil and que ~= nil and jugador.Parent == Players then
-		AvisoDuelo:FireClient(jugador, que)
-	end
-end
-
-local function dejarDeEsperar(piloto: Piloto, motivo: string?)
-	if esperando[piloto] ~= nil then
-		esperando[piloto] = nil
-		avisarEspera(piloto, motivo)
-	end
-end
-
--- Los rivales cerca del piloto (hasta MaximoRivales, dentro de Radio), del
--- más cercano al más lejano.
-local function rivalesCerca(piloto: Piloto): { Piloto }
-	local suya = ServicioMulitas.obtener(piloto)
-	if suya == nil then
-		return {}
-	end
-	local cerca: { { piloto: Piloto, distancia: number } } = {}
-	for _, corredor in SeguimientoCarrera.lista() do
-		local otro = corredor.piloto
-		if otro ~= piloto and puedeParticipar(otro) then
-			local mulita = ServicioMulitas.obtener(otro)
-			if mulita ~= nil then
-				local distancia = (mulita.Position - suya.Position).Magnitude
-				if distancia <= C.Pique.Radio then
-					table.insert(cerca, { piloto = otro, distancia = distancia })
-				end
-			end
-		end
-	end
-	table.sort(cerca, function(a, b)
-		return a.distancia < b.distancia
-	end)
-	local lista = {}
-	for i = 1, math.min(#cerca, C.Pique.MaximoRivales) do
-		table.insert(lista, cerca[i].piloto)
-	end
-	return lista
-end
-
--- ¿Se puede empezar un duelo ahora mismo? (ninguno en curso, pasó la espera
--- entre duelos y nadie juega un MaxSpeed)
-local function libre(): boolean
-	return duelo == nil and Reloj.ahora() >= proximoDuelo and not ControlTripleAcierto.alguno()
-end
-
--- Empieza el pique de verdad: gasta el poder y mete a los rivales.
-local function empezarPique(piloto: Piloto, rivales: { Piloto }, alEmpezar: () -> boolean): boolean
-	if not alEmpezar() then
-		return false
-	end
-	local quienes = { piloto }
-	for _, rival in rivales do
-		table.insert(quienes, rival)
-	end
-	empezar("Pique", quienes, piloto)
-	return true
-end
-
--- El poder "¡PIQUE!": reta a los rivales más cercanos. Devuelve:
---   "empezo": empezó ya (y "alEmpezar" gastó el poder);
---   "espera": hay rivales, pero adelante viene un salto, una curva cerrada
---     o la meta; empieza solo en el próximo tramo despejado;
---   "no": no hay nadie cerca, otro duelo está en curso o no queda tramo
---     despejado antes de la meta. El poder no se gasta.
-function ControlDuelo.retar(piloto: Piloto, alEmpezar: () -> boolean): "empezo" | "espera" | "no"
-	if esperando[piloto] ~= nil then
-		return "espera"
-	end
-	if not C.Pique.Activado or not enCarrera() or not libre() or not puedeParticipar(piloto) then
-		return "no"
-	end
-	local rivales = rivalesCerca(piloto)
-	if #rivales == 0 then
-		return "no"
-	end
-	local tramo = tramoPara(piloto)
-	if tramo == "nunca" then
-		avisarEspera(piloto, "SinTramo")
-		return "no"
-	elseif tramo == "ya" then
-		return if empezarPique(piloto, rivales, alEmpezar) then "empezo" else "no"
-	end
-	esperando[piloto] = { alEmpezar = alEmpezar, desde = Reloj.ahora() }
-	avisarEspera(piloto, "Esperando")
-	return "espera"
-end
-
--- Cada cuadro sin duelo: ¿algún pique que esperaba ya llegó a un tramo
--- despejado? Si se acabó la espera o no queda tramo, se cancela (el poder
--- nunca se gastó: sigue en su caja).
-local function revisarEsperas()
-	local ahora = Reloj.ahora()
-	for piloto, espera in esperando do
-		if not enCarrera() or not puedeParticipar(piloto) then
-			dejarDeEsperar(piloto, nil)
-		elseif ahora - espera.desde > TD.EsperaMaxima then
-			dejarDeEsperar(piloto, "SinTramo")
-		elseif libre() then
-			local tramo = tramoPara(piloto)
-			if tramo == "nunca" then
-				dejarDeEsperar(piloto, "SinTramo")
-			elseif tramo == "ya" then
-				local rivales = rivalesCerca(piloto)
-				dejarDeEsperar(piloto, if #rivales == 0 then "SinRivales" else nil)
-				if #rivales > 0 then
-					empezarPique(piloto, rivales, espera.alEmpezar)
-				end
-			end
-		end
+		empezar(quienes)
 	end
 end
 
@@ -462,9 +245,6 @@ local function alPasarCuadro()
 	if d == nil then
 		if enCarrera() and ahora >= proximoDuelo then
 			revisarEvento()
-		end
-		if duelo == nil and next(esperando) ~= nil then
-			revisarEsperas()
 		end
 		return
 	end
@@ -488,8 +268,7 @@ local function alPasarCuadro()
 			i += 1
 		end
 	end
-	-- Al cerrarse cada flecha: el marcador (los aciertos de todos), para las
-	-- franjas del pique.
+	-- Al cerrarse cada flecha: el marcador (los aciertos de todos).
 	while marcadas < mandadas and ReglasDuelo.flechaCerrada(d, marcadas + 1, ahora, C) do
 		marcadas += 1
 		local datos = participantesEnDatos(d)
@@ -533,9 +312,6 @@ local function alCambiarFase()
 	end
 	duelo = nil
 	table.clear(respuestasIA)
-	for piloto in esperando do
-		dejarDeEsperar(piloto, nil)
-	end
 	proximoDuelo = 0
 	momentoEvento = ReglasDuelo.momentoEvento(C.Evento.DesdeFraccion, C.Evento.HastaFraccion, aleatorio)
 	eventoHecho = false
@@ -543,10 +319,8 @@ local function alCambiarFase()
 end
 
 -- Solo en Studio, para probar: poner el atributo PruebaDuelo de
--- EstadoPartida en "Evento" hace que el evento ocurra ya; en "Pique", que el
--- primer jugador use un pique (sin gastar poder; si adelante no está
--- despejado, espera como el de verdad); en "PiqueYa", lo mismo pero sin
--- mirar el tramo. En el juego publicado no hace nada.
+-- EstadoPartida en "Evento" hace que el evento ocurra ya. En el juego
+-- publicado no hace nada.
 local function alPedirPrueba()
 	local que = EstadoPartida:GetAttribute("PruebaDuelo")
 	if que == nil then
@@ -557,25 +331,6 @@ local function alPedirPrueba()
 		momentoEvento = 0
 		eventoHecho = false
 		proximoDuelo = 0
-	elseif que == "Pique" or que == "PiqueYa" then
-		proximoDuelo = 0
-		local gratis = function(): boolean
-			return true
-		end
-		for _, jugador in Players:GetPlayers() do
-			local piloto = Pilotos.deJugador(jugador)
-			if piloto == nil then
-				continue
-			end
-			if que == "PiqueYa" then
-				local rivales = rivalesCerca(piloto)
-				if #rivales > 0 and libre() and empezarPique(piloto, rivales, gratis) then
-					return
-				end
-			elseif ControlDuelo.retar(piloto, gratis) ~= "no" then
-				return
-			end
-		end
 	end
 end
 
@@ -589,7 +344,6 @@ function ControlDuelo.iniciar()
 	-- Si alguien se va o termina la carrera en medio de un duelo, sale del
 	-- duelo: no cuenta para nada y el duelo sigue para los demás.
 	Pilotos.alQuitar(function(piloto: Piloto)
-		esperando[piloto] = nil
 		local d = duelo
 		if d ~= nil then
 			ReglasDuelo.quitar(d, piloto)

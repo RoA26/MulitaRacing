@@ -6,7 +6,6 @@ local Prueba = require("./Prueba")
 local ReglasDuelo = require("../src/server/ReglasDuelo")
 local ConfiguracionDuelo = require("../.herramientas/pruebas/ConfiguracionDuelo")
 local ConfiguracionMulita = require("../.herramientas/pruebas/ConfiguracionMulita")
-local ConfiguracionPista = require("../.herramientas/pruebas/ConfiguracionPista")
 
 local prueba = Prueba.nueva("ReglasDuelo")
 local C = ConfiguracionDuelo
@@ -70,8 +69,7 @@ prueba.comprobar(C.ReaccionMinima + 0.1 < C.TiempoUltima, "la última deja tiemp
 prueba.comprobar(C.MargenLagMaximo <= 0.2, "el margen del lag es limitado")
 prueba.comprobar(C.MargenLagMinimo <= C.MargenLagMaximo, "márgenes en orden")
 
--- Duración total: aviso + flechas + pausas; con cámara lenta para todos, no
--- debería pasar de unos 9 s.
+-- Duración total: aviso + flechas + pausas; no debería pasar de unos 9 s.
 local d0 = duelo({ "ana" })
 prueba.comprobar(d0.termina - d0.inicio < 9, "el duelo no se hace eterno")
 prueba.igual(d0.revela, T0 + AVISO, "las flechas salen al terminar el aviso")
@@ -176,35 +174,6 @@ do -- Evento: nadie acierta → nadie gana.
 	prueba.igual(next(ReglasDuelo.premiosEvento(d, 3)), nil, "con cero aciertos no hay premio")
 end
 
-do -- Pique: ganador, empate y perfecto.
-	local d = duelo({ "ana", "beto" })
-	for i = 1, C.Flechas do
-		responder(d, "ana", i, true)
-	end
-	for i = 1, 3 do
-		responder(d, "beto", i, true)
-	end
-	local ganadores, aciertos, perfecto = ReglasDuelo.ganadoresPique(d)
-	prueba.igual(#ganadores, 1, "pique: un ganador")
-	prueba.igual(ganadores[1], "ana", "pique: gana ana")
-	prueba.igual(aciertos, C.Flechas, "con todas")
-	prueba.igual(perfecto, true, "todas: ¡dejó el pelero!")
-
-	local e = duelo({ "ana", "beto", "caro" })
-	for i = 1, 5 do
-		responder(e, "ana", i, true)
-		responder(e, "beto", i, true)
-	end
-	responder(e, "caro", 1, true)
-	local g2, a2, p2 = ReglasDuelo.ganadoresPique(e)
-	prueba.igual(#g2, 2, "pique empatado: ganan los dos")
-	prueba.igual(a2, 5, "con 5")
-	prueba.igual(p2, false, "no perfecto")
-
-	local g3 = ReglasDuelo.ganadoresPique(duelo({ "ana", "beto" }))
-	prueba.igual(#g3, 0, "pique sin aciertos: nadie gana")
-end
-
 -- ── Desconexión ──
 do
 	local d = duelo({ "ana", "beto" })
@@ -217,13 +186,12 @@ do
 	ReglasDuelo.quitar(d, "beto")
 	prueba.igual(d.cantidad, 1, "queda una")
 	prueba.igual(responder(d, "beto", 7, true), "no participa", "el que se fue no responde más")
-	local ganadores = ReglasDuelo.ganadoresPique(d)
-	prueba.igual(ganadores[1], "ana", "el que se fue no gana: gana la que quedó")
-	prueba.igual(ReglasDuelo.premiosEvento(d, 3)["beto"], nil, "ni premio del evento")
+	prueba.igual(ReglasDuelo.premiosEvento(d, 3)["beto"], nil, "el que se fue no tiene premio")
+	prueba.igual(ReglasDuelo.premiosEvento(d, 3)["ana"], 1, "gana la que quedó")
 	ReglasDuelo.quitar(d, "beto")
 	prueba.igual(d.cantidad, 1, "quitar dos veces no descuenta de más")
 	ReglasDuelo.quitar(d, "ana")
-	prueba.igual(#ReglasDuelo.ganadoresPique(d), 0, "si se van todos, nadie gana")
+	prueba.igual(next(ReglasDuelo.premiosEvento(d, 3)), nil, "si se van todos, nadie gana")
 end
 
 -- ── Lag ──
@@ -366,109 +334,9 @@ do
 		prueba.comprobar(premio.VelocidadExtra <= V.ExtraMaximoAutorizado, premio.Nombre .. ": dentro del máximo autorizado")
 		prueba.comprobar(premio.Duracion > 0 and premio.Duracion <= 6, premio.Nombre .. ": dura un rato")
 	end
-	local P = C.Pique
-	prueba.comprobar(P.Premio.VelocidadExtra > ConfiguracionMulita.Galope.Debil.VelocidadExtra, "pique: más que un galope débil")
-	prueba.comprobar(P.Premio.VelocidadExtra < C.Evento.Premios[3].VelocidadExtra, "pique: menos que el súper turbo medio")
-	prueba.comprobar(P.MaximoRivales >= 1 and P.MaximoRivales <= 3, "pique: hasta 3 rivales")
-	prueba.comprobar(C.FactorLento > 0 and C.FactorLento < 1, "la cámara lenta frena")
-end
-
--- ── Tramo despejado: el pique no empieza antes de un salto, una curva
--- cerrada o la meta ──
-do
-	local TD = C.Pique.TramoDespejado
-	-- Una pista de prueba: recta de 300, curva cerrada (radio ~20), recta
-	-- de 200 con un salto en el medio y vuelta al inicio.
-	local puntos = {
-		{ x = 0, y = 0, z = 0 },
-		{ x = 300, y = 0, z = 0 },
-		{ x = 320, y = 0, z = 20 },
-		{ x = 320, y = 0, z = 220 },
-		{ x = 320, y = 0, z = 320 },
-		{ x = 0, y = 0, z = 320 },
-	}
-	local ruta = ReglasDuelo.armarRuta(puntos, { 4 }, TD.PendienteRampa)
-	prueba.comprobar(ruta.radios[3] < TD.RadioMinimo, "la curva cerrada tiene radio chico")
-	prueba.comprobar(ruta.peligro[4], "el tramo del salto es peligroso")
-	prueba.comprobar(ReglasDuelo.despejado(ruta, 0, 130, TD.RadioMinimo), "al empezar la recta está despejado")
-	prueba.comprobar(not ReglasDuelo.despejado(ruta, 200, 130, TD.RadioMinimo), "a 100 de la curva cerrada no")
-	prueba.comprobar(not ReglasDuelo.despejado(ruta, 420, 130, TD.RadioMinimo), "antes del salto no")
-	-- Dónde está: un punto al costado de la primera recta.
-	prueba.cerca(ReglasDuelo.lugarEnRuta(ruta, 150, 0, 8), 150, 0.01, "lugar sobre la primera recta")
-	-- Buscar el próximo: desde 200, lo próximo despejado está pasando la
-	-- curva cerrada (y la ventana termina antes del salto).
-	local adelante = ReglasDuelo.buscarDespejado(ruta, 200, ruta.total, 130, TD.RadioMinimo, TD.Paso)
-	prueba.comprobar(adelante ~= nil, "hay un tramo despejado más adelante")
-	if adelante ~= nil then
-		local lugar = 200 + adelante
-		prueba.comprobar(lugar > ruta.inicios[3], "el despejado está pasando la curva")
-		prueba.comprobar(lugar + 130 <= ruta.inicios[4], "y termina antes del salto")
-		prueba.comprobar(ReglasDuelo.despejado(ruta, lugar, 130, TD.RadioMinimo), "y de verdad está despejado")
-	end
-	-- La meta: en la última vuelta, si la ventana no cabe antes de la meta,
-	-- no hay tramo (y el poder se devuelve).
-	local meta = ReglasDuelo.lugarDeTramo(ruta, 1, 0)
-	prueba.igual(meta, 0, "la meta está al principio del tramo 1")
-	local hastaMeta = ReglasDuelo.distanciaAdelante(ruta, ruta.inicios[6] + 250, meta)
-	prueba.comprobar(hastaMeta < 130, "en la última recta falta poco para la meta")
-	prueba.igual(ReglasDuelo.buscarDespejado(ruta, ruta.inicios[6] + 250, hastaMeta, 130, TD.RadioMinimo, TD.Paso), nil, "sin tramo antes de la meta")
-	-- Una rampa empinada también es peligrosa.
-	local conRampa = ReglasDuelo.armarRuta({
-		{ x = 0, y = 0, z = 0 },
-		{ x = 100, y = 30, z = 0 },
-		{ x = 400, y = 30, z = 0 },
-		{ x = 400, y = 0, z = 300 },
-	}, {}, TD.PendienteRampa)
-	prueba.comprobar(conRampa.peligro[1], "una rampa empinada es peligrosa")
-	prueba.comprobar(not conRampa.peligro[3], "una bajada suave no")
-	-- Los números tienen sentido con el duelo entero en cámara lenta.
-	local duracion = C.Pique.Aviso
-	for _, t in ReglasDuelo.tiempos(C) do
-		duracion += t + C.PausaEntreFlechas
-	end
-	local recorre = duracion * C.FactorLento * ConfiguracionMulita.Manejo.VelocidadMaxima
-	prueba.comprobar(TD.Distancia >= recorre, "la distancia despejada alcanza para todo el pique")
-end
-
--- ── Tramo despejado en las pistas de verdad: el pique se puede usar en
--- todas, y nunca justo antes de un salto ──
-do
-	local TD = C.Pique.TramoDespejado
-	for _, tema in ConfiguracionPista.Pistas do
-		local puntos = {}
-		for _, v in tema.Puntos do
-			table.insert(puntos, { x = v.X, y = v.Y, z = v.Z })
-		end
-		local saltos = {}
-		for _, s in tema.Saltos or {} do
-			table.insert(saltos, s.Tramo)
-		end
-		local ruta = ReglasDuelo.armarRuta(puntos, saltos, TD.PendienteRampa)
-		local libres, total = 0, 0
-		for lugar = 0, ruta.total, TD.Paso do
-			total += 1
-			if ReglasDuelo.despejado(ruta, lugar, TD.Distancia, TD.RadioMinimo) then
-				libres += 1
-			end
-		end
-		prueba.comprobar(libres / total >= 0.3, tema.Nombre .. ": al menos un 30 % de la pista sirve para un pique")
-		for _, s in tema.Saltos or {} do
-			local justoAntes = ruta.inicios[s.Tramo] - 20
-			prueba.comprobar(not ReglasDuelo.despejado(ruta, justoAntes, TD.Distancia, TD.RadioMinimo), tema.Nombre .. ": no justo antes de un salto")
-		end
-	end
-end
-
--- ── Pantalla tapada: solo al principio ──
-do
-	local P = C.Pique
-	prueba.comprobar(P.SegundosTapado > 0 and P.SegundosTapado < P.Aviso, "se destapa antes de la primera flecha")
-	prueba.comprobar(P.SegundosTapado <= 0.8, "tapa como mucho 0,6 s entera más 0,2 encogiéndose")
-	local d = ReglasDuelo.nuevo({ "a", "b" }, T0, P.Aviso, flechasFijas(), C)
-	prueba.comprobar(ReglasDuelo.tapado(d, T0 + 0.1, P.SegundosTapado), "recién empieza: tapado")
-	prueba.comprobar(not ReglasDuelo.tapado(d, T0 + P.SegundosTapado + 0.01, P.SegundosTapado), "después: destapado")
-	prueba.comprobar(not ReglasDuelo.tapado(d, d.revela, P.SegundosTapado), "al salir la primera flecha: destapado")
-	prueba.comprobar(not ReglasDuelo.tapado(d, T0 - 1, P.SegundosTapado), "antes de empezar: no")
+	-- GO BEYOND se responde corriendo: la cámara lenta, si se vuelve a
+	-- prender, frena pero nunca para del todo.
+	prueba.comprobar(C.FactorLento > 0 and C.FactorLento <= 1, "factor de cámara lenta entre 0 y 1")
 end
 
 prueba.terminar()

@@ -1459,3 +1459,26 @@ y cambiarla si no convence.
       Igual carga y mete el pique: 2, 2, 2, 2, 1, 0 y 0 piques por IA.
     - Nuevo atributo PiquePelero (además de PiqueCarga y PiqueHasta), para
       que la pantalla sepa si fue "¡DEJÓ EL PELERO!".
+
+151. **Sin el poder "¡Pique!"; GO BEYOND sin cámara lenta** (prompt del pique,
+     paso 3):
+    - Se borró el poder de las cajas (pesos, ayuda, sonido de la tarjeta),
+      su duelo entre 4, la espera del tramo despejado (y sus cuentas en
+      ReglasDuelo con sus pruebas), las marcas "¡PIQUE!" del duelo, las
+      tarjetas "¡FULANO METIÓ EL PIQUE!" y los avisos "SIN TRAMO".
+    - GO BEYOND: FactorLento = 1 y, con 1, el servidor no pone LentoHasta.
+      Todo lo que lo lee (ManejoArcade, ValidarVelocidad, rebufo, meteorito,
+      el tinte de DueloCliente) queda igual: volver atrás es cambiar el
+      número. Las franjas no tapan (SegundosTapado = 0) y entran directo a
+      la banda en 0,28 s; el título "GO BEYOND" queda debajo de la banda
+      hasta que entra la cinta. La validación de velocidad sigue sin
+      castigar durante el duelo (EnDuelo): no hace falta, pero no molesta.
+    - Medir caídas y choques durante GO BEYOND con las IA no dice nada: la
+      IA maneja igual dentro y fuera del duelo (responde las flechas con un
+      plan, no mira la pantalla). El riesgo es de las personas: se mide en
+      la prueba con amigos. Mientras, la ayuda de dirección queda como
+      estaba (en Studio, con W apretada y sin tocar la dirección, siguió la
+      pista de Glaciar durante todo el duelo).
+    - Práctica: el paso del duelo es un GO BEYOND de uno, sin premio (dice
+      cuántas acertaste). Misiones "Mete el pique" (1) y "Mete el pique 5
+      veces" (5), con los Id viejos Duelos1 y Duelos3.

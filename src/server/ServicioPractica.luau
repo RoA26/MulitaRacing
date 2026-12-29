@@ -11,8 +11,8 @@
 --   - "Caja": pone una caja adelante de su mulita, dentro del corral. Al
 --     pasar por ella (lo mide el servidor) su mulita recibe un poder de
 --     práctica, que se gasta con el botón del poder sin hacer nada más.
---   - "Duelo": un duelo de flechas solo para él, con las mismas reglas que
---     uno de verdad (ReglasDuelo y ConfiguracionDuelo), sin premio.
+--   - "Duelo": un GO BEYOND solo para él, con las mismas reglas que el de
+--     verdad (ReglasDuelo y ConfiguracionDuelo), sin premio.
 --   - "Triple": un triple acierto de verdad (ControlTripleAcierto). Su
 --     turbo solo sirve para correr por el corral.
 --   - "Terminar": sale de la práctica y anota que ya la vio (también si la
@@ -150,13 +150,13 @@ local function empezarDuelo(jugador: Player, piloto: Piloto, estado: Estado)
 		return
 	end
 	local ahora = Reloj.ahora()
-	local d = ReglasDuelo.nuevo({ piloto }, ahora, CD.Pique.Aviso, ReglasDuelo.secuencia(aleatorio, CD), CD)
+	local d = ReglasDuelo.nuevo({ piloto }, ahora, CD.Evento.Aviso, ReglasDuelo.secuencia(aleatorio, CD), CD)
 	estado.duelo = d
 	estado.mandadas = 0
 	estado.marcadas = 0
 	AvisoDuelo:FireClient(jugador, "Empieza", {
-		Tipo = "Pique",
-		Retador = piloto.nombre,
+		Tipo = "Evento",
+		Practica = true,
 		Participantes = { { Nombre = piloto.nombre, UserId = jugador.UserId, Aciertos = 0 } },
 		Revela = d.revela,
 		Termina = d.termina,
@@ -209,20 +209,14 @@ local function revisarDuelo(jugador: Player, estado: Estado, ahora: number)
 	end
 	if ReglasDuelo.terminado(d, ahora, CD) then
 		estado.duelo = nil
-		local ganadores, aciertos, perfecto = ReglasDuelo.ganadoresPique(d)
-		local nombres = {}
-		for _, piloto in ganadores do
-			table.insert(nombres, piloto.nombre)
-		end
+		-- Como el resultado de un GO BEYOND, pero sin premio (Premio nil).
 		local tabla = {}
 		for _, fila in ReglasDuelo.puestos(d) do
 			table.insert(tabla, { Nombre = fila.quien.nombre, Aciertos = fila.aciertos, Puesto = fila.puesto })
 		end
 		AvisoDuelo:FireClient(jugador, "Resultado", {
-			Tipo = "Pique",
-			Ganadores = nombres,
-			Aciertos = aciertos,
-			Perfecto = perfecto,
+			Tipo = "Evento",
+			Practica = true,
 			Tabla = tabla,
 			Flechas = #d.flechas,
 		})

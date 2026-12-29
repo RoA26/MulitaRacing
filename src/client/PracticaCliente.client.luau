@@ -3,9 +3,9 @@
 -- La práctica corta de la primera vez, en el corral del lobby. Enseña
 -- haciéndolo, paso a paso:
 --   1. Manejar: pasar por 3 arcos.
---   2. Un galope perfecto.
+--   2. Un galope perfecto (y que cada galope carga el pique).
 --   3. Una caja de poder, y usar el poder.
---   4. Un duelo de flechas.
+--   4. GO BEYOND: el duelo de flechas de mitad de carrera.
 --   5. Una lata de MaxSpeed (tres pruebas de tiempo).
 -- Empieza sola la primera vez (si tus datos dicen que nunca la viste), se
 -- puede saltar con el botón del panel y repetir desde Opciones. El servidor
@@ -161,9 +161,9 @@ local TEXTOS: { [Paso]: { teclado: string, mando: string, tactil: string } } = {
 		tactil = "Acelera sola: gira con ◀ ▶ y pasa por los 3 arcos",
 	},
 	Galope = {
-		teclado = "Espacio, y otra vez justo cuando el anillo toque el círculo",
-		mando = "Botón A, y otra vez justo cuando el anillo toque el círculo",
-		tactil = "Toca GALOPE, y otra vez justo cuando el anillo toque el círculo",
+		teclado = "Espacio, y otra vez justo cuando el anillo toque el círculo. Cada galope carga el pique",
+		mando = "Botón A, y otra vez justo cuando el anillo toque el círculo. Cada galope carga el pique",
+		tactil = "Toca GALOPE, y otra vez cuando el anillo toque el círculo. Cada galope carga el pique",
 	},
 	Caja = {
 		teclado = "Pasa por la caja amarilla: te da un poder",
@@ -176,9 +176,9 @@ local TEXTOS: { [Paso]: { teclado: string, mando: string, tactil: string } } = {
 		tactil = "¡Un poder! Úsalo con {b}",
 	},
 	Duelo = {
-		teclado = "Duelo de flechas: {f} hacia donde apunta cada una",
-		mando = "Duelo de flechas: {f} hacia donde apunta cada una",
-		tactil = "Duelo de flechas: {f} hacia donde apunta cada una",
+		teclado = "GO BEYOND, a mitad de carrera: {f} hacia donde apunta cada flecha",
+		mando = "GO BEYOND, a mitad de carrera: {f} hacia donde apunta cada flecha",
+		tactil = "GO BEYOND, a mitad de carrera: {f} hacia donde apunta cada flecha",
 	},
 	Triple = {
 		teclado = "MaxSpeed: {b} cuando la aguja pase por lo dorado, 3 veces",

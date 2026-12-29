@@ -66,7 +66,6 @@ local VistaAvatar = require(script.Parent.VistaAvatar)
 local C = ConfiguracionDuelo
 local Estilo = ConfiguracionInterfaz.Duelo
 local EstiloTarjeta = ConfiguracionInterfaz.Tarjetas
-local Marca = ConfiguracionInterfaz.MarcaCabeza
 local R = ConfiguracionRecortes
 local Colores = EstiloRecortes.Colores
 local jugador = Players.LocalPlayer
@@ -401,37 +400,6 @@ EstiloRecortes.borde(detalle, Colores.Negro, 2, true)
 local tituloLetrero: TituloRecortado.Titulo? = nil
 local letreroHasta = 0
 
--- Los pelos que caen con "¡DEJÓ EL PELERO!" (se crean una vez).
-local pelos: { Frame } = {}
-for i = 1, Estilo.Pelos do
-	local pelo = Instance.new("Frame")
-	pelo.Name = "Pelo" .. i
-	pelo.Size = UDim2.fromOffset(3, 18)
-	pelo.BackgroundColor3 = Estilo.ColorPelo
-	pelo.BorderSizePixel = 0
-	pelo.ZIndex = 6
-	pelo.Visible = false
-	pelo.Parent = letrero.cara
-	table.insert(pelos, pelo)
-end
-
-local function soltarPelos()
-	if reducidos() then
-		return
-	end
-	local azar = Random.new()
-	for _, pelo in pelos do
-		pelo.Visible = true
-		pelo.Position = UDim2.fromScale(azar:NextNumber(), -0.1)
-		pelo.Rotation = azar:NextNumber() * 60 - 30
-		local destino = UDim2.new(pelo.Position.X.Scale + azar:NextNumber() * 0.1 - 0.05, 0, 1.05, 0)
-		TweenService:Create(pelo, TweenInfo.new(0.7 + azar:NextNumber() * 0.6, Enum.EasingStyle.Quad, Enum.EasingDirection.In), {
-			Position = destino,
-			Rotation = pelo.Rotation + azar:NextNumber() * 180 - 90,
-		}):Play()
-	end
-end
-
 local function borrarSiluetas()
 	for _, hijo in siluetas:GetChildren() do
 		hijo:Destroy()
@@ -460,7 +428,7 @@ local function silueta(quien: Participante, posicion: UDim2, tamano: UDim2)
 	VistaAvatar.silueta(v)
 end
 
-local function mostrarLetrero(titulo: string, texto: string, quienes: { Participante }, perfecto: boolean)
+local function mostrarLetrero(titulo: string, texto: string, quienes: { Participante })
 	borrarSiluetas()
 	if tituloLetrero ~= nil then
 		tituloLetrero.destruir()
@@ -488,12 +456,6 @@ local function mostrarLetrero(titulo: string, texto: string, quienes: { Particip
 		t.caer()
 	end)
 	EstiloRecortes.sacudir(letrero.soporte)
-	for _, pelo in pelos do
-		pelo.Visible = false
-	end
-	if perfecto then
-		soltarPelos()
-	end
 end
 
 -- ── Tarjetas del borde (para los que no están en el duelo) ──────────────────
@@ -593,41 +555,8 @@ local function esconderTarjeta()
 	salida:Play()
 end
 
--- ── La marca sobre la cabeza de los que compiten ─────────────────────────────
-local marcas: { BillboardGui } = {}
-
-local function quitarMarcas()
-	for _, m in marcas do
-		m:Destroy()
-	end
-	table.clear(marcas)
-end
-
-local function ponerMarcas(lista: { Participante })
-	quitarMarcas()
-	for _, quien in lista do
-		local mulita = VistaAvatar.mulita(quien.Mulita)
-		-- La tuya no: la tienes delante y te taparía el camino.
-		if mulita == nil or quien.UserId == jugador.UserId then
-			continue
-		end
-		local cartel = Instance.new("BillboardGui")
-		cartel.Name = "MarcaPique"
-		cartel.Size = UDim2.fromScale(Marca.Ancho, Marca.Alto)
-		cartel.StudsOffset = Vector3.new(0, Marca.Altura, 0)
-		cartel.MaxDistance = Marca.DistanciaMaxima
-		cartel.LightInfluence = 0
-		cartel.Adornee = mulita
-		local etiqueta = EtiquetaInclinada.crear("¡PIQUE!", { fondo = Colores.Rojo, escala = Vector2.new(0.92, 0.85), giro = -4, grito = true }, cartel)
-		etiqueta.soporte.Position = UDim2.fromScale(0.04, 0.05)
-		cartel.Parent = pantalla
-		table.insert(marcas, cartel)
-	end
-end
-
 -- ── Estado del duelo ─────────────────────────────────────────────────────────
 local participo = false
-local esEvento = false
 local tiempos: { number } = {}
 local total = 0
 local indiceActual = 0
@@ -770,12 +699,10 @@ local function terminar()
 	cinta.soporte.Visible = false
 	ayuda.soporte.Visible = false
 	grito.soporte.Visible = false
-	quitarMarcas()
 	table.clear(inicioDedo)
 end
 
--- Los que se ven en las franjas: todos en el pique; en el evento, tú y los
--- que van más cerca de ti.
+-- Los que se ven en las franjas: tú y los que van más cerca de ti.
 local function elegirFranjas(lista: { Participante }): { Participante }
 	local yo: Participante? = nil
 	local otros: { Participante } = {}
@@ -786,7 +713,7 @@ local function elegirFranjas(lista: { Participante }): { Participante }
 			table.insert(otros, p)
 		end
 	end
-	if esEvento then
+	do
 		local mia = if yo ~= nil then VistaAvatar.mulita(yo.Mulita) else nil
 		local distancia: { [Participante]: number } = {}
 		for _, p in otros do
@@ -813,8 +740,10 @@ end
 
 local function entrar(lista: { Participante }, flechas: number)
 	borrarFranjas()
-	telon.Position = UDim2.fromScale(0, 0)
-	telon.Size = UDim2.fromScale(1, 1)
+	-- Directo a la banda de arriba: como se corre a velocidad normal, nunca
+	-- se tapa la pantalla (antes caían a pantalla entera y se encogían).
+	telon.Position = UDim2.fromScale(Estilo.BandaX, 0)
+	telon.Size = UDim2.fromScale(Estilo.BandaAncho, Estilo.BandaAlto)
 	telon.Visible = true
 	for i, quien in elegirFranjas(lista) do
 		local f = crearFranja(quien, i, flechas)
@@ -840,7 +769,7 @@ local function entrar(lista: { Participante }, flechas: number)
 		end)
 	end
 	-- El título encima, después de la primera franja.
-	local nombreTitulo = if esEvento then C.Evento.Frase else (Estilo.Titulos[#lista] or "¡PIQUE!")
+	local nombreTitulo = C.Evento.Frase
 	local t = TituloRecortado.crear(nombreTitulo, Estilo.AltoTitulo, marcoTitulo)
 	t.marco.AnchorPoint = Vector2.new(0.5, 0.5)
 	t.marco.Position = UDim2.fromScale(0.5, Estilo.AlturaTitulo)
@@ -868,8 +797,8 @@ local function entrar(lista: { Participante }, flechas: number)
 			end
 		end)
 	end)
-	-- A los TapadoEntero segundos, todo se encoge.
-	task.delay(Estilo.TapadoEntero, function()
+	-- A los DuracionTitulo segundos se va el título y entra la cinta.
+	task.delay(Estilo.DuracionTitulo, function()
 		if este == turno then
 			encoger()
 		end
@@ -894,14 +823,6 @@ local function aParticipantes(crudo: any): { Participante }
 	return lista
 end
 
-local function nombresDe(lista: { Participante }): string
-	local nombres = {}
-	for _, p in lista do
-		table.insert(nombres, p.Nombre)
-	end
-	return table.concat(nombres, " · ")
-end
-
 local function alEmpezar(datos: any)
 	if typeof(datos) ~= "table" then
 		return
@@ -914,7 +835,6 @@ local function alEmpezar(datos: any)
 			estoy = true
 		end
 	end
-	esEvento = datos.Tipo == "Evento"
 	tiempos = if typeof(datos.Tiempos) == "table" then datos.Tiempos else {}
 	total = math.min(if typeof(datos.Flechas) == "number" then datos.Flechas else C.Flechas, #insignias)
 	table.clear(respondida)
@@ -926,15 +846,12 @@ local function alEmpezar(datos: any)
 	quienesDuelo = lista
 	inicioLocal = os.clock()
 
-	if not esEvento then
-		ponerMarcas(lista)
-	end
 	if not estoy then
-		-- Un duelo de otros (o ya terminaste la carrera): la tarjeta del borde.
+		-- El evento sin ti (ya terminaste la carrera): la tarjeta del borde.
 		pedirTarjeta({
-			palabra = if esEvento then C.Evento.Frase else "¡PIQUE!",
-			nombres = if esEvento then "" else nombresDe(lista),
-			quienes = if esEvento then {} else lista,
+			palabra = C.Evento.Frase,
+			nombres = "",
+			quienes = {},
 			conRaya = true,
 			fondo = Colores.Negro,
 		})
@@ -1056,54 +973,11 @@ local function alResultado(datos: any)
 			titulo = "¡" .. premio.Nombre .. "!"
 		end
 		local texto = if #lineas > 0 then table.concat(lineas, "\n") else "Nadie acertó: sin premios"
-		mostrarLetrero(titulo, texto, podio, false)
-		return
-	end
-	local ganadores = if typeof(datos.Ganadores) == "table" then datos.Ganadores else {}
-	local quienes: { Participante } = {}
-	for _, nombre in ganadores do
-		if typeof(nombre) == "string" then
-			table.insert(quienes, participante(nombre))
+		-- En la práctica no hay premios: solo cuántas acertaste.
+		if datos.Practica == true then
+			texto = string.format("%d de %d aciertos", misAciertos, total)
 		end
-	end
-	local aciertos = if typeof(datos.Aciertos) == "number" then datos.Aciertos else 0
-	if not estaba then
-		-- Los demás: la tarjeta "¡FULANO METIÓ EL PIQUE!".
-		if #quienes > 0 then
-			pedirTarjeta({
-				palabra = string.upper(table.concat(ganadores, " Y ")),
-				nombres = if datos.Perfecto == true then C.Pique.TextoPerfecto else C.Pique.TextoGano,
-				quienes = quienes,
-				conRaya = false,
-				fondo = Colores.RojoOscuro,
-			})
-		end
-		return
-	end
-	if #quienes == 0 then
-		mostrarLetrero("SIN GANADOR", "Nadie acertó: el pique quedó sin premio", {}, false)
-		return
-	end
-	local titulo = if datos.Perfecto == true then C.Pique.TextoPerfecto else C.Pique.TextoGano
-	local gane = table.find(ganadores, jugador.DisplayName) ~= nil
-	local texto = string.format(
-		"%s · %d de %d aciertos\n¡%s!",
-		if gane then "¡TÚ!" else table.concat(ganadores, " y "),
-		aciertos,
-		if typeof(datos.Flechas) == "number" then datos.Flechas else total,
-		C.Pique.Premio.Nombre
-	)
-	mostrarLetrero(titulo, texto, quienes, datos.Perfecto == true)
-end
-
--- Avisos del pique propio que espera un tramo despejado.
-local function alAvisoPropio(que: string)
-	if que == "Esperando" then
-		pedirTarjeta({ palabra = "¡PIQUE!", nombres = "Espera un tramo despejado…", quienes = {}, conRaya = false, fondo = Colores.Negro })
-	elseif que == "SinTramo" then
-		pedirTarjeta({ palabra = "SIN TRAMO", nombres = "El pique sigue en tu caja", quienes = {}, conRaya = false, fondo = Colores.Negro })
-	elseif que == "SinRivales" then
-		pedirTarjeta({ palabra = "SIN RIVALES", nombres = "El pique sigue en tu caja", quienes = {}, conRaya = false, fondo = Colores.Negro })
+		mostrarLetrero(titulo, texto, podio)
 	end
 end
 
@@ -1122,8 +996,6 @@ AvisoDuelo.OnClientEvent:Connect(function(que: any, a: any, b: any, c: any)
 		alResultado(a)
 	elseif que == "Cancelado" then
 		terminar()
-	elseif typeof(que) == "string" then
-		alAvisoPropio(que)
 	end
 end)
 
@@ -1166,9 +1038,8 @@ RunService.RenderStepped:Connect(function()
 			pintarCinta(indiceActual, total)
 		end
 	end
-	-- Seguro: si por algo no se encogió a tiempo, se encoge (nunca más de
-	-- TapadoEntero + un poco con la pantalla tapada).
-	if participo and not encogido and reloj - inicioLocal > Estilo.TapadoEntero + 0.1 then
+	-- Seguro: si por algo no entró la cinta a tiempo, entra ya.
+	if participo and not encogido and reloj - inicioLocal > Estilo.DuracionTitulo + 0.1 then
 		encoger()
 	end
 	-- Tinte de la cámara lenta: entra y sale con una transición suave.

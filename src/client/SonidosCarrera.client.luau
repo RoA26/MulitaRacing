@@ -48,7 +48,6 @@ local Remotos = ReplicatedStorage:WaitForChild("Remotos")
 local ResultadoGalope = Remotos:WaitForChild("ResultadoGalope") :: RemoteEvent
 local AvisoEfecto = Remotos:WaitForChild("AvisoEfecto") :: RemoteEvent
 local AvisoTriple = Remotos:WaitForChild("AvisoTriple") :: RemoteEvent
-local AvisoDuelo = Remotos:WaitForChild("AvisoDuelo") :: RemoteEvent
 
 -- ── Cables ───────────────────────────────────────────────────────────────────
 local carpeta = Instance.new("Folder")
@@ -227,21 +226,6 @@ end)
 -- ── Voz de MaxSpeed ──────────────────────────────────────────────────────────
 -- Un audio por acierto (el primero, el segundo, el tercero), si ya existe.
 local aciertosMaxSpeed = 0
--- Un pique de otros: la tarjeta del borde entra con la raya roja y un
--- sonido corto (ver DueloCliente). Si estás en el pique, no: ya lo ves en
--- grande.
-AvisoDuelo.OnClientEvent:Connect(function(que: any, datos: any)
-	if que ~= "Empieza" or typeof(datos) ~= "table" or datos.Tipo ~= "Pique" or typeof(datos.Participantes) ~= "table" then
-		return
-	end
-	for _, p in datos.Participantes do
-		if typeof(p) == "table" and p.UserId == Players.LocalPlayer.UserId then
-			return
-		end
-	end
-	tocarEfecto("TarjetaPique")
-end)
-
 AvisoTriple.OnClientEvent:Connect(function(tipo: any, indice: any, que: any)
 	if tipo == "Empieza" then
 		aciertosMaxSpeed = 0

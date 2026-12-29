@@ -11,9 +11,8 @@
 --   Ganar:     terminar 1º
 --   Perfectos: un galope perfecto
 --   Poderes:   usar un poder
---   Duelos:    ganar un duelo de flechas (un pique, o el 1º puesto del
---              evento "GO BEYOND")
-export type TipoMision = "Carreras" | "Podio" | "Ganar" | "Perfectos" | "Poderes" | "Duelos"
+--   Pique:     meter el pique (llenar la carga galopando)
+export type TipoMision = "Carreras" | "Podio" | "Ganar" | "Perfectos" | "Poderes" | "Pique"
 
 export type Mision = {
 	Id: string,
@@ -51,8 +50,10 @@ local ConfiguracionProgreso = {
 		mision("Perfectos10", "Haz 10 galopes perfectos", "Perfectos", 10, 50),
 		mision("Perfectos25", "Haz 25 galopes perfectos", "Perfectos", 25, 90),
 		mision("Poderes5", "Usa 5 poderes", "Poderes", 5, 50),
-		mision("Duelos1", "Gana un duelo", "Duelos", 1, 60),
-		mision("Duelos3", "Gana 3 duelos", "Duelos", 3, 110),
+		-- Los Id siguen siendo los de cuando eran duelos: así no se rompe lo
+		-- guardado de nadie.
+		mision("Duelos1", "Mete el pique", "Pique", 1, 60),
+		mision("Duelos3", "Mete el pique 5 veces", "Pique", 5, 110),
 		mision("Pradera2", "Termina 2 carreras en la Pradera", "Carreras", 2, 70, "Pradera"),
 		mision("Canon2", "Termina 2 carreras en el Cañón", "Carreras", 2, 70, "Cañón"),
 		mision("Glaciar2", "Termina 2 carreras en el Glaciar", "Carreras", 2, 70, "Glaciar"),

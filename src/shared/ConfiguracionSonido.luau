@@ -39,9 +39,6 @@ local ConfiguracionSonido = {
 		Rompible = sonido(9118167346, 0.6, 1.7),
 		-- Arranca tu súper turbo: un brillo mágico, más agudo.
 		SuperTurbo = sonido(9113248001, 1, 1.5),
-		-- La tarjeta "¡PIQUE!" de los que no compiten: el "zum" del galope,
-		-- más agudo y bajito, cuando la raya roja la cruza.
-		TarjetaPique = sonido(9120718279, 0.45, 1.6),
 	} :: { [string]: Sonido }),
 
 	-- Un sonido por poder, cuando alguien lo usa.
@@ -57,7 +54,8 @@ local ConfiguracionSonido = {
 		Gorra = sonido(9126284289, 0.8, 1.4),
 		-- El batazo: un golpe de madera grande al salir el muñeco.
 		Batazo = sonido(9126267420, 0.9, 0.9),
-		-- El pique: el rebuzno, más agudo y rápido (un desafío).
+		-- El pique (al activarse, solo en tu pantalla): el rebuzno, más
+		-- agudo y rápido.
 		Pique = sonido(9118862163, 1, 1.3),
 		-- MaxSpeed: el mismo brillo, un poco más agudo. (No hay un
 		-- audio oficial de lata que se abre.)

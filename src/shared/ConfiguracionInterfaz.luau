@@ -291,23 +291,23 @@ local ConfiguracionInterfaz = {
 		DuracionAviso = 4,
 	}),
 
-	-- Duelo de flechas (el pique y GO BEYOND), con el estilo de recortes
-	-- (colores y letras en ConfiguracionRecortes). Lo dibuja DueloCliente.
-	-- Quien está en el duelo sigue manejando: la pantalla queda tapada como
-	-- mucho TapadoEntero segundos y después todo se encoge a una banda.
+	-- Duelo de flechas GO BEYOND, con el estilo de recortes (colores y letras
+	-- en ConfiguracionRecortes). Lo dibuja DueloCliente. Se responde
+	-- corriendo: las franjas entran directo a la banda de arriba y nunca
+	-- tapan la pantalla.
 	Duelo = table.freeze({
 		-- ── Las franjas grandes (una por corredor) ──
 		-- Columnas torcidas, una al lado de la otra, que caen de arriba y de
-		-- abajo por turno. Son más altas y un poco más anchas que la pantalla,
-		-- para que al girar no quede una esquina sin tapar.
+		-- abajo por turno dentro de la banda. Todas adentro en menos de 0,3 s:
+		-- (franjas - 1) × EntreFranjas + EntradaFranja = 2 × 0,05 + 0,18.
 		GiroFranja = -6,
 		AltoFranja = 1.3,
 		SobranteFranja = 0.06,
-		EntreFranjas = 0.12,
-		EntradaFranja = 0.2,
-		-- Tapada entera como mucho esto (s); después se encoge en Encoger s.
-		-- (ConfiguracionDuelo.Pique.SegundosTapado = TapadoEntero + Encoger.)
-		TapadoEntero = 0.6,
+		EntreFranjas = 0.05,
+		EntradaFranja = 0.18,
+		-- Segundos que se ve el título debajo de la banda, antes de que entre
+		-- la cinta de flechas (la primera flecha sale con el aviso, 1,5 s).
+		DuracionTitulo = 1.2,
 		Encoger = 0.2,
 		-- La banda de arriba: en el medio (los costados son del panel de
 		-- posición y de Opciones) y no más del 18 % del alto.
@@ -318,17 +318,12 @@ local ConfiguracionInterfaz = {
 		BandaAlto = 0.12,
 		-- La franja de quien va ganando se ensancha (proporción).
 		EnsancheLider = 1.35,
-		-- ── El título ("¡TRIPLE PIQUE!") ──
-		AltoTitulo = 110,
-		AlturaTitulo = 0.45,
+		-- ── El título ("GO BEYOND"), justo debajo de la banda ──
+		AltoTitulo = 70,
+		AlturaTitulo = 0.22,
 		-- Tiene que terminar de caer antes de encogerse: si el título es
 		-- largo, sus letras caen más seguido (nunca se atrasa la flecha).
 		TituloMaximo = 0.45,
-		Titulos = table.freeze({
-			[2] = "¡PIQUE!",
-			[3] = "¡TRIPLE PIQUE!",
-			[4] = "¡PIQUE CUARTO DE MULA!",
-		}),
 		-- En el evento se ve al jugador y a los que van más cerca.
 		CercanosEvento = 2,
 		-- La cámara del avatar en cada franja (studs desde la mulita: X a la
@@ -360,13 +355,10 @@ local ConfiguracionInterfaz = {
 		AlturaLetrero = 0.2,
 		DuracionLetrero = 1.5,
 		AltoTituloLetrero = 52,
-		-- "¡DEJÓ EL PELERO!": pelos que caen (sin efectos reducidos).
-		Pelos = 18,
-		ColorPelo = Color3.fromRGB(120, 85, 55),
 	}),
 
-	-- Tarjetas del borde para los que NO están en el duelo: "¡PIQUE!" con los
-	-- que compiten y, al final, "¡FULANO METIÓ EL PIQUE!". A la derecha, entre
+	-- Tarjetas del borde para los que NO están en el duelo ("GO BEYOND"
+	-- cuando ya terminaste la carrera). A la derecha, entre
 	-- Opciones (arriba) y los botones del celular (abajo): no tapan el centro
 	-- de la pista, las posiciones ni el velocímetro. Tamaño en proporción de
 	-- la pantalla (Ancho × Alto < 15 %).
@@ -387,7 +379,8 @@ local ConfiguracionInterfaz = {
 		Maximo = 3,
 	}),
 
-	-- La marca sobre la cabeza de los que compiten en un pique (en el mundo).
+	-- El "¡PIQUE!" chico sobre la mula de otro que mete el pique (en el
+	-- mundo, lo dibuja PiqueCliente).
 	MarcaCabeza = table.freeze({
 		Ancho = 4.5,
 		Alto = 1.6,
