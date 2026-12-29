@@ -654,10 +654,10 @@ end
 
 local itemListo: Item = {
 	texto = function(): string
-		return if jugador:GetAttribute("Listo") == true then "¡LISTO! · QUITAR" else "¡ESTOY LISTO!"
+		return if jugador:GetAttribute("Respuesta") == "Va" then "¡VAS! · ME SALGO" else "¡ME APUNTO!"
 	end,
 	alTocar = function()
-		AccionSala:FireServer("Listo", jugador:GetAttribute("Listo") ~= true)
+		AccionSala:FireServer("Responder", if jugador:GetAttribute("Respuesta") == "Va" then "NoVa" else "Va")
 	end,
 }
 

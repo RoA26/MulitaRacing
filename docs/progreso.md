@@ -2018,3 +2018,12 @@ un poco).
 mismo código compartido, no con un jugador de verdad); el golpe de un poder
 a un jugador en el aire después del arreglo (antes daba media vuelta; el
 arreglo es poner derecho el orientador del servidor); con lag real.
+
+## Vigesimoctava tanda — cómo se entra a una carrera
+
+**Paso 1, apuntarse (servidor)** — decisiones en `docs/decisiones.md` (145).
+Correr se pide con "¡ME APUNTO!": sin apuntados no hay cuenta ni carrera.
+Probado en Studio (1 jugador): 20 s en el lobby sin responder → no hay
+cuenta; apuntarse → cuenta de 20 s; retirarse → se cancela; apuntarse y
+votar pista → baja a 3 s y larga en el Glaciar; al largar se borran
+respuesta y voto; corriendo, el servidor no acepta respuestas ni votos.

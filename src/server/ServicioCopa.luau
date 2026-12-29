@@ -21,6 +21,7 @@ local LimiteMensajes = require(script.Parent.LimiteMensajes)
 local Pilotos = require(script.Parent.Pilotos)
 local ReglasCopa = require(script.Parent.ReglasCopa)
 local ServicioDatos = require(script.Parent.ServicioDatos)
+local ServicioSala = require(script.Parent.ServicioSala)
 
 type Piloto = Pilotos.Piloto
 
@@ -71,9 +72,11 @@ local function publicar()
 	)
 end
 
+-- Solo votan los apuntados (antes contaba todo el servidor, también a quien
+-- no iba a correr). Un apuntado que no votó cuenta como "Carrera".
 local function contarVotos()
 	local copaVotos, carreraVotos = 0, 0
-	for _, jugador in Players:GetPlayers() do
+	for _, jugador in ServicioSala.apuntados() do
 		if jugador:GetAttribute("VotoModo") == "Copa" then
 			copaVotos += 1
 		else
@@ -205,9 +208,11 @@ function ServicioCopa.terminar()
 	publicar()
 end
 
--- Si ya no queda ningún jugador, la copa se cancela (nadie la vería).
-function ServicioCopa.cancelarSiVacia()
-	if copa ~= nil and #Players:GetPlayers() == 0 then
+-- Cancela la copa en curso. Partida la cancela entre carreras si ya no
+-- queda nadie apuntado (ver ReglasSala.copaAbandonada): antes solo se
+-- cancelaba con el servidor vacío, y con todos en el menú quedaba trabada.
+function ServicioCopa.cancelar()
+	if copa ~= nil then
 		copa = nil
 		publicar()
 	end
@@ -215,6 +220,11 @@ end
 
 local function alVotar(jugador: Player, voto: any)
 	if typeof(voto) ~= "string" or table.find(ConfiguracionCopa.Votos, voto) == nil then
+		return
+	end
+	-- Se vota desde el lobby (también mientras otros corren); quien corre ya
+	-- no cambia su voto.
+	if jugador:GetAttribute("Lugar") ~= "Lobby" or jugador:GetAttribute("Corriendo") == true then
 		return
 	end
 	jugador:SetAttribute("VotoModo", voto)
@@ -228,10 +238,10 @@ function ServicioCopa.iniciar()
 		if jugador == nil then
 			return
 		end
-		if jugador:GetAttribute("VotoModo") == nil then
-			jugador:SetAttribute("VotoModo", "Carrera")
-		end
 		contarVotos()
+		-- Apuntarse o retirarse cambia quién vota.
+		jugador:GetAttributeChangedSignal("Respuesta"):Connect(contarVotos)
+		jugador:GetAttributeChangedSignal("Lugar"):Connect(contarVotos)
 		-- Quien entra a mitad de copa aparece en la tabla con 0 puntos (o
 		-- recupera los suyos, si se había ido y volvió).
 		local c = copa
@@ -251,10 +261,7 @@ function ServicioCopa.iniciar()
 			publicar()
 		end
 		-- Se cuenta después de que el jugador salga de la lista.
-		task.defer(function()
-			contarVotos()
-			ServicioCopa.cancelarSiVacia()
-		end)
+		task.defer(contarVotos)
 	end)
 	contarVotos()
 end

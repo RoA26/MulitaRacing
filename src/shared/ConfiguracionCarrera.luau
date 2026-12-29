@@ -23,18 +23,24 @@ local ConfiguracionCarrera = {
 	end,
 
 	-- ── Lobby ──
-	-- Jugadores necesarios para que empiece la cuenta regresiva del lobby.
-	-- Con 1 se puede probar (y jugar) solo.
+	-- Apuntados ("¡ME APUNTO!") necesarios para que empiece la cuenta del
+	-- lobby. Con 1 se puede probar (y jugar) solo. Sin apuntados no hay
+	-- cuenta ni carrera: estar en el servidor ya no basta para correr.
 	MinimoJugadores = 1,
 	-- Cupo de la carrera. No puede ser más que los lugares de la parrilla.
 	MaximoJugadores = 8,
-	-- Segundos de cuenta regresiva en el lobby, para dar tiempo a que entren más.
-	TiempoLobby = 15,
-	-- Si el lobby se llena, no tiene sentido esperar más: la cuenta baja a esto.
+	-- Segundos de cuenta en el lobby desde que se apunta el primero, para dar
+	-- tiempo a que otros se apunten y voten.
+	TiempoLobby = 20,
+	-- Si los apuntados llenan la carrera, no tiene sentido esperar más: la
+	-- cuenta baja a esto.
 	TiempoLobbyLleno = 5,
-	-- Si todos los que están en la sala apretaron "Listo", la cuenta baja a
-	-- esto (no hace falta esperar a nadie más).
+	-- Si todos los del lobby ya respondieron ("¡ME APUNTO!" o "ESTA NO") y los
+	-- que van ya votaron pista, la cuenta baja a esto (no hay a quién esperar).
 	TiempoTodosListos = 3,
+	-- Dónde aparece quien entra al juego: "Menu" (el menú de entrada; se
+	-- queda ahí el tiempo que quiera) o "Lobby" (el corral).
+	LugarAlEntrar = "Lobby",
 	-- Cada cuántos segundos el lobby revisa cuántos jugadores hay.
 	IntervaloRevisionLobby = 0.25,
 

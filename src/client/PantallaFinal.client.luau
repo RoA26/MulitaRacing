@@ -230,9 +230,9 @@ local function mostrar(tituloTexto: string, subtituloTexto: string, resultados: 
 		textoPie.TextWrapped = true
 	end
 
-	-- Revancha: pide otra carrera en esta pista. Es un voto y un "Listo" para
-	-- el lobby que viene (lo anota el servidor); si todos la piden, la cuenta
-	-- del lobby se acorta.
+	-- Revancha: pide otra carrera en esta pista. Es votar esa pista y
+	-- apuntarse ("¡ME APUNTO!") para el lobby que viene (lo anota el
+	-- servidor); si todos responden, la cuenta del lobby se acorta.
 	local altoRevancha = 0
 	if conRevancha == true then
 		altoRevancha = Estilo.AltoBotonRevancha + Estilo.SeparacionTabla

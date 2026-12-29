@@ -1,7 +1,8 @@
 --!strict
 -- Prueba de ReglasSala (la sala de espera) y de cómo se eligen los
--- participantes: votación de pista con empates, "Listo", cuenta del lobby,
--- entradas y salidas, y puestos llenos.
+-- participantes: votación de pista con empates, quién se apunta, cuenta del
+-- lobby (nadie apuntado, uno solo, uno que se retira, todos responden, más de
+-- 8), copa abandonada, entradas durante la cuenta y puestos llenos.
 
 local Prueba = require("./Prueba")
 local ReglasSala = require("../src/server/ReglasSala")
@@ -24,29 +25,90 @@ prueba.igual(ReglasSala.pistaGanadora({ a = "Marte", b = "Glaciar" }, PISTAS, "P
 local ochos = { "Volcán", "Pradera", "Volcán", "Pradera", "Volcán", "Pradera", "Volcán", "Pradera" }
 prueba.igual(ReglasSala.pistaGanadora(ochos, PISTAS, "Glaciar"), "Pradera", "4 a 4: la primera en la rotación")
 
--- ── Listo ──
-prueba.comprobar(not ReglasSala.todosListos(0, 0), "sala vacía: no")
-prueba.comprobar(ReglasSala.todosListos(1, 1), "1 de 1: sí")
-prueba.comprobar(not ReglasSala.todosListos(3, 4), "3 de 4: no")
-prueba.comprobar(ReglasSala.todosListos(8, 8), "8 de 8: sí")
+-- ── Quién está en el lobby y quién se apuntó ──
+type Persona = ReglasSala.Persona
+local function persona(lugar: string?, respuesta: string?, voto: string?, extra: { enPractica: boolean?, corriendo: boolean?, cargado: boolean? }?): Persona
+	local e = extra or {}
+	return {
+		lugar = lugar,
+		respuesta = respuesta,
+		votoPista = voto,
+		enPractica = e.enPractica == true,
+		corriendo = e.corriendo == true,
+		cargado = e.cargado ~= false,
+	}
+end
+prueba.comprobar(ReglasSala.apuntado(persona("Lobby", "Va")), "en el lobby y dijo Va: apuntado")
+prueba.comprobar(not ReglasSala.apuntado(persona("Lobby", "NoVa")), "dijo ESTA NO: no corre")
+prueba.comprobar(not ReglasSala.apuntado(persona("Lobby", nil)), "no respondió: no corre")
+prueba.comprobar(not ReglasSala.apuntado(persona("Menu", "Va")), "en el menú: nunca corre")
+prueba.comprobar(not ReglasSala.apuntado(persona("Lobby", "Va", nil, { enPractica = true })), "en la práctica: nunca corre")
+prueba.comprobar(not ReglasSala.apuntado(persona("Lobby", "Va", nil, { corriendo = true })), "ya corriendo: no cuenta para la próxima")
+prueba.comprobar(not ReglasSala.apuntado(persona("Lobby", "Va", nil, { cargado = false })), "sin terminar de cargar: no cuenta")
+prueba.comprobar(not ReglasSala.puedeResponder(persona("Lobby", "Va", nil, { corriendo = true })), "corriendo no puede cambiar su respuesta")
+prueba.comprobar(ReglasSala.puedeResponder(persona("Lobby", nil)), "en el lobby (también mientras otros corren) puede responder")
+prueba.comprobar(not ReglasSala.puedeResponder(persona("Menu", nil)), "desde el menú no se responde")
 
 -- ── Cuenta del lobby ──
 local cfg: ReglasSala.ConfigCuenta = ConfiguracionCarrera
 local T = 100
-prueba.igual(ReglasSala.finCuenta(T, nil, cfg.TiempoLobby, 0, 0, cfg), nil, "sin jugadores no corre")
-prueba.igual(ReglasSala.finCuenta(T, nil, cfg.TiempoLobby, 1, 0, cfg), T + cfg.TiempoLobby, "empieza la cuenta entera")
-prueba.igual(ReglasSala.finCuenta(T + 5, T + 15, cfg.TiempoLobby, 2, 0, cfg), T + 15, "alguien que entra no la reinicia")
-prueba.igual(ReglasSala.finCuenta(T, T + 15, cfg.TiempoLobby, 2, 2, cfg), T + cfg.TiempoTodosListos, "todos listos: se acorta")
-prueba.igual(ReglasSala.finCuenta(T, T + 2, cfg.TiempoLobby, 2, 2, cfg), T + 2, "todos listos nunca la alarga")
-prueba.igual(ReglasSala.finCuenta(T, T + 15, cfg.TiempoLobby, 2, 1, cfg), T + 15, "falta uno: sigue igual")
-prueba.igual(ReglasSala.finCuenta(T, T + 15, cfg.TiempoLobby, cfg.MaximoJugadores, 0, cfg), T + cfg.TiempoLobbyLleno, "sala llena: se acorta")
-prueba.comprobar(cfg.TiempoTodosListos <= cfg.TiempoLobbyLleno, "con todos listos no se espera más que con la sala llena")
--- Alguien que no estaba listo entra cuando los demás sí: la cuenta corta ya
--- puesta queda (nunca se alarga), pero no se acorta más.
-local fin = ReglasSala.finCuenta(T, T + 15, cfg.TiempoLobby, 1, 1, cfg) :: number
-prueba.igual(ReglasSala.finCuenta(T + 1, fin, cfg.TiempoLobby, 2, 1, cfg), fin, "entra uno no listo: la cuenta no se alarga")
--- Si todos se van, se cancela.
-prueba.igual(ReglasSala.finCuenta(T + 1, fin, cfg.TiempoLobby, 0, 0, cfg), nil, "se fueron todos: se cancela")
+local function cuenta(ahora: number, fin: number?, personas: { Persona }, hayVoto: boolean?): number?
+	return ReglasSala.finCuenta(ahora, fin, cfg.TiempoLobby, ReglasSala.resumir(personas), hayVoto ~= false, cfg)
+end
+prueba.igual(cfg.TiempoLobby, 20, "la cuenta dura 20 s")
+prueba.igual(cfg.TiempoTodosListos, 3, "con todos respondidos baja a 3 s")
+-- Nadie apuntado: no hay cuenta (ni en el lobby sin responder, ni con todos en el menú).
+prueba.igual(cuenta(T, nil, {}), nil, "servidor vacío: no corre")
+prueba.igual(cuenta(T, nil, { persona("Menu", nil) }), nil, "uno en el menú: no corre")
+prueba.igual(cuenta(T, nil, { persona("Lobby", nil), persona("Lobby", nil) }), nil, "en el lobby sin responder: no corre")
+prueba.igual(cuenta(T, nil, { persona("Lobby", "NoVa") }), nil, "todos dijeron ESTA NO: no corre")
+-- Uno solo: se apunta y vota → todos respondieron → 3 s.
+-- Uno solo: se apunta → empieza la cuenta entera; al votar pista ya no
+-- falta nadie → 3 s.
+prueba.igual(cuenta(T, nil, { persona("Lobby", "Va") }), T + cfg.TiempoLobby, "uno solo apuntado, sin votar: la cuenta entera")
+prueba.igual(cuenta(T + 2, T + 20, { persona("Lobby", "Va", "Glaciar") }), T + 2 + cfg.TiempoTodosListos, "uno solo que votó: baja a 3 s")
+-- Quien está en el menú no es pendiente.
+prueba.igual(cuenta(T, nil, { persona("Lobby", "Va", "Glaciar"), persona("Menu", nil) }), T + cfg.TiempoTodosListos, "el del menú no se espera")
+-- Uno en el lobby sin responder sí se espera.
+prueba.igual(cuenta(T, nil, { persona("Lobby", "Va", "Glaciar"), persona("Lobby", nil) }), T + cfg.TiempoLobby, "uno PENSANDO: la cuenta entera")
+-- Ese responde ESTA NO: ya respondieron todos → 3 s.
+prueba.igual(cuenta(T + 5, T + 20, { persona("Lobby", "Va", "Glaciar"), persona("Lobby", "NoVa") }), T + 5 + cfg.TiempoTodosListos, "todos responden: baja a 3 s")
+-- Un apuntado que no votó todavía frena el atajo.
+prueba.igual(cuenta(T, T + 20, { persona("Lobby", "Va", "Glaciar"), persona("Lobby", "Va") }), T + 20, "un apuntado sin voto: sigue la cuenta")
+-- Entre carreras de una copa no se vota pista: con responder alcanza.
+prueba.igual(cuenta(T, T + 10, { persona("Lobby", "Va") }, false), T + cfg.TiempoTodosListos, "copa: sin voto de pista, igual baja")
+-- La cuenta nunca se alarga.
+prueba.igual(cuenta(T, T + 2, { persona("Lobby", "Va", "Glaciar") }), T + 2, "nunca se alarga")
+prueba.igual(cuenta(T + 1, T + 4, { persona("Lobby", "Va", "Glaciar"), persona("Lobby", nil) }), T + 4, "llega uno nuevo PENSANDO: no la alarga")
+-- Uno que se retira: si era el único, se cancela.
+prueba.igual(cuenta(T + 8, T + 20, { persona("Lobby", "NoVa", "Glaciar") }), nil, "el único se retira: se cancela")
+prueba.igual(cuenta(T + 8, T + 20, { persona("Menu", nil) }), nil, "el único se va al menú: se cancela")
+-- Se retira uno de dos: sigue la cuenta del otro.
+prueba.igual(cuenta(T + 8, T + 20, { persona("Lobby", "Va"), persona("Lobby", "NoVa") }), T + 20, "se retira uno de dos: sigue")
+-- Sala llena (como hoy): con 8 apuntados baja a TiempoLobbyLleno.
+local ocho: { Persona } = {}
+for _ = 1, cfg.MaximoJugadores do
+	table.insert(ocho, persona("Lobby", "Va"))
+end
+table.insert(ocho, persona("Lobby", nil))
+prueba.igual(cuenta(T, T + 20, ocho), T + cfg.TiempoLobbyLleno, "8 apuntados: sala llena, se acorta")
+prueba.comprobar(cfg.TiempoTodosListos <= cfg.TiempoLobbyLleno, "con todos respondidos no se espera más que con la sala llena")
+
+-- ── Más de 8 apuntados ──
+-- 10 apuntados: corren 8 (los que menos corrieron) y los 2 que no cupieron
+-- siguen apuntados para la siguiente.
+local diez = { "a", "b", "c", "d", "e", "f", "g", "h", "i", "j" }
+local elegidosDiez = ReglasParticipantes.elegir(diez, {}, cfg.MaximoJugadores)
+local quedan = ReglasSala.siguenApuntados(diez, elegidosDiez)
+prueba.igual(#elegidosDiez, 8, "10 apuntados: corren 8")
+prueba.igual(#quedan, 2, "10 apuntados: 2 siguen apuntados")
+prueba.comprobar(table.find(quedan, "i") ~= nil and table.find(quedan, "j") ~= nil, "siguen los que no cupieron")
+prueba.igual(#ReglasSala.siguenApuntados({ "a" }, { "a" }), 0, "cupieron todos: no queda nadie apuntado")
+
+-- ── Copa abandonada ──
+prueba.comprobar(ReglasSala.copaAbandonada(true, ReglasSala.resumir({ persona("Menu", nil), persona("Lobby", "NoVa") })), "copa sin apuntados: se cancela")
+prueba.comprobar(not ReglasSala.copaAbandonada(true, ReglasSala.resumir({ persona("Lobby", "Va") })), "queda uno apuntado: la copa sigue")
+prueba.comprobar(not ReglasSala.copaAbandonada(false, ReglasSala.resumir({})), "sin copa no hay nada que cancelar")
 
 -- ── Cuántas IA ──
 local lugares = 8

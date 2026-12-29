@@ -1,7 +1,8 @@
 --!strict
 -- Partida
 -- El ciclo de juego, que se repite para siempre:
---   1. Lobby: espera jugadores y hace una cuenta regresiva.
+--   1. Lobby: espera a que alguien se apunte ("¡ME APUNTO!") y hace una
+--      cuenta. Sin apuntados no hay cuenta ni carrera.
 --   2. Cuenta regresiva: las mulitas, congeladas en la parrilla, esperan el 3-2-1.
 --   3. Carrera: hasta que todos terminen (o se acabe el tiempo).
 --   4. Fin: resultados en pantalla, y de vuelta al lobby.
@@ -164,17 +165,21 @@ local function numeroDePista(nombre: string): number?
 	return nil
 end
 
--- Espera hasta que haya suficientes jugadores y termine la cuenta del lobby.
--- La pista también se vota en la sala: la que va ganando se muestra (y su
--- ambiente se pone) mientras se espera. Con una copa en curso no se vota: la
--- copa sigue la rotación.
+-- Espera hasta que alguien se apunte y termine la cuenta del lobby.
+-- La pista también se vota en la sala (solo cuentan los votos de los
+-- apuntados): la que va ganando se muestra (y su ambiente se pone) mientras
+-- se espera. Con una copa en curso no se vota: la copa sigue la rotación.
 local function esperarEnLobby()
 	local finCuenta: number? = nil
 	-- La que toca por turno: si los votos se emparejan, se vuelve a ella.
 	local porTurno = datos.nombre
 	while true do
 		local t = ahora()
-		ServicioCopa.cancelarSiVacia()
+		local resumen = ServicioSala.resumen()
+		-- Una copa sin nadie apuntado se cancela (si no, quedaría trabada).
+		if ReglasSala.copaAbandonada(ServicioCopa.enCurso(), resumen) then
+			ServicioCopa.cancelar()
+		end
 		if not ServicioCopa.enCurso() then
 			local ganadora = ServicioSala.pistaGanadora(porTurno)
 			local numero = numeroDePista(ganadora)
@@ -183,18 +188,13 @@ local function esperarEnLobby()
 			end
 		end
 
-		-- La cuenta (ver ReglasSala.finCuenta): solo cuentan los jugadores que
-		-- ya cargaron; se acorta si la sala se llena o si todos están listos.
-		-- Entre dos carreras de una copa es más corta: los jugadores ya están.
-		local espera = if ServicioCopa.enCurso() then ConfiguracionCopa.TiempoLobbyEntreCarreras else ConfiguracionCarrera.TiempoLobby
-		finCuenta = ReglasSala.finCuenta(
-			t,
-			finCuenta,
-			espera,
-			#ServicioSala.presentes(),
-			ServicioSala.cantidadListos(),
-			ConfiguracionCarrera
-		)
+		-- La cuenta (ver ReglasSala.finCuenta): empieza con el primer apuntado,
+		-- se cancela si se retiran todos y se acorta si la carrera se llena o
+		-- si ya no falta nadie por responder. Entre dos carreras de una copa es
+		-- más corta (los jugadores ya están) y no se vota pista.
+		local enCopa = ServicioCopa.enCurso()
+		local espera = if enCopa then ConfiguracionCopa.TiempoLobbyEntreCarreras else ConfiguracionCarrera.TiempoLobby
+		finCuenta = ReglasSala.finCuenta(t, finCuenta, espera, resumen, not enCopa, ConfiguracionCarrera)
 		if finCuenta ~= nil and t >= finCuenta then
 			return
 		end
@@ -251,9 +251,10 @@ end
 -- estamina. Devuelve la lista en orden de parrilla.
 local function prepararLargada(): { Piloto }
 	local cupo = math.min(ConfiguracionCarrera.MaximoJugadores, #datos.parrilla)
-	-- Con más jugadores que lugares, corren primero los que corrieron menos.
-	-- Solo los que ya cargaron el juego (ver ServicioSala.cargado).
-	local candidatos = ServicioSala.presentes()
+	-- Solo corren los apuntados. Con más apuntados que lugares, corren
+	-- primero los que corrieron menos; los demás siguen apuntados para la
+	-- siguiente (ServicioSala.reiniciar no los toca).
+	local candidatos = ServicioSala.apuntados()
 	local elegidos = ReglasParticipantes.elegir(candidatos, carrerasCorridas, cupo)
 	carrerasCorridas = ReglasParticipantes.actualizarCorridas(candidatos, elegidos, carrerasCorridas)
 	local lista: { Piloto } = {}
@@ -269,11 +270,13 @@ local function prepararLargada(): { Piloto }
 	-- En una copa, las IA son las mismas en todas sus carreras (así su fila de
 	-- la tabla sigue siendo suya); en una carrera suelta, nombres al azar.
 	ControladorIA.definirPista(datos)
+	local esCopa = false
 	if #lista > 0 then
 		local faltan = math.max(math.min(ConfiguracionIA.LlenarHasta, cupo) - #lista, 0)
 		local nombres = ControladorIA.nombresMezclados()
 		local dificultades = ConfiguracionIA.DificultadesRelleno
-		local alineacion = if ServicioCopa.decidir(datos.nombre, nombresPistas())
+		esCopa = ServicioCopa.decidir(datos.nombre, nombresPistas())
+		local alineacion = if esCopa
 			then ServicioCopa.alineacion(faltan, nombres, dificultades)
 			else ReglasCopa.alineacionNueva(faltan, nombres, dificultades)
 		for _, ia in ControladorIA.crear(alineacion) do
@@ -282,8 +285,9 @@ local function prepararLargada(): { Piloto }
 	end
 
 	participantes = {}
-	-- Los "Listo" y los votos de pista eran para esta carrera.
-	ServicioSala.reiniciar()
+	-- Las respuestas y los votos de quienes corren eran para esta carrera (en
+	-- una copa, la respuesta vale para todas sus carreras).
+	ServicioSala.reiniciar(elegidos, esCopa)
 	EstadoPartida:SetAttribute("CantidadCorredores", #lista)
 	EstadoPartida:SetAttribute("GanadorEn", nil)
 	local nombres = {}
@@ -309,8 +313,8 @@ local function prepararLargada(): { Piloto }
 	return lista
 end
 
--- Alguien que llega (o termina de cargar) durante la cuenta regresiva toma
--- el lugar de la IA que sale más atrás (ver ReglasSala.lugarParaRecienLlegado).
+-- Alguien que se apunta durante la cuenta regresiva toma el lugar de la IA
+-- que sale más atrás (ver ReglasSala.lugarParaRecienLlegado).
 -- Si no hay IA (puestos llenos de personas), mira la carrera y corre la
 -- siguiente.
 local function entrarEnCuenta(jugador: Player)
@@ -337,6 +341,7 @@ local function entrarEnCuenta(jugador: Player)
 	-- borra su mulita.
 	Pilotos.quitar(iaEn[lugar])
 	participantes[piloto] = lugar
+	ServicioSala.reiniciar({ jugador }, ServicioCopa.enCurso())
 	carrerasCorridas[jugador] = (carrerasCorridas[jugador] or 0) + 1
 	ponerEnJugador(piloto, "Corriendo", true)
 	ponerEnJugador(piloto, "Posicion", lugar)
@@ -370,9 +375,9 @@ local function hacerCuentaRegresiva()
 		end
 		empuje = RunService.Heartbeat:Connect(empujarRodando)
 	end
-	-- Mientras tanto, quien llegue reemplaza a una IA.
+	-- Mientras tanto, quien se apunte reemplaza a una IA.
 	while ahora() < fin do
-		for _, jugador in ServicioSala.presentes() do
+		for _, jugador in ServicioSala.apuntados() do
 			entrarEnCuenta(jugador)
 		end
 		task.wait(math.min(ConfiguracionCarrera.IntervaloRevisionLobby, math.max(fin - ahora(), 0)))
@@ -556,6 +561,18 @@ local function terminarCarrera(cortadaPorJugadores: boolean)
 			table.insert(orden, { piloto = corredor.piloto, terminado = corredor.terminado or cortadaPorJugadores })
 		end
 		copaTerminada = ServicioCopa.sumarCarrera(orden)
+	end
+	-- Terminó la copa: la respuesta valía para sus carreras; la próxima se
+	-- pide otra vez.
+	if copaTerminada then
+		local corrieron: { Player } = {}
+		for piloto in participantes do
+			local jugador = piloto.jugador
+			if jugador ~= nil then
+				table.insert(corrieron, jugador)
+			end
+		end
+		ServicioSala.borrarRespuestas(corrieron)
 	end
 	-- Congelamos a todos mientras se ven los resultados.
 	for piloto in participantes do

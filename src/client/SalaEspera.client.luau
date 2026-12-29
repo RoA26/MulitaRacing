@@ -149,8 +149,9 @@ local botonInvitar = boton("Invitar", filaAcciones, 2, 0.5, Estilo.AltoBoton, Es
 botonInvitar.Text = "Invitar amigos"
 botonInvitar.Visible = false
 
+-- ¡ME APUNTO! / ME SALGO: el servidor decide si vale (ver ServicioSala).
 botonListo.Activated:Connect(function()
-	AccionSala:FireServer("Listo", jugador:GetAttribute("Listo") ~= true)
+	AccionSala:FireServer("Responder", if jugador:GetAttribute("Respuesta") == "Va" then "NoVa" else "Va")
 end)
 
 -- ¿Puede invitar desde este dispositivo? Lo dice Roblox (puede variar según
@@ -299,17 +300,17 @@ local function actualizar()
 		local p = personas[i]
 		t.Visible = p ~= nil
 		if p ~= nil then
-			local listo = p:GetAttribute("Listo") == true
+			local listo = p:GetAttribute("Respuesta") == "Va"
 			t.Text = (if listo then "✓ " else "· ") .. p.DisplayName
 			t.TextColor3 = if listo then Estilo.ColorListo else ConfiguracionInterfaz.ColorTextoComun
 		end
 	end
-	titulo.Text = string.format("Sala de espera · listos %d de %d", numero("Listos"), numero("Presentes"))
+	titulo.Text = string.format("Sala de espera · se apuntaron %d de %d", numero("Apuntados"), numero("EnLobby"))
 	local ia = numero("CantidadIA")
 	textoIA.Text = if ia > 0 then string.format("+ %d mulitas IA llenan los lugares", ia) else "Sin IA: todos los lugares son de personas"
 
-	local listo = jugador:GetAttribute("Listo") == true
-	botonListo.Text = if listo then "✓ Listo" else "¡Listo!"
+	local listo = jugador:GetAttribute("Respuesta") == "Va"
+	botonListo.Text = if listo then "¡VAS! · Me salgo" else "¡Me apunto!"
 	marcar(botonListo, listo)
 
 	-- Votaciones (sin copa en curso) o tabla de la copa.

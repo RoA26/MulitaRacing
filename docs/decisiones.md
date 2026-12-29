@@ -1334,3 +1334,27 @@ y cambiarla si no convence.
       (SinControlHasta), ni anclada, ni rodando en la salida lanzada.
     - **No se cambió la pista**: las caras paradas siguen ahí, pero ya no
       cuentan como suelo. Taparlas cambiaría el trazado.
+
+145. **Correr se pide: "Respuesta" y "Lugar"** (tanda 28, paso 1):
+    - "Listo" se reemplazó por el atributo "Respuesta" ("Va", "NoVa" o
+      vacío = pensando), que escribe solo el servidor. Llega por AccionSala
+      con la acción nueva "Responder". El lugar ("Menu" o "Lobby") es otro
+      atributo, "Lugar", que se cambia con la acción "Lugar".
+    - **Cuándo se puede responder o votar**: estando en el lobby y sin estar
+      corriendo, en cualquier fase (también mientras otros corren). Quien
+      corre no cambia su respuesta: queda fija desde el 3, 2, 1. Se decidió
+      así en vez de "hasta que empiece el 3, 2, 1" a secas porque quien se
+      apunta durante la cuenta regresiva igual entra (reemplaza a una IA):
+      apuntarse sigue valiendo hasta la largada.
+    - **Volver al menú retira** al jugador (borra su respuesta). La revancha
+      solo vale si el que la pide está en el lobby.
+    - **Copa**: la respuesta queda para sus carreras (no se borra al largar);
+      se borra cuando termina la copa. Si entre carreras no queda nadie
+      apuntado, la copa se cancela (ReglasSala.copaAbandonada). El voto de
+      modo pasó a contar solo a los apuntados, y un apuntado que no votó
+      cuenta como "Carrera" (ya no se le pone el voto al entrar).
+    - **La cuenta baja a 3 s** cuando todos los del lobby respondieron y los
+      apuntados votaron pista. Entre carreras de una copa no se vota pista:
+      ahí alcanza con que respondan.
+    - En este paso se entra al lobby (LugarAlEntrar = "Lobby") para que el
+      juego siga andando sin el menú nuevo; el paso 2 lo cambia a "Menu".
