@@ -6,13 +6,19 @@
 --     que va primero pasa un punto al azar de la mitad de la carrera. Entran
 --     todos los que siguen corriendo.
 --   - El poder "¡PIQUE!": ControlPoderes llama a ControlDuelo.retar, que mete
---     al que lo usó y a hasta 3 rivales cercanos.
+--     al que lo usó y a hasta 3 rivales cercanos. Nunca empieza justo antes
+--     de un salto, una curva cerrada o la meta: espera a un tramo despejado
+--     (ReglasDuelo.despejado). Si no queda ninguno antes de la meta, no
+--     empieza y el poder queda guardado (nunca se gastó).
 -- Mientras dura un duelo:
 --   - cámara lenta para toda la carrera (atributo LentoHasta de EstadoPartida,
 --     que lee ManejoArcade);
---   - los participantes tienen el atributo EnDuelo en su mulita: no reciben
---     golpes (Mulitas.protegida), su manejo va solo por la pista (ManejoMulita)
---     y el control de velocidad no castiga (ValidarVelocidad);
+--   - los participantes tienen el atributo EnDuelo en su mulita: el control
+--     de velocidad no castiga (ValidarVelocidad) y el rebufo no cuenta;
+--   - al principio, mientras las franjas grandes tapan su pantalla (atributo
+--     TapadoHasta), la ayuda de dirección los mantiene en la pista
+--     (ManejoMulita) y no reciben golpes (Mulitas.protegida). Al destaparse,
+--     todo vuelve a la normalidad;
 --   - cada flecha se manda a los jugadores recién cuando sale, y se juzga con
 --     la hora del servidor. El cliente solo dice "en la flecha 3 apreté ▶".
 -- Ningún duelo empieza mientras alguien toma un MaxSpeed (el evento
@@ -86,10 +92,13 @@ function ControlDuelo.enCurso(): boolean
 	return duelo ~= nil
 end
 
-local function marcar(piloto: Piloto, valor: boolean)
+-- Marca (o desmarca) a un participante. "tapadoHasta": hasta qué hora su
+-- pantalla queda tapada por las franjas grandes.
+local function marcar(piloto: Piloto, valor: boolean, tapadoHasta: number?)
 	local mulita = ServicioMulitas.obtener(piloto)
 	if mulita ~= nil then
 		mulita:SetAttribute("EnDuelo", if valor then true else nil)
+		mulita:SetAttribute("TapadoHasta", if valor then tapadoHasta else nil)
 	end
 end
 
@@ -144,7 +153,7 @@ local function empezar(nuevoTipo: Tipo, quienes: { Piloto }, retador: Piloto?)
 	-- Cámara lenta para todos desde el aviso hasta el final.
 	EstadoPartida:SetAttribute("LentoHasta", d.termina + C.MargenLagMaximo)
 	for _, piloto in quienes do
-		marcar(piloto, true)
+		marcar(piloto, true, ahora + C.Pique.SegundosTapado)
 		RegistroVelocidad.anotar(piloto, if nuevoTipo == "Evento" then "entra al evento de duelo" else "entra a un pique")
 		if piloto.jugador == nil then
 			planearIA(d, piloto)
@@ -257,22 +266,94 @@ end
 
 -- ── Pique ────────────────────────────────────────────────────────────────────
 
--- El poder "¡PIQUE!": reta a los rivales más cercanos (hasta MaximoRivales,
--- dentro de Radio). Devuelve si empezó: si no hay nadie cerca, u otro duelo
--- está en curso, el poder no se gasta (ControlPoderes lo deja guardado).
-function ControlDuelo.retar(piloto: Piloto): boolean
-	if not C.Pique.Activado or not enCarrera() or duelo ~= nil or Reloj.ahora() < proximoDuelo then
-		return false
+local TD = C.Pique.TramoDespejado
+
+-- La línea central de la pista actual como ruta (se arma una vez por pista)
+-- y dónde queda la meta en ella.
+local ruta: ReglasDuelo.Ruta? = nil
+local rutaDe: string? = nil
+local lugarMeta = 0
+
+local function rutaActual(): ReglasDuelo.Ruta?
+	local datos = SeguimientoCarrera.pista()
+	if datos == nil then
+		return nil
 	end
-	if ControlTripleAcierto.alguno() then
-		return false
+	if rutaDe ~= datos.nombre then
+		local puntos: { ReglasDuelo.Punto } = {}
+		for _, p in datos.centro do
+			table.insert(puntos, { x = p.X, y = p.Y, z = p.Z })
+		end
+		local saltos: { number } = {}
+		local listaSaltos = datos.tema.Saltos
+		if listaSaltos ~= nil then
+			for _, salto in listaSaltos do
+				table.insert(saltos, salto.Tramo)
+			end
+		end
+		local nueva = ReglasDuelo.armarRuta(puntos, saltos, TD.PendienteRampa)
+		local meta = datos.tema.Checkpoints[1]
+		lugarMeta = ReglasDuelo.lugarDeTramo(nueva, meta.Segmento, meta.Fraccion)
+		ruta = nueva
+		rutaDe = datos.nombre
 	end
-	if not puedeParticipar(piloto) then
-		return false
+	return ruta
+end
+
+-- ¿Puede empezar un pique aquí? "ya" (despejado), "despues" (hay un tramo
+-- despejado más adelante) o "nunca" (no queda ninguno antes de la meta).
+local function tramoPara(piloto: Piloto): "ya" | "despues" | "nunca"
+	local r = rutaActual()
+	local mulita = ServicioMulitas.obtener(piloto)
+	local corredor = SeguimientoCarrera.obtener(piloto)
+	if r == nil or mulita == nil or corredor == nil then
+		-- Sin datos de la pista no hay cómo revisar: como antes, empieza.
+		return "ya"
 	end
+	local p = mulita.Position
+	local lugar = ReglasDuelo.lugarEnRuta(r, p.X, p.Y, p.Z)
+	-- En la última vuelta, el pique entero tiene que caber antes de la meta.
+	local limite = r.total
+	if SeguimientoCarrera.vueltaActual(corredor) >= SeguimientoCarrera.vueltasTotales() then
+		limite = ReglasDuelo.distanciaAdelante(r, lugar, lugarMeta)
+	end
+	local adelante = ReglasDuelo.buscarDespejado(r, lugar, limite, TD.Distancia, TD.RadioMinimo, TD.Paso)
+	if adelante == nil then
+		return "nunca"
+	end
+	return if adelante == 0 then "ya" else "despues"
+end
+
+-- Los piques que esperan un tramo despejado. El poder sigue en la caja del
+-- piloto hasta que el pique empieza de verdad: "alEmpezar" lo gasta (y
+-- devuelve false si ya no lo tiene).
+type Espera = { alEmpezar: () -> boolean, desde: number }
+local esperando: { [Piloto]: Espera } = {}
+
+local function avisarEspera(piloto: Piloto, que: string?)
+	local mulita = ServicioMulitas.obtener(piloto)
+	if mulita ~= nil then
+		mulita:SetAttribute("PiqueEsperando", if que == "Esperando" then true else nil)
+	end
+	local jugador = piloto.jugador
+	if jugador ~= nil and que ~= nil and jugador.Parent == Players then
+		AvisoDuelo:FireClient(jugador, que)
+	end
+end
+
+local function dejarDeEsperar(piloto: Piloto, motivo: string?)
+	if esperando[piloto] ~= nil then
+		esperando[piloto] = nil
+		avisarEspera(piloto, motivo)
+	end
+end
+
+-- Los rivales cerca del piloto (hasta MaximoRivales, dentro de Radio), del
+-- más cercano al más lejano.
+local function rivalesCerca(piloto: Piloto): { Piloto }
 	local suya = ServicioMulitas.obtener(piloto)
 	if suya == nil then
-		return false
+		return {}
 	end
 	local cerca: { { piloto: Piloto, distancia: number } } = {}
 	for _, corredor in SeguimientoCarrera.lista() do
@@ -287,18 +368,87 @@ function ControlDuelo.retar(piloto: Piloto): boolean
 			end
 		end
 	end
-	if #cerca == 0 then
-		return false
-	end
 	table.sort(cerca, function(a, b)
 		return a.distancia < b.distancia
 	end)
-	local quienes = { piloto }
+	local lista = {}
 	for i = 1, math.min(#cerca, C.Pique.MaximoRivales) do
-		table.insert(quienes, cerca[i].piloto)
+		table.insert(lista, cerca[i].piloto)
+	end
+	return lista
+end
+
+-- ¿Se puede empezar un duelo ahora mismo? (ninguno en curso, pasó la espera
+-- entre duelos y nadie juega un MaxSpeed)
+local function libre(): boolean
+	return duelo == nil and Reloj.ahora() >= proximoDuelo and not ControlTripleAcierto.alguno()
+end
+
+-- Empieza el pique de verdad: gasta el poder y mete a los rivales.
+local function empezarPique(piloto: Piloto, rivales: { Piloto }, alEmpezar: () -> boolean): boolean
+	if not alEmpezar() then
+		return false
+	end
+	local quienes = { piloto }
+	for _, rival in rivales do
+		table.insert(quienes, rival)
 	end
 	empezar("Pique", quienes, piloto)
 	return true
+end
+
+-- El poder "¡PIQUE!": reta a los rivales más cercanos. Devuelve:
+--   "empezo": empezó ya (y "alEmpezar" gastó el poder);
+--   "espera": hay rivales, pero adelante viene un salto, una curva cerrada
+--     o la meta; empieza solo en el próximo tramo despejado;
+--   "no": no hay nadie cerca, otro duelo está en curso o no queda tramo
+--     despejado antes de la meta. El poder no se gasta.
+function ControlDuelo.retar(piloto: Piloto, alEmpezar: () -> boolean): "empezo" | "espera" | "no"
+	if esperando[piloto] ~= nil then
+		return "espera"
+	end
+	if not C.Pique.Activado or not enCarrera() or not libre() or not puedeParticipar(piloto) then
+		return "no"
+	end
+	local rivales = rivalesCerca(piloto)
+	if #rivales == 0 then
+		return "no"
+	end
+	local tramo = tramoPara(piloto)
+	if tramo == "nunca" then
+		avisarEspera(piloto, "SinTramo")
+		return "no"
+	elseif tramo == "ya" then
+		return if empezarPique(piloto, rivales, alEmpezar) then "empezo" else "no"
+	end
+	esperando[piloto] = { alEmpezar = alEmpezar, desde = Reloj.ahora() }
+	avisarEspera(piloto, "Esperando")
+	return "espera"
+end
+
+-- Cada cuadro sin duelo: ¿algún pique que esperaba ya llegó a un tramo
+-- despejado? Si se acabó la espera o no queda tramo, se cancela (el poder
+-- nunca se gastó: sigue en su caja).
+local function revisarEsperas()
+	local ahora = Reloj.ahora()
+	for piloto, espera in esperando do
+		if not enCarrera() or not puedeParticipar(piloto) then
+			dejarDeEsperar(piloto, nil)
+		elseif ahora - espera.desde > TD.EsperaMaxima then
+			dejarDeEsperar(piloto, "SinTramo")
+		elseif libre() then
+			local tramo = tramoPara(piloto)
+			if tramo == "nunca" then
+				dejarDeEsperar(piloto, "SinTramo")
+			elseif tramo == "ya" then
+				local rivales = rivalesCerca(piloto)
+				dejarDeEsperar(piloto, if #rivales == 0 then "SinRivales" else nil)
+				if #rivales > 0 then
+					empezarPique(piloto, rivales, espera.alEmpezar)
+				end
+			end
+		end
+	end
 end
 
 -- ── Cada cuadro ──────────────────────────────────────────────────────────────
@@ -309,6 +459,9 @@ local function alPasarCuadro()
 	if d == nil then
 		if enCarrera() and ahora >= proximoDuelo then
 			revisarEvento()
+		end
+		if duelo == nil and next(esperando) ~= nil then
+			revisarEsperas()
 		end
 		return
 	end
@@ -377,6 +530,9 @@ local function alCambiarFase()
 	end
 	duelo = nil
 	table.clear(respuestasIA)
+	for piloto in esperando do
+		dejarDeEsperar(piloto, nil)
+	end
 	proximoDuelo = 0
 	momentoEvento = ReglasDuelo.momentoEvento(C.Evento.DesdeFraccion, C.Evento.HastaFraccion, aleatorio)
 	eventoHecho = false
@@ -385,8 +541,9 @@ end
 
 -- Solo en Studio, para probar: poner el atributo PruebaDuelo de
 -- EstadoPartida en "Evento" hace que el evento ocurra ya; en "Pique", que el
--- primer jugador use un pique (sin gastar poder). En el juego publicado no
--- hace nada.
+-- primer jugador use un pique (sin gastar poder; si adelante no está
+-- despejado, espera como el de verdad); en "PiqueYa", lo mismo pero sin
+-- mirar el tramo. En el juego publicado no hace nada.
 local function alPedirPrueba()
 	local que = EstadoPartida:GetAttribute("PruebaDuelo")
 	if que == nil then
@@ -397,11 +554,22 @@ local function alPedirPrueba()
 		momentoEvento = 0
 		eventoHecho = false
 		proximoDuelo = 0
-	elseif que == "Pique" then
+	elseif que == "Pique" or que == "PiqueYa" then
 		proximoDuelo = 0
+		local gratis = function(): boolean
+			return true
+		end
 		for _, jugador in Players:GetPlayers() do
 			local piloto = Pilotos.deJugador(jugador)
-			if piloto ~= nil and ControlDuelo.retar(piloto) then
+			if piloto == nil then
+				continue
+			end
+			if que == "PiqueYa" then
+				local rivales = rivalesCerca(piloto)
+				if #rivales > 0 and libre() and empezarPique(piloto, rivales, gratis) then
+					return
+				end
+			elseif ControlDuelo.retar(piloto, gratis) ~= "no" then
 				return
 			end
 		end
@@ -418,6 +586,7 @@ function ControlDuelo.iniciar()
 	-- Si alguien se va o termina la carrera en medio de un duelo, sale del
 	-- duelo: no cuenta para nada y el duelo sigue para los demás.
 	Pilotos.alQuitar(function(piloto: Piloto)
+		esperando[piloto] = nil
 		local d = duelo
 		if d ~= nil then
 			ReglasDuelo.quitar(d, piloto)

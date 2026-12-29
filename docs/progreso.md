@@ -1917,3 +1917,14 @@ Studio de 1736×764): 46 en carrera y 40 durante un pique.
   TextLabel, con semilla fija), `EtiquetaInclinada`, `InsigniaFlecha` (con
   un aro de puntitos para el tiempo) y `TransicionMancha`. Los números van
   en `ConfiguracionRecortes`.
+- **Reglas nuevas del pique** (servidor):
+  - No empieza justo antes de un salto, una curva cerrada (radio menor que
+    45 studs) o la meta: espera a que los próximos 130 studs estén
+    despejados (`ReglasDuelo.despejado`). Si no queda tramo antes de la
+    meta, o pasan 15 s, no empieza. El poder recién se gasta cuando el
+    pique empieza, así que "devolverlo" es no tocarlo.
+  - La protección contra golpes y la ayuda de dirección entera duran solo
+    mientras las franjas tapan la pantalla (0,8 s, atributo `TapadoHasta`).
+    Antes, la protección duraba todo el duelo.
+  - Pruebas nuevas en `ReglasDuelo.prueba.luau`: tramo despejado, rampas,
+    meta, las 6 pistas de verdad y la pantalla tapada.

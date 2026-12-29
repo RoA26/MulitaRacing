@@ -178,7 +178,7 @@ function ServicioMulitas.rodar(piloto: Piloto)
 end
 
 -- ¿Este golpe de otro no le hace nada a la mulita? Pasa si:
---   - la protege la gorra o está en un duelo (Mulitas.protegida);
+--   - la protege la gorra o el comienzo tapado de un duelo (Mulitas.protegida);
 --   - acaba de salir volando (protección corta tras un golpe, para que nadie
 --     quede tumbado en cadena);
 --   - tiene el caldero: lo bloquea, pero el caldero se rompe (solo uno).

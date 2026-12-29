@@ -25,6 +25,7 @@ local ConfiguracionPista = require(ReplicatedStorage.Compartido.ConfiguracionPis
 local ControlesTactiles = require(script.Parent.ControlesTactiles)
 local ManejoArcade = require(ReplicatedStorage.Compartido.ManejoArcade)
 local MiMulita = require(script.Parent.MiMulita)
+local Mulitas = require(ReplicatedStorage.Compartido.Mulitas)
 local PreferenciasManejo = require(script.Parent.PreferenciasManejo)
 local ReglasManejo = require(ReplicatedStorage.Compartido.ReglasManejo)
 local RutaPista = require(ReplicatedStorage.Compartido.RutaPista)
@@ -161,6 +162,13 @@ local function alSimular(dt: number)
 	-- pista (con tope: nunca mejor que manejar bien).
 	if enDuelo and math.abs(giro) < 1e-3 then
 		giro = ReglasManejo.ayuda(0, giroHaciaPista(m), Ayuda.GiroMaximo)
+	end
+	-- Al empezar un duelo, las franjas grandes tapan la pantalla un instante
+	-- (TapadoHasta, lo pone ControlDuelo): no ves la pista, así que maneja
+	-- la ayuda entera, sin tope, y tus teclas no cuentan. Al destaparse,
+	-- vuelves a manejar tú.
+	if Mulitas.efectoActivo(m, "TapadoHasta") then
+		giro = giroHaciaPista(m)
 	end
 
 	local entradas: ManejoArcade.Entradas = {

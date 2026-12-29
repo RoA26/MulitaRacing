@@ -52,10 +52,12 @@ function Mulitas.efectoActivo(mulita: BasePart, atributo: string): boolean
 end
 
 -- ¿La protege la gorra del difunto Pupi? Entonces ningún poder de otro la toca.
--- También la protege estar en un duelo de flechas (atributo EnDuelo, lo pone
--- ControlDuelo): mientras aprietas flechas no te pueden pegar.
+-- También la protege el comienzo de un duelo de flechas, mientras las franjas
+-- grandes tapan la pantalla (atributo TapadoHasta, lo pone ControlDuelo): no
+-- ves la pista, así que no te pueden pegar. Al destaparse, sí (antes estaba
+-- protegida todo el duelo; ver decisiones, tanda 26).
 function Mulitas.protegida(mulita: BasePart): boolean
-	return Mulitas.efectoActivo(mulita, "ProtegidaHasta") or mulita:GetAttribute("EnDuelo") == true
+	return Mulitas.efectoActivo(mulita, "ProtegidaHasta") or Mulitas.efectoActivo(mulita, "TapadoHasta")
 end
 
 return Mulitas

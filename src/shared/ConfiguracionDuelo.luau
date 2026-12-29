@@ -101,6 +101,28 @@ local ConfiguracionDuelo = {
 		Premio = table.freeze({ Nombre = "TURBO FUERTE", VelocidadExtra = 40, Duracion = 2.5 } :: Premio),
 		TextoGano = "¡METIÓ EL PIQUE!",
 		TextoPerfecto = "¡DEJÓ EL PELERO!",
+		-- Segundos que las franjas grandes tapan la pantalla de quienes están
+		-- en el pique: 0,6 tapada entera y 0,2 encogiéndose a una banda.
+		-- Mientras tanto, la ayuda de dirección maneja y nadie del duelo
+		-- recibe golpes (ReglasDuelo.tapado). Debe ser menor que Aviso: la
+		-- primera flecha sale con la pantalla ya destapada.
+		SegundosTapado = 0.8,
+		-- No empieza justo antes de un salto, una curva cerrada o la meta:
+		-- espera a que los próximos Distancia studs estén despejados. Con la
+		-- cámara lenta (FactorLento × 45 = ~16 studs/s) el duelo entero
+		-- (~7,3 s) recorre unos 115 studs; Distancia deja un margen.
+		TramoDespejado = table.freeze({
+			Distancia = 130,
+			-- Una curva más cerrada que este radio (studs) no está despejada.
+			-- Las curvas del óvalo (radio ~90) sí lo están: se van a fondo.
+			RadioMinimo = 45,
+			-- Un tramo que sube o baja más que esto (alto / largo) es una rampa.
+			PendienteRampa = 0.12,
+			-- De a cuántos studs se busca el próximo tramo despejado.
+			Paso = 10,
+			-- Si en este tiempo (s) no empezó, se cancela y el poder queda.
+			EsperaMaxima = 15,
+		}),
 	}),
 
 	-- Segundos entre el final de un duelo y el comienzo de otro (de los dos

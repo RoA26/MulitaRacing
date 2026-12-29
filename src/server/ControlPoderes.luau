@@ -985,9 +985,26 @@ function ControlPoderes.usar(piloto: Piloto)
 		-- Ya terminó (o no corre): no puede usar poderes.
 		return
 	end
-	-- El pique empieza un duelo de flechas; si no hay rivales cerca (u otro
-	-- duelo está en curso), no pasa nada y el poder queda guardado.
-	if poder == "Pique" and not ControlDuelo.retar(piloto) then
+	-- El pique empieza un duelo de flechas. Si no hay rivales cerca (u otro
+	-- duelo está en curso, o no queda tramo despejado antes de la meta), no
+	-- pasa nada y el poder queda guardado. Si adelante viene un salto o una
+	-- curva cerrada, espera al próximo tramo despejado: el poder se gasta
+	-- recién cuando empieza (por eso se gasta en "alEmpezar", que puede
+	-- llamarse unos segundos después).
+	if poder == "Pique" then
+		ControlDuelo.retar(piloto, function(): boolean
+			if poderDe[piloto] ~= "Pique" then
+				return false
+			end
+			local suya = ServicioMulitas.obtener(piloto)
+			darPoder(piloto, suya, nil)
+			if suya ~= nil then
+				AvisoEfecto:FireAllClients("Poder", suya, poder)
+			end
+			EventosProgreso.avisar(piloto.jugador, "Poderes")
+			RegistroVelocidad.anotar(piloto, "usó " .. poder)
+			return true
+		end)
 		return
 	end
 	-- MaxSpeed no va a la vez que un duelo: queda guardado.
