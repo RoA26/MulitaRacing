@@ -1649,3 +1649,11 @@ y cambiarla si no convence.
        teclado no llegó (el poder quedó guardado; mandando el remoto
        funcionó). Parece cosa de la herramienta, no del juego: anotado
        por si se repite con un teclado de verdad.
+
+160. **Pesos con Johnatan y Vive200**: Johnatan 3/8/12, Vive200 4/10/14,
+     MaxSpeed 4/10/12 y Vive200 entra a Fuertes. Para el primero, la
+     defensa (gorra + caldero) bajaba al 24 % y los fuertes subían al 23 %:
+     casi iguales. Se subió el caldero de adelante de 15 a 17. El primero
+     recibe ahora 26 % de defensa, 22 % de fuertes y 16 % de varilla (antes
+     26 %, 19 % y 17 %). La prueba de equilibrio (20000 cajas) da fuertes
+     1.º 24 %, 4.º 56 % y 8.º 75 %, y sigue pasando.

@@ -2159,3 +2159,7 @@ pausa de GO BEYOND (sí en las pruebas), la primera persona, los efectos
 reducidos, la botellita de cerca y la IA usándolo en una carrera entera.
 **Para probar en persona**: marcar el ritmo con la barra (¿se siente el
 instante detenido?, ¿el tercero pega más?) y decir si marea.
+
+**Paso 3, pesos** — decisiones (160). MaxSpeed baja, Vive200 entra a
+Fuertes, el caldero de adelante sube a 17. Fuertes: 1.º 24 %, 4.º 56 %,
+8.º 75 %.

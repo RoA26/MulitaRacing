@@ -41,20 +41,20 @@ local Pesos = {
 	-- El batazo sale poco adelante (el primero no tiene a quién perseguir).
 	Adelante = table.freeze({
 		Rebuzno = 20, Penon = 8, Pulgas = 2, Globo = 15, Bostezo = 5, Gorra = 12,
-		Batazo = 2, MaxSpeed = 2, Varilla = 18, Johnatan = 3, Tapa = 3, Caldero = 15, Vive200 = 4,
+		Batazo = 2, MaxSpeed = 4, Varilla = 18, Johnatan = 3, Tapa = 3, Caldero = 17, Vive200 = 4,
 	}),
 	Medio = table.freeze({
 		Rebuzno = 12, Penon = 14, Pulgas = 8, Globo = 10, Bostezo = 8, Gorra = 6,
-		Batazo = 10, MaxSpeed = 8, Varilla = 10, Johnatan = 8, Tapa = 10, Caldero = 8, Vive200 = 10,
+		Batazo = 10, MaxSpeed = 10, Varilla = 10, Johnatan = 8, Tapa = 10, Caldero = 8, Vive200 = 10,
 	}),
 	Atras = table.freeze({
 		Rebuzno = 5, Penon = 12, Pulgas = 14, Globo = 6, Bostezo = 8, Gorra = 4,
-		Batazo = 14, MaxSpeed = 16, Varilla = 3, Johnatan = 12, Tapa = 14, Caldero = 4, Vive200 = 14,
+		Batazo = 14, MaxSpeed = 12, Varilla = 3, Johnatan = 12, Tapa = 14, Caldero = 4, Vive200 = 14,
 	}),
 }
 
 -- Los poderes fuertes (para el equilibrio y la prueba).
-local Fuertes = table.freeze({ "Penon", "Batazo", "Johnatan", "Tapa", "Pulgas", "MaxSpeed" })
+local Fuertes = table.freeze({ "Penon", "Batazo", "Johnatan", "Tapa", "Pulgas", "MaxSpeed", "Vive200" })
 
 -- Equilibrio entre golpes.
 local Equilibrio = {
