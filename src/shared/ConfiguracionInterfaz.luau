@@ -20,6 +20,10 @@ local ConfiguracionInterfaz = {
 		-- El duelo de flechas: encima de todo (en el celular, su capa
 		-- transparente para deslizar tapa los botones, así no se aprietan).
 		Duelo = 5,
+		-- El menú, encima del duelo y de Opciones (cuando está abierto no se
+		-- corre), y la mancha de la transición, encima de todo.
+		Menu = 7,
+		Transicion = 9,
 	}),
 
 	-- Escala para pantallas bajas (celular): ver EscalaInterfaz. La interfaz está

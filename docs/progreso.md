@@ -1904,3 +1904,16 @@ comprobé que el último cambio había llegado a Studio.
   y la devolví desde un servidor de Play; 5978 monedas.)
 - Los fuegos artificiales no tienen sonido, y la música del óvalo es la
   del Volcán.
+
+## Vigesimosexta tanda — estilo de recortes, pique, menú y velocímetro
+
+Cuadros por segundo **antes** (Volcán, calidad automática, ventana de
+Studio de 1736×764): 46 en carrera y 40 durante un pique.
+
+### Hecho
+- **Piezas del estilo de recortes** (cliente): `EstiloRecortes` (colores,
+  letras Oswald y Bangers, recorte con borde y sombra, entradas con
+  rebote, sacudida de la interfaz), `TituloRecortado` (cada letra su propio
+  TextLabel, con semilla fija), `EtiquetaInclinada`, `InsigniaFlecha` (con
+  un aro de puntitos para el tiempo) y `TransicionMancha`. Los números van
+  en `ConfiguracionRecortes`.
