@@ -226,19 +226,15 @@ local ConfiguracionInterfaz = {
 
 	-- Botón "Opciones" (arriba a la derecha) y su panel: efectos completos o
 	-- reducidos, volumen de los sonidos y de la música.
-	Opciones = table.freeze({
-		-- Ancho para que entren "Sonidos chistosos: 100 %" y "Cámara: quieta
-		-- (efectos)", las filas más largas.
-		AnchoBoton = 260,
-		AltoBoton = 36,
-		MargenBoton = 20,
-		TamanoTextoBoton = 20,
-		ColorBoton = Color3.fromRGB(20, 20, 20),
-		TransparenciaBoton = 0.4,
-		-- El panel se abre debajo del botón, con una fila por opción.
-		AltoFila = 36,
-		Separacion = 6,
-		ColorFila = Color3.fromRGB(45, 50, 65),
+	-- El contador de cuadros por segundo (ContadorFps): chico, arriba a la
+	-- derecha, también en carrera. Se prende en el menú → OPCIONES.
+	ContadorFps = table.freeze({
+		Ancho = 64,
+		Alto = 22,
+		Margen = 6,
+		TamanoTexto = 14,
+		ColorFondo = Color3.fromRGB(20, 20, 20),
+		Transparencia = 0.5,
 	}),
 
 	-- El menú de recortes (MenuPrincipal): una mancha negra a la izquierda

@@ -2039,3 +2039,10 @@ respuesta se borra y la cuenta se cancela; la práctica de la primera vez
 llegar al corral. Una vez Retroceso con la tienda abierta cerró también el
 menú y no se pudo repetir: queda a revisar. MISIONES no se abrió a mano
 (usa el mismo código que la tienda).
+
+**Paso 4, sin panel de Opciones** — decisiones (147). Probado en Studio:
+el botón ya no está; MENÚ → OPCIONES → "Cuadros por segundo: visible"
+muestra el contador chico arriba a la derecha, que sigue en carrera
+(captura `docs/capturas/32/carrera-contador-primera-persona.jpg`); en
+carrera la T cambia a primera persona y vuelve; la M no abre el menú
+corriendo. "Práctica: repetir" desde el menú no se probó a mano.

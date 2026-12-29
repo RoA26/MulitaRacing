@@ -1,14 +1,17 @@
 --!strict
 -- FilasOpciones
 -- Las opciones que se pueden cambiar tocando una fila: qué hace cada una al
--- tocarla y qué texto muestra. Las usan el panel de Opciones (arriba a la
--- derecha) y la pantalla "Opciones" del menú (MenuPrincipal). ¿Por qué un
--- módulo aparte? Para que las dos muestren siempre lo mismo: si se agrega o
--- cambia una opción, se toca solo aquí.
--- (El contador de cuadros y "Práctica: repetir" quedan solo en el panel de
--- Opciones: dependen de cosas de ese panel.)
+-- tocarla y qué texto muestra. Las muestra la pantalla OPCIONES del menú
+-- (MenuPrincipal). Antes también había un panel "Opciones" arriba a la
+-- derecha; desde la tanda 28 todo está en el menú (en carrera se cambian la
+-- vista con T o el botón VISTA).
+-- Incluye "Cuadros por segundo" (si se ve el contador, ContadorFps) y
+-- "Práctica: repetir" (la pide a PracticaCliente con PedidoPractica).
+
+local Players = game:GetService("Players")
 
 local CalidadGrafica = require(script.Parent.CalidadGrafica)
+local PedidoPractica = require(script.Parent.PedidoPractica)
 local PreferenciasEfectos = require(script.Parent.PreferenciasEfectos)
 local PreferenciasManejo = require(script.Parent.PreferenciasManejo)
 local PreferenciasSonido = require(script.Parent.PreferenciasSonido)
@@ -26,6 +29,19 @@ local function porcentaje(valor: number): string
 end
 
 local FilasOpciones = {}
+
+-- El contador de cuadros: apagado al empezar (sirve para ver si el juego va
+-- fluido en un celular). Quien lo muestra (ContadorFps) escucha los cambios.
+local contadorVisible = false
+local oyentesContador: { () -> () } = {}
+function FilasOpciones.contadorVisible(): boolean
+	return contadorVisible
+end
+local function avisarContador()
+	for _, oyente in oyentesContador do
+		task.spawn(oyente)
+	end
+end
 
 FilasOpciones.lista = {
 	{
@@ -99,6 +115,29 @@ FilasOpciones.lista = {
 			return "Velocímetro: " .. PreferenciasVelocimetro.opcion()
 		end,
 	},
+	{
+		nombre = "ContadorFps",
+		alTocar = function()
+			contadorVisible = not contadorVisible
+			avisarContador()
+		end,
+		texto = function(): string
+			return if contadorVisible then "Cuadros por segundo: visible" else "Cuadros por segundo: oculto"
+		end,
+	},
+	{
+		nombre = "Practica",
+		-- La práctica no se puede mientras corres (en carrera no se ve el
+		-- menú, pero por las dudas).
+		alTocar = function()
+			if Players.LocalPlayer:GetAttribute("Corriendo") ~= true then
+				PedidoPractica.pedir()
+			end
+		end,
+		texto = function(): string
+			return "Práctica: repetir"
+		end,
+	},
 } :: { Fila }
 
 -- Llama a "funcion" cada vez que cambia cualquiera de estas opciones.
@@ -111,6 +150,7 @@ function FilasOpciones.alCambiar(funcion: () -> ())
 	PreferenciasVista.alCambiar(funcion)
 	PreferenciasManejo.alCambiar(funcion)
 	PreferenciasVelocimetro.alCambiar(funcion)
+	table.insert(oyentesContador, funcion)
 end
 
 return FilasOpciones

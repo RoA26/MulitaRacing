@@ -11,7 +11,8 @@
 --     próxima carrera (la primera vez empieza la práctica);
 --   - MI MULA: elegir la mulita;
 --   - TIENDA y MISIONES: abren esos paneles encima del menú;
---   - OPCIONES: las mismas filas del panel de Opciones (FilasOpciones).
+--   - OPCIONES: las filas de FilasOpciones (también "Cuadros por segundo" y
+--     "Práctica: repetir"; ya no hay panel de Opciones aparte).
 -- Volver al menú estando apuntado te saca de la próxima carrera (con un
 -- aviso corto). Se abre también mientras otros corren: depende de "no estoy
 -- corriendo" (MiLugar), no de la fase de la partida.

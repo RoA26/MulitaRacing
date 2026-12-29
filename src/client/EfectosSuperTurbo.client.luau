@@ -10,7 +10,7 @@
 -- (El campo de visión y el vaivén de la cámara los pone CamaraMulita; la
 -- música deformada, SonidosCarrera; la estela arcoíris, el servidor.)
 -- Con efectos reducidos no hay tinte, ni bordes, ni vaivén: queda el aviso.
--- La opción de reducir efectos está en el botón Opciones (ver Opciones).
+-- La opción de reducir efectos está en el menú → OPCIONES (FilasOpciones).
 
 local Lighting = game:GetService("Lighting")
 local Players = game:GetService("Players")

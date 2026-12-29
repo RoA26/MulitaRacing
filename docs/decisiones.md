@@ -1376,3 +1376,11 @@ y cambiarla si no convence.
     - Menú, tienda, misiones, selector de mulita y sala dependen ahora de
       "no estoy corriendo" (módulo de cliente MiLugar), no de la fase. El
       servidor tampoco deja cambiar de mulita a quien corre.
+
+147. **Sin panel de Opciones** (tanda 28, paso 4): se quitó el botón
+    "Opciones" de arriba a la derecha y su panel. "Cuadros por segundo" y
+    "Práctica: repetir" pasaron a FilasOpciones (menú → OPCIONES). El
+    contador quedó en su propio script (ContadorFps), chico, arriba a la
+    derecha, también en carrera. Consecuencia aceptada: el volumen ya no se
+    cambia en plena carrera ni en la pantalla de resultados (solo desde el
+    menú); la vista sigue con T, R1 o el botón VISTA.
