@@ -1421,3 +1421,25 @@ ver lo de adentro.
 
 **ParticleEmitter.LockedToPart**: las partículas se mueven con la pieza.
 Si la pieza gira, las partículas que suben dibujan una espiral.
+
+**Motor6D (C0, C1 y Transform)**: una articulación entre dos piezas. Part1
+queda en `Part0.CFrame * C0 * Transform * C1:Inverse()`. C0 y C1 dicen dónde
+está la bisagra en cada pieza (se calculan una vez con ToObjectSpace);
+Transform es el giro del momento. Cambiar Transform en cada cuadro es mucho
+más barato que cambiar C0 (medido: 59 contra 53 FPS con 152 juntas), y no
+viaja por la red.
+
+**CFrame:ToObjectSpace(otro)**: dice dónde está `otro` visto desde este
+CFrame. Sirve para calcular el C0 de una articulación: "la bisagra está a
+tanto de la pieza".
+
+**Cilindro como disco**: las bolas de Roblox siempre son redondas aunque se
+estiren. Para un ojo ovalado se usa un cilindro corto (su eje es X) mirando
+al costado.
+
+**Resorte (amortiguado)**: una forma de que algo llegue tarde y se pase un
+poco, como una oreja que se bambolea. En cada cuadro, la velocidad crece
+según lo lejos que está del objetivo (rigidez) y se frena un poco
+(amortiguación). Se divide en pasos chicos para que no explote si un cuadro
+tarda mucho.
+

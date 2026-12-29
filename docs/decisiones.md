@@ -1694,3 +1694,48 @@ y cambiarla si no convence.
      - Nombres: NombresPoderes rellena {nombre} y {NOMBRE} (en mayúsculas,
        con tildes) desde ConfiguracionPoderes. Lo usan las ayudas, los
        carteles de Johnatan, la etiqueta de Vive200 y el velocímetro.
+
+162. **Figura y animación de la mula** (cola_12, Tanda 33)
+     - Referencia: mula.js (muestra web en three.js, guardada en
+       docs/referencias/mula.js). Se pasó a Luau con piezas de Roblox, no
+       se copió: los ejes coinciden (Y arriba, −Z adelante), así que los
+       ángulos van con el mismo signo. La imagen adjunta del pedido
+       (lamina-mula.png) **no llegó** (solo había un enlace blob: que no
+       se puede abrir): todo sale de mula.js.
+     - Orejas como en mula.js, ya recortadas (largo × 0,74 ≈ 1,6 studs con
+       punta). Las bolas de Roblox son siempre redondas: los ojos son
+       cilindros (discos) mirando al costado y las puntas son dos cuñas.
+     - Siluetas: cada mula tiene su Silueta (orejas, crin, cola, cabeza,
+       cuello, grosor de patas). Parda 45 piezas, Mora 47, Tordilla y Overa
+       49 (por las manchas). Pasan de 45, pero la carrera no bajó los FPS
+       (ver abajo), así que entran en el margen de 55.
+     - Articulaciones: 19 Motor6D por mula (cadera y rodilla ×4, cuello,
+       cabeza, quijada, 2 orejas, cola en 2 tramos, 2 pupilas y 2 párpados).
+       El cliente mueve su Transform, que no viaja por la red.
+       Medido en Studio con 8 figuras (152 juntas): todas con Transform
+       58,1-59,0 FPS; las mismas con C0 52,7-53,1; sin mover 59,0-59,7.
+       Por eso también **el cuerpo ("Animacion"), el asiento del conductor
+       ("Sentado") y el sombrero de la IA pasaron de Weld a Motor6D**:
+       mover el C0 del cuerpo en cada cuadro costaba unos 4 FPS (55 contra
+       59). El sombrero de un avatar sigue siendo la soldadura de su
+       accesorio (es de Roblox) y se mueve con C0.
+     - Apoyo en el piso: el cuerpo se pone a la altura justa para que el
+       casco más bajo toque el piso; el "vuelo" (las 4 patas en el aire) se
+       suma solo en el galope. Sin eso los cascos se hundían o la mula
+       flotaba al trote.
+     - Decisión 121 (detalle por distancia): a más de DistanciaAnimar no se
+       anima; a media distancia (ProporcionMedia 0,4) las patas van un cuadro
+       sí y otro no y no se animan cara, orejas, cola ni conductor. Probé
+       0,3 y no cambió los FPS (47,0 contra 47,6), así que quedó 0,4.
+     - Al pararse en dos patas (ganar), las varas de la carreta atraviesan
+       el pecho un momento. Se dejó así: arreglarlo es mover la carreta, y
+       el pedido dice no tocarla.
+     - FPS (Glaciar, 8 corredores, cámara siguiendo a una IA, misma ventana):
+       antes 49,6 de promedio y 41,8 el peor segundo; después 50,4 y 38,8.
+       El peor segundo salta entre carreras (en otras dos pruebas
+       intermedias dio 35,9 y 35,7 antes del cambio a Motor6D).
+     - El menú principal dibuja su propia mula de bloques (MenuPrincipal):
+       no se tocó, es otro estilo.
+     - Sin probar en vivo: efectos reducidos, la cuenta regresiva con la
+       mula anclada (sí en el lobby, que usa la misma rama), un avatar con
+       sombrero de accesorio y calidad Baja.

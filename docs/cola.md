@@ -23,7 +23,7 @@ Al terminar la cola, Aatenea sube los cambios con `git push origin trabajo-auton
 | cola_09 | Premio del GO BEYOND para todos | ⏳ Pendiente |
 | cola_10 | Apuntar los poderes | ⏳ Pendiente |
 | cola_11 | Rediseño del HUD de carrera | ⏳ Pendiente |
-| cola_12 | Figura y animación de la mula | ⏳ Pendiente |
+| cola_12 | Figura y animación de la mula | ✅ Hecho (Tanda 33) |
 | cola_13 | El mundo: luz, colores, pista y paisaje | ⏳ Pendiente |
 | cola_19 | Pulir la sala del corral (mandado por el chat) | ⏳ Pendiente |
 | cola_14 | Los momentos fuertes de la carrera (solo cómo se ven) | ⏳ Pendiente |
@@ -610,7 +610,7 @@ AL TERMINAR: una carrera completa con al menos un perfecto, un débil, un perdid
 
 ---
 
-## cola_12 — Figura y animación de la mula (⏳ Pendiente)
+## cola_12 — Figura y animación de la mula (✅ Hecho, Tanda 33)
 
 ````text
 Vamos a rehacer la figura y la animación de la mula. Trabaja solo, en la rama trabajo-autonomo, sin esperar mi OK: si algo no está claro, decide tú y anótalo en docs/decisiones.md. Haz un commit por cambio y corre scripts/comprobar.sh antes de cada uno. No hagas push ni te menciones en los commits.

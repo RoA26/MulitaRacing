@@ -2217,3 +2217,33 @@ Fuertes, el caldero de adelante sube a 17. Fuertes: 1.º 24 %, 4.º 56 %,
   - calidad Baja y efectos reducidos.
 - **Para probar en persona**: ¿alcanza el tiempo para salir del círculo
   fijo con teclado? ¿Se entiende de dónde viene el Vacío?
+
+## Tanda 33 — Figura y animación de la mula (cola_12)
+- **Figura nueva** (decisiones 162), pasada a Luau desde mula.js: cabeza
+  más grande, hocico con fosas, quijada que abre con dientes, ojos con
+  pupila y párpado, orejas recortadas (~1,6 studs), crin en mechones y
+  patas más gruesas. Cada una de las 4 mulas tiene su silueta; las skins
+  siguen funcionando. Piezas: 45 a 49.
+- **19 articulaciones** (Motor6D) por mula, movidas con Transform en el
+  cliente. El cuerpo, el asiento del conductor y el sombrero de la IA
+  también pasaron a Motor6D (mover C0 costaba ~4 FPS).
+- **Ritmos**: paso, trote y galope mezclados según la velocidad (orden del
+  galope: trasera, trasera, delantera, delantera, con un instante en el
+  aire), hasta 3 ciclos por segundo; el cuerpo sube y cabecea, y el cuello
+  compensa. Orejas y cola con resorte; la cola nunca baja hasta el
+  conductor.
+- **Reacciones**: quieta (respira, parpadea, mueve una oreja y rasca el
+  piso), salto, turbo (cuello bajo, boca abierta), golpe (ojos mareados),
+  susto (con los avisos de ataque) y ganar (se para en dos patas). El
+  conductor rebota tarde, se inclina en el turbo y el sombrero salta.
+- **Costo**: a media distancia, patas un cuadro sí y otro no, sin cara ni
+  orejas; con efectos reducidos, sin rebotes ni exageraciones. Números en
+  ConfiguracionAnimacionMulita; fórmulas en ReglasRitmoMulita, con pruebas.
+- En Studio: rondas de mirar y corregir (cascos hundidos, trote que
+  flotaba, cuello que no se movía, dientes invisibles). Carrera de 8 en
+  Glaciar: 50,4 FPS de promedio contra 49,6 de antes (peor segundo 38,8
+  contra 41,8). Capturas en docs/capturas/29/.
+- **Sin probar**: efectos reducidos, avatar con sombrero de accesorio,
+  calidad Baja. La imagen adjunta del pedido no llegó.
+- **Para probar en persona**: ¿se distingue cada mula de lejos? ¿El galope
+  se ve rápido sin marear?
