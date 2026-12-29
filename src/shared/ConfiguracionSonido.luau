@@ -52,7 +52,7 @@ local ConfiguracionSonido = {
 		Bostezo = sonido(9118862163, 0.9, 0.45),
 		-- La gorra: el silbido del globo, más rápido.
 		Gorra = sonido(9126284289, 0.8, 1.4),
-		-- El batazo: un golpe de madera grande al salir el muñeco.
+		-- El batazo: un golpe de madera grande al salir el bate.
 		Batazo = sonido(9126267420, 0.9, 0.9),
 		-- El pique (al activarse, solo en tu pantalla): el rebuzno, más
 		-- agudo y rápido.
@@ -77,7 +77,7 @@ local ConfiguracionSonido = {
 		PenonRoto = sonido(9118588165, 1),
 		-- Alguien chocó una varilla: "¡CLANG!" fuerte.
 		Varilla = sonido(9119072674, 1.6),
-		-- Los golpes de aviso del muñeco del batazo ("¡toc!").
+		-- Las dos pasadas del bate antes de pegar ("¡FIU!").
 		BatazoToc = sonido(9120918417, 1),
 		BatazoEsquivado = sonido(9126284289, 0.8, 1.6),
 		-- El martillo al caer: piedra pesada y grave.

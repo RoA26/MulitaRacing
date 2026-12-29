@@ -9,7 +9,7 @@
 --     brillo se apaga de a poco.
 --   - El caldero (atributo Caldero): un caldero negro colgado atrás de la
 --     carreta. Al romperse (aviso CalderoRoto) salen pedazos.
---   - El batazo, cuando el muñeco TE alcanza (aviso BatazoAviso): un cartel
+--   - El batazo, cuando el bate TE alcanza (aviso BatazoAviso): un cartel
 --     grande con tres puntos, uno por golpe, y el botón para esquivar.
 --   - Las chispas de cada rebote de la tapa (aviso TapaRebote) y la nube de
 --     polvo del peñón al romperse (aviso PenonRoto). Van aquí porque un

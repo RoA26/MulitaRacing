@@ -1382,3 +1382,14 @@ viento del MaxSpeed queda pegado a la mula aunque vaya a 90 studs/s. Con
 **Poner un modelo en el mundo recién cuando está en su lugar**: si se pone
 `Parent = Workspace` antes de moverlo, se ve un cuadro en el lugar donde se
 creó (el centro del mapa). Primero se ubica y después se le pone Parent.
+
+**SurfaceGui sobre una pieza invisible**: para dibujar una cara (ojos y
+cejas) sin gastar piezas, se pone una tablita transparente pegada al
+objeto y una `SurfaceGui` en su cara de arriba (`Face = Top`). Adentro van
+Frames redondeados con UICorner. Cambiar el tamaño de un Frame (abrir los
+ojos) cuesta mucho menos que mover piezas.
+
+**Model.WorldPivot**: un Model sin PrimaryPart se mueve con `PivotTo`
+respecto de su WorldPivot. Si se arma el modelo alrededor del origen y se
+pone `WorldPivot = CFrame.new()`, el pivote queda en el centro sin agregar
+una pieza invisible.

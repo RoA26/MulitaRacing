@@ -1568,3 +1568,26 @@ y cambiarla si no convence.
       destaparla (0,25 s).
     - La lata vuela en el mundo, no en la mula: como la mula va rápido,
       queda atrás enseguida, que es lo que se ve desde la cámara de carrera.
+
+156. **El bate volador** (prompt de los dos lugares, paso 3):
+    - Son 12 piezas: perilla, mango negro, 2 anillos, 3 de cuello, barril,
+      punta, 2 bandas y la tablita de la cara. Los ojos y las cejas van en
+      una SurfaceGui; con piezas habrían sido 16, por encima de las 14.
+      Las medidas del prompt suman 4,75 studs, no 5; se respetaron las
+      medidas.
+    - Las reglas no cambiaron (alcance, vida, máximo de ataques, la
+      ventana para esquivar). Las dos pasadas "¡FIU!" caen en el primer y
+      el segundo tiempo (los "toc" de antes, con su sonido). En los últimos
+      0,25 s se frena, abre los ojos y se echa para atrás, y pega en el
+      tercer tiempo.
+    - Esquivado: pasa de largo 0,35 s hacia donde va la mula y se clava de
+      mango en el piso, con el barril y la cara hacia arriba (es más
+      chistoso), y tiembla 0,8 s.
+    - Correcciones mirando capturas: (1) la estela iba del cuello a la
+      punta y, al girar, quedaba como una sábana beige: ahora es finita,
+      solo en la punta; (2) los ojos eran chicos: la cara y los ojos
+      crecieron; (3) el temblor del clavado giraba sobre el eje largo y
+      no se notaba: ahora tiembla de costado.
+    - A 60 studs (captura) el bate es chico. Se ve un palito claro y
+      oscuro con las bandas rojas y la estela, pero no se distingue la cara.
+      No lo agrandé, porque el prompt da las medidas.

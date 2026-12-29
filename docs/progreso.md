@@ -2124,3 +2124,19 @@ probar en Studio: el botón CAMBIAR del celular y la B del mando.
 (a 0,5 studs) durante 0,25 s y después vuela 40 studs hacia atrás; se ven las
 líneas amarillas de las ruedas. Sin probar: el paso de la práctica con Q y
 el cono de viento visto desde la cámara de carrera.
+
+**Paso 3** — decisiones (156). En Studio, Pradera: el bate sale y persigue,
+"¡FIU!" sobre el rival, gira a su alrededor y pega; una IA lo esquivó y el
+bate se clavó parado. Capturas en `docs/capturas/dos-poderes/`.
+
+**Cierre** — carreras completas con 7 IA, sin errores en la consola:
+- Pradera: 38 poderes usados (MaxSpeed 6, Varilla 6, Batazo 3…), 12 veces
+  se llenó la reserva y hubo 4 intercambios.
+- Glaciar: 44 poderes (MaxSpeed 7, Batazo 6…).
+- FPS en Glaciar, en la misma carrera y la misma calidad: 50,9 normal y
+  49,4 con 7 MaxSpeed y 3 bates a la vez.
+- No se midió antes y después con la versión vieja: volver atrás con Rojo
+  conectado duplica archivos.
+- Sin probar: la B del mando (no se puede simular un mando), el botón
+  CAMBIAR en el celular, el paso de la práctica con Q y la lata vista de
+  cerca durante sus 0,25 s.

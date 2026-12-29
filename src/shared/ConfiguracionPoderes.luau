@@ -203,13 +203,16 @@ local Gorra = {
 	ColorVisera = Color3.fromRGB(240, 240, 240),
 }
 
--- Batazo: sale un muñeco de madera con un bate que persigue al rival de
--- adelante. Al alcanzarlo suenan tres golpes de aviso ("¡TOC! ¡TOC!") y en el
--- tercero lo manda a volar. Se esquiva apretando el botón del poder justo en
--- el tercer golpe. Si vas primero, no hay a quién perseguir: no se gasta.
+-- Batazo: sale de tu mano un bate volador que gira como un búmeran y
+-- persigue al rival de adelante. Al alcanzarlo gira a su alrededor: pasa
+-- una vez ("¡FIU!"), pasa otra vez ("¡FIU!"), se frena echándose para atrás
+-- y pega ("¡PLONK!"), en los mismos tres tiempos de siempre, para que se
+-- pueda aprender el ritmo. Se esquiva apretando el botón del poder justo en
+-- el tercero; entonces pasa de largo y se clava en el piso. Si vas primero,
+-- no hay a quién perseguir: no se gasta.
 local Batazo = {
 	Nombre = "Batazo",
-	-- Studs/s que el muñeco corre más rápido que su objetivo, y velocidad
+	-- Studs/s que el bate vuela más rápido que su objetivo, y velocidad
 	-- mínima (para alcanzar a alguien que va lento).
 	VentajaVelocidad = 25,
 	VelocidadMinima = 60,
@@ -234,10 +237,37 @@ local Batazo = {
 	Arriba = 60,
 	Frenado = 0.5,
 	SinControl = 0.8,
-	-- El muñeco: alto (studs) y colores.
-	Alto = 4,
-	ColorMadera = Color3.fromRGB(180, 130, 80),
-	ColorBate = Color3.fromRGB(120, 80, 45),
+	-- ── El vuelo ──
+	-- Vueltas por segundo sobre sí mismo (como un búmeran) y a qué altura
+	-- sobre la mula vuela.
+	GiroPorSegundo = 3,
+	AlturaVuelo = 2,
+	-- Al alcanzarlo gira a su alrededor a este radio (studs). Cada vuelta
+	-- dura EntreGolpes: pasa en el primer y en el segundo tiempo.
+	RadioOrbita = 5,
+	-- Antes del tercer tiempo se frena y se echa para atrás estos segundos
+	-- (y abre los ojos).
+	Retroceso = 0.25,
+	TextoPase = "¡FIU!",
+	-- Esquivado: pasa de largo (studs/s, segundos), se clava en el piso y
+	-- tiembla estos segundos antes de desaparecer.
+	VelocidadDeLargo = 55,
+	DuracionDeLargo = 0.35,
+	DuracionClavado = 0.8,
+	-- La estela corta (segundos que dura cada punto).
+	DuracionEstela = 0.15,
+	-- ── El bate (5 studs, 12 piezas, sin choque) ──
+	-- Medidas en studs: diámetro y largo de cada parte, desde la perilla.
+	Perilla = table.freeze({ Diametro = 0.7, Largo = 0.25 }),
+	Mango = table.freeze({ Diametro = 0.4, Largo = 1.5 }),
+	Cuello = table.freeze({ 0.5, 0.7, 0.9 }),
+	LargoCuello = 0.4,
+	-- El barril: 1,15 de diámetro y 1,8 de largo contando la punta redonda.
+	Barril = table.freeze({ Diametro = 1.15, Largo = 1.8 }),
+	ColorMadera = Color3.fromRGB(226, 182, 122),
+	ColorCinta = Color3.fromRGB(25, 25, 25),
+	ColorAnillos = Color3.fromRGB(245, 245, 245),
+	ColorBandas = Color3.fromRGB(205, 35, 35),
 	TextoGolpe = "¡PLONK!",
 	TextoEsquiva = "¡ESQUIVADO!",
 	DuracionCartel = 1.2,

@@ -201,7 +201,7 @@ local ConfiguracionInterfaz = {
 		ColorAvisoGorra = Color3.fromRGB(130, 200, 255),
 	}),
 
-	-- El aviso del batazo cuando el muñeco te alcanza: grande, arriba al
+	-- El aviso del batazo cuando el bate te alcanza: grande, arriba al
 	-- centro, con tres puntos que se encienden con cada golpe.
 	Batazo = table.freeze({
 		Altura = 0.33,

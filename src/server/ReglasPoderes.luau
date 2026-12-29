@@ -86,7 +86,7 @@ function ReglasPoderes.elegir(
 	return lista[1]
 end
 
--- A quién persigue el muñeco del batazo: al que va justo adelante
+-- A quién persigue el bate del batazo: al que va justo adelante
 -- (posición - 1). Si vas primero no hay nadie adelante: nil (no se gasta).
 function ReglasPoderes.objetivoBatazo(posicion: number): number?
 	if posicion <= 1 then

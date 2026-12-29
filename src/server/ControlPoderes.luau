@@ -60,7 +60,7 @@ type Caja = {
 local cajas: { Caja } = {}
 -- Las dos casillas de cada piloto (sin entrada = las dos vacías).
 local casillasDe: { [Piloto]: ReglasPoderes.Casillas } = {}
--- Carpeta para los efectos que se ven (ondas, peñones, muñecos, varillas, globos).
+-- Carpeta para los efectos que se ven (ondas, peñones, bates, varillas, globos).
 local carpetaEfectos: Folder
 
 local azar = Random.new()
@@ -515,86 +515,236 @@ end
 type Amenaza = { golpe: number, decidido: boolean, esquivo: boolean }
 local amenazas: { [Piloto]: Amenaza } = {}
 
--- El muñeco de madera: cuerpo, cabeza y un bate, todo anclado; el servidor lo
--- mueve con PivotTo.
-local function crearMuneco(B: typeof(ConfiguracionPoderes.Batazo)): Model
+-- ── El bate volador ──
+-- 12 piezas ancladas, sin choque; el servidor lo mueve con PivotTo. Se
+-- arma a lo largo de X: la perilla en -2,5 y la punta del barril en +2,5.
+-- La cara (ojos y cejas) es una SurfaceGui sobre una tablita encima del
+-- barril: dibujarla con piezas pasaría de 14.
+type Bate = { modelo: Model, ojos: { Frame } }
+
+local function crearBate(B: typeof(ConfiguracionPoderes.Batazo)): Bate
 	local modelo = Instance.new("Model")
-	modelo.Name = "Muneco"
-	local cuerpo = piezaAdorno("Cuerpo", B.ColorMadera, Enum.PartType.Cylinder, 1)
-	cuerpo.Material = Enum.Material.Wood
-	cuerpo.Anchored = true
-	cuerpo.Size = Vector3.new(B.Alto * 0.55, B.Alto * 0.45, B.Alto * 0.45)
-	-- Un cilindro es largo en su eje X: girado 90° queda parado.
-	cuerpo.CFrame = CFrame.Angles(0, 0, math.rad(90))
-	cuerpo.Parent = modelo
-	local cabeza = piezaAdorno("Cabeza", B.ColorMadera, Enum.PartType.Ball, B.Alto * 0.35)
-	cabeza.Material = Enum.Material.Wood
-	cabeza.Anchored = true
-	cabeza.Position = Vector3.new(0, B.Alto * 0.45, 0)
-	cabeza.Parent = modelo
-	local bate = piezaAdorno("Bate", B.ColorBate, Enum.PartType.Cylinder, 1)
-	bate.Material = Enum.Material.Wood
-	bate.Anchored = true
-	bate.Size = Vector3.new(B.Alto * 0.8, 0.5, 0.5)
-	-- Levantado sobre el hombro derecho, apuntando hacia atrás y arriba.
-	bate.CFrame = CFrame.new(B.Alto * 0.3, B.Alto * 0.35, B.Alto * 0.15) * CFrame.Angles(0, math.rad(90), math.rad(50))
-	bate.Parent = modelo
-	modelo.PrimaryPart = cuerpo
-	return modelo
+	modelo.Name = "Bate"
+	-- Un cilindro de Roblox va a lo largo de X: justo como el bate.
+	local function cilindro(nombre: string, diametro: number, largo: number, centroX: number, color: Color3, material: Enum.Material): Part
+		local p = piezaAdorno(nombre, color, Enum.PartType.Cylinder, 1)
+		p.Size = Vector3.new(largo, diametro, diametro)
+		p.Material = material
+		p.Anchored = true
+		p.CFrame = CFrame.new(centroX, 0, 0)
+		p.Parent = modelo
+		return p
+	end
+	local madera, liso = Enum.Material.Wood, Enum.Material.SmoothPlastic
+	local x = -2.5
+	-- 1. Perilla.
+	cilindro("Perilla", B.Perilla.Diametro, B.Perilla.Largo, x + B.Perilla.Largo / 2, B.ColorMadera, madera)
+	x += B.Perilla.Largo
+	-- 2. Mango con cinta negra y 3-4. dos anillos blancos.
+	cilindro("Mango", B.Mango.Diametro, B.Mango.Largo, x + B.Mango.Largo / 2, B.ColorCinta, liso)
+	cilindro("Anillo", B.Mango.Diametro + 0.03, 0.09, x + B.Mango.Largo * 0.2, B.ColorAnillos, liso)
+	cilindro("Anillo", B.Mango.Diametro + 0.03, 0.09, x + B.Mango.Largo * 0.8, B.ColorAnillos, liso)
+	x += B.Mango.Largo
+	-- 5-7. El cuello, que engorda.
+	for i, diametro in B.Cuello do
+		cilindro("Cuello" .. i, diametro, B.LargoCuello, x + B.LargoCuello / 2, B.ColorMadera, madera)
+		x += B.LargoCuello
+	end
+	-- 8. El barril y 9. su punta redonda (una bola del mismo diámetro).
+	local radio = B.Barril.Diametro / 2
+	local largoCilindro = B.Barril.Largo - radio
+	local barril = cilindro("Barril", B.Barril.Diametro, largoCilindro, x + largoCilindro / 2, B.ColorMadera, madera)
+	local punta = piezaAdorno("Punta", B.ColorMadera, Enum.PartType.Ball, B.Barril.Diametro)
+	punta.Material = madera
+	punta.Anchored = true
+	punta.CFrame = CFrame.new(x + largoCilindro, 0, 0)
+	punta.Parent = modelo
+	-- 10-11. Dos bandas rojas al principio del barril.
+	cilindro("Banda", B.Barril.Diametro + 0.03, 0.12, x + 0.2, B.ColorBandas, liso)
+	cilindro("Banda", B.Barril.Diametro + 0.03, 0.12, x + 0.42, B.ColorBandas, liso)
+	-- 12. La tablita de la cara, encima del barril (invisible).
+	local cara = piezaAdorno("Cara", B.ColorMadera, Enum.PartType.Block, 1)
+	cara.Size = Vector3.new(1, 0.02, 1.1)
+	cara.Transparency = 1
+	cara.Anchored = true
+	cara.CFrame = CFrame.new(x + largoCilindro * 0.55, radio + 0.01, 0)
+	cara.Parent = modelo
+	local gui = Instance.new("SurfaceGui")
+	gui.Face = Enum.NormalId.Top
+	gui.CanvasSize = Vector2.new(80, 100)
+	gui.LightInfluence = 0
+	gui.Parent = cara
+	local ojos: { Frame } = {}
+	for _, lado in { -1, 1 } do
+		local ojo = Instance.new("Frame")
+		ojo.AnchorPoint = Vector2.new(0.5, 0.5)
+		ojo.Position = UDim2.fromScale(0.45, 0.5 + lado * 0.24)
+		-- Entornado (enojado) hasta justo antes de pegar.
+		ojo.Size = UDim2.fromScale(0.22, 0.4)
+		ojo.BackgroundColor3 = Color3.new(1, 1, 1)
+		ojo.BorderSizePixel = 0
+		local redondo = Instance.new("UICorner")
+		redondo.CornerRadius = UDim.new(0.5, 0)
+		redondo.Parent = ojo
+		local pupila = Instance.new("Frame")
+		pupila.AnchorPoint = Vector2.new(0.5, 0.5)
+		pupila.Position = UDim2.fromScale(0.6, 0.5)
+		pupila.Size = UDim2.fromScale(0.45, 0.45)
+		pupila.SizeConstraint = Enum.SizeConstraint.RelativeXX
+		pupila.BackgroundColor3 = Color3.new(0, 0, 0)
+		pupila.BorderSizePixel = 0
+		local redonda = Instance.new("UICorner")
+		redonda.CornerRadius = UDim.new(0.5, 0)
+		redonda.Parent = pupila
+		pupila.Parent = ojo
+		ojo.Parent = gui
+		table.insert(ojos, ojo)
+		-- La ceja negra, inclinada hacia el medio: cara de enojado.
+		local ceja = Instance.new("Frame")
+		ceja.AnchorPoint = Vector2.new(0.5, 0.5)
+		ceja.Position = UDim2.fromScale(0.72, 0.5 + lado * 0.24)
+		ceja.Size = UDim2.fromScale(0.1, 0.44)
+		ceja.Rotation = -lado * 25
+		ceja.BackgroundColor3 = Color3.new(0, 0, 0)
+		ceja.BorderSizePixel = 0
+		ceja.Parent = gui
+	end
+	-- La estela corta y finita, solo en la punta (entre el cuello y la punta
+	-- quedaba como una sábana al girar).
+	local a0 = Instance.new("Attachment")
+	a0.Position = Vector3.new(radio * 0.6, 0, 0)
+	a0.Parent = punta
+	local a1 = Instance.new("Attachment")
+	a1.Position = Vector3.new(-radio * 0.2, 0, 0)
+	a1.Parent = punta
+	local estela = Instance.new("Trail")
+	estela.Attachment0 = a0
+	estela.Attachment1 = a1
+	estela.Lifetime = B.DuracionEstela
+	estela.Color = ColorSequence.new(Color3.fromRGB(255, 240, 210))
+	estela.Transparency = NumberSequence.new(0.55, 1)
+	estela.Parent = barril
+	modelo.WorldPivot = CFrame.new()
+	return { modelo = modelo, ojos = ojos }
+end
+
+-- Abre los ojos (justo antes de pegar).
+local function abrirOjos(bate: Bate)
+	for _, ojo in bate.ojos do
+		ojo.Size = UDim2.fromScale(0.4, 0.4)
+	end
+end
+
+-- De dónde sale: la mano derecha del conductor (o arriba de la mula).
+local function manoDe(mulita: BasePart): Vector3
+	local conductor = mulita:FindFirstChild("Conductor")
+	local mano = conductor and conductor:FindFirstChild("RightHand", true)
+	if mano ~= nil and mano:IsA("BasePart") then
+		return mano.Position
+	end
+	return mulita.Position + Vector3.new(0, 3, 0)
 end
 
 local function batazo(piloto: Piloto, mulita: BasePart, objetivo: Piloto, fin: () -> ())
 	local B = ConfiguracionPoderes.Batazo
-	local muneco = crearMuneco(B)
-	local pos = mulita.Position - mulita.CFrame.LookVector * 4
-	muneco:PivotTo(CFrame.new(pos))
-	muneco.Parent = carpetaEfectos
+	local bate = crearBate(B)
+	local modelo = bate.modelo
+	local pos = manoDe(mulita)
+	modelo:PivotTo(CFrame.new(pos))
+	modelo.Parent = carpetaEfectos
 	local inicio = os.clock()
 	local amenaza: Amenaza? = nil
-	local golpesSonados = 0
+	local angulo0 = 0
+	local pasesSonados = 0
+	local ojosAbiertos = false
+	-- Esquivado: hacia dónde pasa de largo y desde cuándo.
+	local deLargo: Vector3? = nil
+	local deLargoDesde = 0
 	local conexion: RBXScriptConnection
-	local function terminar()
+	local function desaparecer(espera: number)
+		task.delay(espera, function()
+			for _, parte in modelo:GetDescendants() do
+				if parte:IsA("BasePart") and parte.Name ~= "Cara" then
+					TweenService:Create(parte, TweenInfo.new(0.3), { Transparency = 1 }):Play()
+				end
+			end
+			task.delay(0.35, function()
+				modelo:Destroy()
+			end)
+		end)
+	end
+	local function terminar(espera: number)
 		conexion:Disconnect()
 		if amenazas[objetivo] == amenaza then
 			amenazas[objetivo] = nil
 		end
 		fin()
-		-- Se hunde en el piso y desaparece.
-		for _, parte in muneco:GetChildren() do
-			if parte:IsA("BasePart") then
-				TweenService:Create(parte, TweenInfo.new(0.4), { Transparency = 1 }):Play()
-			end
-		end
-		task.delay(0.5, function()
-			muneco:Destroy()
-		end)
+		desaparecer(espera)
 	end
+	-- Se clava en el piso, de punta, y tiembla un rato.
+	local function clavar(lugar: Vector3)
+		local golpe = Workspace:Raycast(lugar + Vector3.new(0, 5, 0), Vector3.new(0, -40, 0), rayoProyectil)
+		local suelo = if golpe ~= nil then golpe.Position.Y else lugar.Y - 2
+		local base = CFrame.new(lugar.X, suelo + 1.2, lugar.Z) * CFrame.Angles(0, 0, math.rad(-80))
+		local desde = os.clock()
+		local temblor: RBXScriptConnection
+		temblor = RunService.Heartbeat:Connect(function()
+			local t = os.clock() - desde
+			if t > B.DuracionClavado or modelo.Parent == nil then
+				temblor:Disconnect()
+				return
+			end
+			local f = 1 - t / B.DuracionClavado
+			-- Tiembla de costado (sobre Y del bate acostado = de lado, ya parado),
+			-- no sobre su eje largo: así casi no se notaba.
+			modelo:PivotTo(base * CFrame.Angles(0, math.rad(math.sin(t * 45) * 8 * f), 0))
+		end)
+		desaparecer(B.DuracionClavado)
+	end
+	actualizarRayoProyectil()
 	conexion = RunService.Heartbeat:Connect(function(dt: number)
 		local suMulita = mulitaGolpeable(objetivo)
-		if suMulita == nil or not enCarrera() then
-			terminar()
+		local ahora = Reloj.ahora()
+		local giro = CFrame.Angles(0, (os.clock() - inicio) * B.GiroPorSegundo * 2 * math.pi, 0)
+		local haciaDeLargo = deLargo
+		if haciaDeLargo ~= nil then
+			-- Esquivado: sigue derecho y se clava.
+			if os.clock() - deLargoDesde >= B.DuracionDeLargo then
+				conexion:Disconnect()
+				fin()
+				clavar(pos)
+				return
+			end
+			pos += haciaDeLargo * B.VelocidadDeLargo * dt
+			modelo:PivotTo(CFrame.new(pos) * giro)
 			return
 		end
-		local destino = suMulita.Position - suMulita.CFrame.LookVector * 3.5
-		local hacia = Vector3.new(destino.X - pos.X, 0, destino.Z - pos.Z)
+		if suMulita == nil or not enCarrera() then
+			terminar(0)
+			return
+		end
+		local centro = suMulita.Position + Vector3.new(0, B.AlturaVuelo, 0)
+		local hacia = Vector3.new(centro.X - pos.X, 0, centro.Z - pos.Z)
 		local distancia = hacia.Magnitude
 		if amenaza == nil then
 			if os.clock() - inicio > B.Vida then
-				terminar()
+				terminar(0)
 				return
 			end
-			-- Persigue: corre un poco más rápido que su objetivo.
+			-- Persigue: vuela un poco más rápido que su objetivo, girando.
 			local v = suMulita.AssemblyLinearVelocity
 			local rapidez = math.max(Vector3.new(v.X, 0, v.Z).Magnitude + B.VentajaVelocidad, B.VelocidadMinima)
 			if distancia > 0.01 then
 				pos += hacia.Unit * math.min(rapidez * dt, distancia)
 			end
-			pos = Vector3.new(pos.X, pos.Y + (suMulita.Position.Y - pos.Y) * math.min(dt * 8, 1), pos.Z)
+			pos = Vector3.new(pos.X, pos.Y + (centro.Y - pos.Y) * math.min(dt * 8, 1), pos.Z)
+			modelo:PivotTo(CFrame.new(pos) * giro)
 			if distancia <= B.DistanciaAviso then
-				-- Lo alcanzó: tres golpes de aviso; el tercero pega.
-				local nueva: Amenaza = { golpe = Reloj.ahora() + 2 * B.EntreGolpes, decidido = false, esquivo = false }
+				-- Lo alcanzó: dos pasadas y el golpe, en los tres tiempos.
+				local nueva: Amenaza = { golpe = ahora + 2 * B.EntreGolpes, decidido = false, esquivo = false }
 				amenaza = nueva
 				amenazas[objetivo] = nueva
+				angulo0 = math.atan2(pos.Z - centro.Z, pos.X - centro.X)
 				-- La IA decide ya si lo va a esquivar.
 				if objetivo.jugador == nil then
 					local chances = (B.EsquivaIA :: any)[objetivo.dificultad or "Normal"] or B.EsquivaIA.Normal
@@ -603,35 +753,52 @@ local function batazo(piloto: Piloto, mulita: BasePart, objetivo: Piloto, fin: (
 				end
 				AvisoEfecto:FireAllClients("BatazoAviso", suMulita, nueva.golpe)
 			end
-		else
-			-- Pegado detrás de su objetivo mientras golpea.
-			pos = destino
-			local ahora = Reloj.ahora()
-			local sonados = math.clamp(math.floor((ahora - (amenaza.golpe - 2 * B.EntreGolpes)) / B.EntreGolpes) + 1, 1, 3)
-			if sonados > golpesSonados then
-				golpesSonados = sonados
-				if sonados < 3 then
-					AvisoEfecto:FireAllClients("BatazoToc", suMulita)
-				end
-			end
-			if ahora >= amenaza.golpe + B.DespuesEsquivar then
-				local esquivo = amenaza.esquivo
-				amenazas[objetivo] = nil
-				if esquivo then
-					cartelEn(suMulita, B.TextoEsquiva, Color3.fromRGB(120, 230, 255), B.DuracionCartel)
-					AvisoEfecto:FireAllClients("BatazoEsquivado", suMulita)
-				elseif mandarAVolar(objetivo, B) then
-					cartelEn(suMulita, B.TextoGolpe, B.ColorMadera, B.DuracionCartel)
-				end
-				terminar()
-				return
-			end
+			return
 		end
-		local mirar = Vector3.new(suMulita.Position.X, pos.Y, suMulita.Position.Z)
-		if (mirar - pos).Magnitude > 0.1 then
-			muneco:PivotTo(CFrame.lookAt(pos, mirar))
+		-- Alrededor del objetivo: una vuelta por tiempo.
+		local desdeAviso = ahora - (amenaza.golpe - 2 * B.EntreGolpes)
+		local pases = math.clamp(math.floor(desdeAviso / B.EntreGolpes) + 1, 1, 2)
+		if pases > pasesSonados and desdeAviso < 2 * B.EntreGolpes then
+			pasesSonados = pases
+			cartelEn(suMulita, B.TextoPase, Color3.fromRGB(255, 240, 210), B.EntreGolpes * 0.8)
+			AvisoEfecto:FireAllClients("BatazoToc", suMulita)
+		end
+		local antesDelGolpe = amenaza.golpe - ahora
+		if antesDelGolpe > B.Retroceso then
+			local angulo = angulo0 + desdeAviso / B.EntreGolpes * 2 * math.pi
+			pos = centro + Vector3.new(math.cos(angulo), 0, math.sin(angulo)) * B.RadioOrbita
+			modelo:PivotTo(CFrame.new(pos) * giro)
 		else
-			muneco:PivotTo(CFrame.new(pos))
+			-- Se frena, abre los ojos y se echa para atrás; en el tercer
+			-- tiempo baja de golpe sobre la mula.
+			if not ojosAbiertos then
+				ojosAbiertos = true
+				abrirOjos(bate)
+			end
+			local mirar = Vector3.new(centro.X, pos.Y, centro.Z)
+			local apunta = if (mirar - pos).Magnitude > 0.1 then CFrame.lookAt(pos, mirar) else CFrame.new(pos)
+			-- El bate va a lo largo de X: girado 90° en Y apunta hacia adelante.
+			local echado = math.clamp(antesDelGolpe / B.Retroceso, 0, 1)
+			local inclinacion = if antesDelGolpe > 0 then 70 * echado + 20 else -30
+			modelo:PivotTo(apunta * CFrame.Angles(math.rad(inclinacion), 0, 0) * CFrame.Angles(0, math.rad(90), 0))
+		end
+		if ahora >= amenaza.golpe + B.DespuesEsquivar then
+			local esquivo = amenaza.esquivo
+			amenazas[objetivo] = nil
+			if esquivo then
+				cartelEn(suMulita, B.TextoEsquiva, Color3.fromRGB(120, 230, 255), B.DuracionCartel)
+				AvisoEfecto:FireAllClients("BatazoEsquivado", suMulita)
+				-- Pasa de largo: hacia donde va la mula, de costado.
+				local mira = suMulita.CFrame.LookVector
+				deLargo = Vector3.new(mira.X, 0, mira.Z).Unit
+				deLargoDesde = os.clock()
+				amenaza = nil
+			else
+				if mandarAVolar(objetivo, B) then
+					cartelEn(suMulita, B.TextoGolpe, B.ColorBandas, B.DuracionCartel)
+				end
+				terminar(0.15)
+			end
 		end
 	end)
 end
