@@ -61,7 +61,7 @@ local ConfiguracionSonido = {
 		-- audio oficial de lata que se abre.)
 		MaxSpeed = sonido(9113248001, 0.9, 1.25),
 		-- La varilla al caer al piso: un golpe metálico chico.
-		Varilla = sonido(9116524438, 0.6, 1.3),
+		Varilla = sonido(140400702305693, 0.6, 1.3),
 		-- Johnatan, al lanzarse: piedra pesada muy lenta (un retumbo).
 		Johnatan = sonido(9118608146, 1, 0.45),
 		-- La tapa al lanzarse: el golpe de un tapacubos.
@@ -83,9 +83,9 @@ local ConfiguracionSonido = {
 		-- El peñón al romperse.
 		PenonRoto = sonido(9118588165, 1),
 		-- Alguien chocó una varilla: "¡CLANG!" fuerte.
-		Varilla = sonido(9119072674, 1.6),
+		Varilla = sonido(140400702305693, 1.6),
 		-- Las dos pasadas del bate antes de pegar ("¡FIU!").
-		BatazoToc = sonido(9120918417, 1),
+		BatazoToc = sonido(137041944943141, 1),
 		BatazoEsquivado = sonido(9126284289, 0.8, 1.6),
 		-- El rayo de Johnatan: piedra pesada y grave.
 		JohnatanRayo = sonido(9118588165, 1.4, 0.6),
@@ -97,10 +97,10 @@ local ConfiguracionSonido = {
 		-- Cada láser del Doom al caer.
 		DoomLaser = sonido(9118588165, 1.1, 1.4),
 		-- La tapa al pegarle a alguien.
-		Tapa = sonido(9119072660, 0.9),
+		Tapa = sonido(140278004623742, 0.9),
 		-- Cada rebote de la tapa (en un muro o en un rival): el mismo metal,
 		-- más agudo y corto.
-		TapaRebote = sonido(9119072660, 0.8, 1.5),
+		TapaRebote = sonido(140278004623742, 0.8, 1.5),
 		-- Un peñón va hacia alguien: un retumbo de piedra (a quien va a
 		-- golpear le suena entero).
 		PenonAviso = sonido(9118608146, 1.1, 0.6),
@@ -108,8 +108,8 @@ local ConfiguracionSonido = {
 		CalderoRoto = sonido(9116554603, 1),
 		-- El meteorito: el retumbo mientras cae (piedra pesada muy lenta) y el
 		-- impacto (piedra que se rompe, grave y fuerte).
-		MeteoritoAviso = sonido(9118608146, 1.2, 0.35),
-		Meteorito = sonido(9118588165, 1.8, 0.5),
+		MeteoritoAviso = sonido(140300298413190, 1.2, 0.35),
+		Meteorito = sonido(139810215781954, 1.8, 0.5),
 	} :: { [string]: Sonido }),
 	-- La varilla y el meteorito se oyen enteros hasta esta distancia (studs) y
 	-- se apagan del todo en VarillaSilencio: son los más fuertes.
