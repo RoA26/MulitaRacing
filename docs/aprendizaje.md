@@ -1256,3 +1256,44 @@ alto también es subir. Si se cambia solo la velocidad horizontal, la parte
 que "empuja contra el suelo" la anula el choque con el suelo. Hay que
 cambiar también la velocidad vertical que va con ese movimiento:
 `vertical = −(horizontal · costado) / normal.Y`.
+
+## Vigesimosexta tanda
+
+**Font.new y FontFace**: para usar una fuente que no está en `Enum.Font`
+(Oswald, Bangers) se escribe `Font.new("rbxasset://fonts/families/Oswald.json",
+Enum.FontWeight.Bold)` y se pone en `TextLabel.FontFace`.
+
+**UIStroke y LineJoinMode**: un `UIStroke` dibuja un borde alrededor de un
+marco o de las letras. Con `LineJoinMode = Miter` las esquinas quedan en
+punta (como papel recortado); con `Round`, redondeadas.
+
+**ViewportFrame + Camera**: una ventana que muestra cosas 3D dentro de la
+pantalla 2D. Se le ponen piezas adentro y una `Camera` propia
+(`CurrentCamera`). No tiene física ni scripts: es solo para mirar.
+
+**ScreenInsets = DeviceSafeInsets**: la pantalla evita la muesca y las
+esquinas redondeadas del celular, para que nada quede cortado.
+
+**UIGradient dentro de un UIStroke**: el degradé también sirve para borrar
+parte de un borde: con dos puntos de transparencia casi juntos, el corte
+queda seco. Así se hizo la herradura abierta abajo.
+
+**BillboardGui**: un cartel 2D pegado a algo del mundo 3D (la marca
+"¡PIQUE!" sobre la cabeza) que siempre mira a la cámara.
+
+**ZIndexBehavior (Sibling o Global)**: con Sibling, cada hijo se dibuja
+encima de su padre y el ZIndex solo compara hermanos. Con Global, el
+ZIndex compara todo lo de la pantalla, y un marco grande con ZIndex alto
+puede tapar los hijos de otro. Un `ScreenGui` creado con `Instance.new`
+no lo trae en Sibling: hay que ponerlo.
+
+**string.upper y las tildes**: `string.upper("Música")` da "MúSICA": solo
+cambia las letras sin tilde. Las acentuadas y la ñ se cambian aparte (ver
+`mayusculas` en MenuPrincipal).
+
+**Model:ScaleTo y WorldPivot**: `ScaleTo` agranda o achica un modelo entero
+alrededor de su pivote (`WorldPivot`). Si el pivote está girado, el modelo
+entero gira cuando se lo mueve con `PivotTo`.
+
+**ScrollingFrame**: un marco que se desplaza cuando lo de adentro no entra
+(`CanvasSize`); `CanvasPosition` dice cuánto está desplazado.

@@ -1960,3 +1960,34 @@ Studio de 1736×764): 46 en carrera y 40 durante un pique.
 - Arreglo general: las pantallas nuevas fijan `ZIndexBehavior = Sibling`
   (sin eso, la mancha tapaba las cajas de los títulos). La transición ya
   no puede quedar tapando la pantalla si el cambio de pantalla falla.
+
+### Cuadros por segundo después
+Volcán, calidad automática, ventana de 1736×764: **52 en carrera y 48
+durante un pique** (antes: 46 y 40). Es otra sesión de Studio, así que solo
+digo que no bajó; no que subió.
+
+### Probado en Studio
+- Pique de 4 corredores con 3D: franjas con mula y avatar de cada uno,
+  marcador de cuadritos, cinta de flechas con aro, marcas "¡PIQUE!" sobre
+  las cabezas y el letrero final ("¡METIÓ EL PIQUE!", silueta del ganador,
+  13 % de la pantalla). El letrero dura 1,5 s y la captura llega tarde: lo
+  comprobé por sus datos (tamaño, textos, silueta), no con una foto.
+- GO BEYOND: franjas del jugador y los 2 más cerca.
+- Menú completo con teclado (abrir, moverse, los 4 dibujos 3D, entrar a
+  Opciones, cambiar opciones, volver, cerrar) y con efectos reducidos
+  (la rueda queda quieta).
+- Los dos velocímetros, el turbo, la estamina y la insignia del poder.
+- Sin errores en la consola (solo el aviso conocido del plugin de Rojo).
+
+### Sin probar
+- La tarjeta del borde para los que no están en el duelo y la de "¡FULANO
+  METIÓ EL PIQUE!": en una prueba solo, el pique siempre es mío. Hace falta
+  una prueba con 2 jugadores.
+- "¡DEJÓ EL PELERO!" con 8 de 8 (no acerté las 8 en las pruebas).
+- Calidad baja con fotos en las franjas: no pude lanzar otro pique en la
+  misma carrera después de bajar la calidad.
+- Mando y toque (no hay mando conectado; el emulador de celular no lo
+  abrí en esta tanda), y el tamaño en un celular horizontal.
+- Ver el velocímetro en primera persona y mirando atrás.
+- El encuadre del avatar en las franjas (`CamaraAvatar`) quedó en un punto
+  medio: conviene mirarlo a ojo y ajustarlo.

@@ -326,8 +326,8 @@ local ConfiguracionInterfaz = {
 		CercanosEvento = 2,
 		-- La cámara del avatar en cada franja (studs desde la mulita: X a la
 		-- izquierda, Y arriba, Z adelante es negativo) y su campo visual.
-		CamaraAvatar = Vector3.new(-6, 2.6, -9),
-		MiraAvatar = Vector3.new(0, 1.2, 2.5),
+		CamaraAvatar = Vector3.new(-7, 3, -10.5),
+		MiraAvatar = Vector3.new(0, 1.8, 2),
 		CampoVisual = 38,
 		-- ── La cinta de flechas, abajo en el centro ──
 		-- Entre el anillo del galope (más arriba) y el borde de abajo; los

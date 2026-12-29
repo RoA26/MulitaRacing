@@ -1252,3 +1252,43 @@ y cambiarla si no convence.
       la bandera verde.
     - **La música del óvalo es la del Volcán, por ahora**: falta un tema
       propio.
+143. **Estilo de recortes, pique, menú y velocímetro** (tanda 26):
+    - **La protección del duelo dura solo lo que tapan las franjas**
+      (`SegundosTapado`, 0,8 s), y no todo el duelo: con la pantalla tapada
+      no se puede esquivar, pero después sí se ve y se corre normal. Lo
+      mismo con la ayuda de dirección completa (`TapadoHasta`).
+    - **El pique espera un tramo despejado** (sin salto, curva cerrada ni
+      meta en `TramoDespejado.Distancia` studs). Si en tu última vuelta no
+      queda ninguno antes de la meta, no empieza y **el poder no se gasta**:
+      el poder solo se consume cuando el pique arranca de verdad.
+    - **El letrero dice "¡TURBO FUERTE!" y no "¡SÚPER TURBO!"**: el premio
+      del pique es el turbo fuerte; poner otro nombre sería mentir.
+    - **La banda de las franjas va en el medio** (del 22 % al 78 % del
+      ancho), para no tapar la posición (izquierda) ni Opciones (derecha).
+    - **El menú no existía: se armó juntando lo que ya había** en el lobby
+      (listo, votos de pista y modo, elegir mulita) y las filas de Opciones.
+      CORRER lleva listo, votar carrera y las pistas; COPA, votar copa y
+      listo; MI MULA, las mulitas; OPCIONES, las preferencias. El contador
+      de cuadros y "repetir práctica" quedan solo en el panel de Opciones.
+      Los paneles viejos del lobby siguen ahí: el lobby no era de esta tanda.
+    - **El menú solo se abre en el lobby** (fuera de la práctica): CORRER y
+      COPA no tienen sentido en carrera, y en carrera M no debe frenar nada.
+      Si la carrera empieza con el menú abierto, se cierra sin transición.
+    - **Teclas del menú**: flechas o W/S, Enter o Espacio, Retroceso para
+      volver (Escape lo usa Roblox para su menú). Mando: cruceta, A, B y
+      Select para abrir. Se usó ContextActionService, como el resto del
+      juego; pasar todo al Input Action System sería otra tanda.
+    - **Dibujos del menú hechos con piezas**, sin mallas ni imágenes: la
+      carreta y la copa con orejas son bloques y cilindros; "tu mula" es una
+      copia de tu carromula de verdad (sin el conductor).
+    - **El velocímetro solo se ve mientras corres** (o en la práctica): en
+      el lobby esa esquina es del panel de la sala de espera.
+    - **El poder guardado pasó al velocímetro** (insignia al lado) en vez
+      del recuadro aparte, para que todo el conjunto mida lo que se pidió
+      (≤ 28 % del ancho) y no queden dos cosas apiladas en la esquina.
+    - **Pantallas con `ZIndexBehavior = Sibling`**: las piezas de recortes
+      (sombra, cara, texto) cuentan con que un hijo se dibuje encima de su
+      padre. Sin eso, la mancha del menú tapaba las cajas de los títulos.
+    - **Cosas que pedirían imágenes** (anotadas, no hechas): la silueta del
+      borde quebrado de la mancha y de las franjas sería más fina con una
+      imagen; los pelos que caen en "¡DEJÓ EL PELERO!" son rayitas.
