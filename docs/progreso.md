@@ -2075,3 +2075,19 @@ Probado en Studio: las 7 IA de la carrera salen con su personaje (atributo
 Avatar), sentadas; los 8 se ven distintos de espaldas. FPS iguales con y sin
 personajes (A/B). Sin probar: un personaje que falle al armarse (el código
 deja el de piezas) y el servidor sin internet.
+
+**Paso 6, pruebas en Studio** — las 9 pedidas:
+1. 2 minutos en el menú: ninguna carrera (paso 2).
+2. IR A LA PISTA y 1 minuto sin responder: sin cuenta ni fases.
+3. Votar, apuntarse, correr y volver: de vuelta en el corral, FinFase 0 y
+   sin carrera sola (pasos 1 y 3).
+4. Apuntarse y salirse antes del 3-2-1: la cuenta se cancela (paso 1).
+5. ESTA NO, menú y volver: vuelve PENSANDO (con 2 jugadores).
+6. Copa: los dos se fueron tras la carrera 2 de 4, la copa se canceló y se
+   pudo votar de nuevo.
+7. StudioTestService con 2 jugadores: hecho (ver paso 3).
+8. Cuenta sin práctica (Player2): la práctica empezó al llegar al corral.
+9. iPhone 7 apaisado: menú arreglado, botones de 44 px o más.
+`docs/prueba-con-amigos.md` actualizado al menú, el corral y los
+personajes. Los datos guardados de la cuenta de prueba quedaron iguales a la
+copia de seguridad.
