@@ -34,6 +34,8 @@ local function armar(): Frame
 		return mancha
 	end
 	local p = Instance.new("ScreenGui")
+	-- Cada hijo encima de su padre: los recortes (sombra, cara, texto) cuentan con eso.
+	p.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
 	p.Name = "TransicionMancha"
 	p.ResetOnSpawn = false
 	p.IgnoreGuiInset = true
@@ -77,9 +79,20 @@ end
 
 -- Cruza la mancha: cubre, llama a "alCubrir" con todo tapado y descubre.
 -- "haciaIzquierda" la hace cruzar al revés (por ejemplo, al volver).
+-- Corre el cambio de pantalla sin que un error deje la mancha tapando todo:
+-- si falla, se avisa en la consola y la mancha igual se va.
+local function cambiarSeguro(alCubrir: () -> ())
+	local bien, problema = pcall(function()
+		alCubrir()
+	end)
+	if not bien then
+		warn("TransicionMancha: falló el cambio de pantalla: " .. tostring(problema))
+	end
+end
+
 function TransicionMancha.cruzar(alCubrir: () -> (), haciaIzquierda: boolean?)
 	if cruzando then
-		alCubrir()
+		cambiarSeguro(alCubrir)
 		return
 	end
 	cruzando = true
@@ -89,7 +102,7 @@ function TransicionMancha.cruzar(alCubrir: () -> (), haciaIzquierda: boolean?)
 	if EstiloRecortes.reducidos() then
 		-- Sin movimiento: la pantalla se pone negra un instante y vuelve.
 		m.Position = UDim2.fromScale(0.5, 0.5)
-		alCubrir()
+		cambiarSeguro(alCubrir)
 		task.delay(T.Reducida, function()
 			p.Enabled = false
 			cruzando = false
@@ -100,7 +113,7 @@ function TransicionMancha.cruzar(alCubrir: () -> (), haciaIzquierda: boolean?)
 	m.Position = UDim2.fromScale(0.5 - signo * 1.6, 0.5)
 	local cubrir = TweenService:Create(m, TweenInfo.new(T.Cubrir, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { Position = UDim2.fromScale(0.5, 0.5) })
 	cubrir.Completed:Once(function()
-		alCubrir()
+		cambiarSeguro(alCubrir)
 		task.wait(T.Quieta)
 		local descubrir = TweenService:Create(m, TweenInfo.new(T.Descubrir, Enum.EasingStyle.Quad, Enum.EasingDirection.In), { Position = UDim2.fromScale(0.5 + signo * 1.6, 0.5) })
 		descubrir.Completed:Once(function()

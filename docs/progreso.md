@@ -1946,3 +1946,17 @@ Studio de 1736×764): 46 en carrera y 40 durante un pique.
   el lobby esa esquina es del panel de la sala). El anillo del galope y el
   anillo del suelo quedan igual. Probado en Studio: los dos estilos, el
   turbo y la insignia (capturas de la interfaz; el 3D no se dibujaba).
+- **Menú de recortes** (MenuPrincipal; botón MENÚ del lobby, tecla M o
+  Select): mancha negra de borde quebrado a la izquierda con CORRER, COPA,
+  MI MULA y OPCIONES; la elegida crece, se pone roja y la marca un recorte
+  blanco con sombra roja que se desliza. A la derecha, un dibujo 3D por
+  opción en una sola ViewportFrame (carreta galopando, copa con orejas de
+  mula, tu mula de verdad, rueda de carreta), con fondo rojo/blanco. Cada
+  opción abre su lista con la mancha de transición y el título en letras
+  recortadas; VOLVER siempre visible. Solo junta lo que ya existía (listo,
+  votos, elegir mulita, las filas de Opciones, que ahora salen de
+  FilasOpciones). Probado en Studio con teclado: abrir, moverse, entrar a
+  Opciones, cambiar el velocímetro, volver y cerrar; sin errores.
+- Arreglo general: las pantallas nuevas fijan `ZIndexBehavior = Sibling`
+  (sin eso, la mancha tapaba las cajas de los títulos). La transición ya
+  no puede quedar tapando la pantalla si el cambio de pantalla falla.

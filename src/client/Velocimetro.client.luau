@@ -65,6 +65,8 @@ end)
 -- ── El velocímetro de la pantalla ────────────────────────────────────────────
 
 local pantalla = Instance.new("ScreenGui")
+-- Cada hijo encima de su padre: los recortes (sombra, cara, texto) cuentan con eso.
+pantalla.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
 -- En pantallas bajas (celular) se achica entera: ver EscalaInterfaz.
 EscalaInterfaz.aplicar(pantalla)
 pantalla.Name = "Velocimetro"

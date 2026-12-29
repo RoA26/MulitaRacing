@@ -239,6 +239,37 @@ local ConfiguracionInterfaz = {
 		ColorFila = Color3.fromRGB(45, 50, 65),
 	}),
 
+	-- El menú de recortes (MenuPrincipal): una mancha negra a la izquierda
+	-- con las opciones y un dibujo 3D por opción a la derecha. Se abre con
+	-- el botón MENÚ del lobby, la tecla M o el botón Select del mando.
+	Menu = table.freeze({
+		Tecla = "M",
+		-- El botón MENÚ (arriba a la izquierda, debajo de la barra de Roblox).
+		AnchoBoton = 120,
+		AltoBoton = 48,
+		GiroBoton = -4,
+		-- La mancha: cuánto del ancho tapa y cuánto está torcida.
+		AnchoMancha = 0.47,
+		GiroMancha = 4,
+		Dientes = 9,
+		-- Las opciones: alto de cada una (fracción de la pantalla; nunca
+		-- menos de AltoMinimo puntos, para el dedo) y sus giros, uno por fila.
+		AltoOpcion = 0.115,
+		AltoMinimo = 52,
+		Giros = table.freeze({ -4, 3, -2, 5, -3, 2, -5, 4, -1, 3 }),
+		-- La opción elegida crece así.
+		EscalaElegida = 1.15,
+		-- En las pantallas de adentro (más filas), filas más bajas.
+		AltoFila = 0.075,
+		EntreFilas = 0.04,
+		AltoTitulo = 90,
+		-- El dibujo 3D: cuánto se corre al entrar/salir y cuánto gira por
+		-- segundo (quieto con efectos reducidos).
+		Corrimiento = 14,
+		Giro3D = 25,
+		Entrada3D = 0.35,
+	}),
+
 	-- Misiones de hoy, récords y mejores tiempos (PanelProgreso). Usa los
 	-- tamaños y colores de la tienda; aquí solo lo propio.
 	Progreso = table.freeze({

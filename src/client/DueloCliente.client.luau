@@ -94,6 +94,8 @@ end
 
 -- ── Pantalla ─────────────────────────────────────────────────────────────────
 local pantalla = Instance.new("ScreenGui")
+-- Cada hijo encima de su padre: los recortes (sombra, cara, texto) cuentan con eso.
+pantalla.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
 EscalaInterfaz.aplicar(pantalla)
 pantalla.Name = "Duelo"
 pantalla.ResetOnSpawn = false
@@ -105,6 +107,8 @@ pantalla.Parent = jugador:WaitForChild("PlayerGui")
 -- Lo que no debe quedar debajo de la muesca de un celular (la cinta, las
 -- tarjetas y el letrero) va en otra hoja, que respeta las zonas seguras.
 local segura = Instance.new("ScreenGui")
+-- Cada hijo encima de su padre: los recortes (sombra, cara, texto) cuentan con eso.
+segura.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
 EscalaInterfaz.aplicar(segura)
 segura.Name = "DueloSeguro"
 segura.ResetOnSpawn = false

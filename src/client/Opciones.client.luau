@@ -21,6 +21,8 @@
 --     el corral; no se puede mientras corres una carrera.
 -- Antes había un botón suelto solo para los efectos; juntar todo en un panel
 -- evita llenar de botones la pantalla del celular.
+-- Las filas de preferencias (de Efectos a Velocímetro) vienen de
+-- FilasOpciones: el menú (MenuPrincipal) muestra las mismas.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -29,12 +31,8 @@ local ConfiguracionGraficos = require(ReplicatedStorage.Compartido.Configuracion
 local ConfiguracionInterfaz = require(ReplicatedStorage.Compartido.ConfiguracionInterfaz)
 local CalidadGrafica = require(script.Parent.CalidadGrafica)
 local EscalaInterfaz = require(script.Parent.EscalaInterfaz)
-local PreferenciasEfectos = require(script.Parent.PreferenciasEfectos)
-local PreferenciasManejo = require(script.Parent.PreferenciasManejo)
-local PreferenciasSonido = require(script.Parent.PreferenciasSonido)
+local FilasOpciones = require(script.Parent.FilasOpciones)
 local PedidoPractica = require(script.Parent.PedidoPractica)
-local PreferenciasVelocimetro = require(script.Parent.PreferenciasVelocimetro)
-local PreferenciasVista = require(script.Parent.PreferenciasVista)
 
 local Estilo = ConfiguracionInterfaz.Opciones
 
@@ -86,15 +84,11 @@ local function fila(nombre: string, alTocar: () -> ()): TextButton
 	return boton
 end
 
-local filaEfectos = fila("Efectos", PreferenciasEfectos.alternar)
-local filaSonido = fila("Sonido", PreferenciasSonido.siguienteEfectos)
-local filaMusica = fila("Musica", PreferenciasSonido.siguienteMusica)
-local filaChistosos = fila("Chistosos", PreferenciasSonido.siguienteChistosos)
-local filaCalidad = fila("Calidad", CalidadGrafica.siguiente)
-local filaVista = fila("Vista", PreferenciasVista.alternarVista)
-local filaMovimiento = fila("MovimientoCamara", PreferenciasVista.siguienteMovimiento)
-local filaManejo = fila("Manejo", PreferenciasManejo.alternar)
-local filaVelocimetro = fila("Velocimetro", PreferenciasVelocimetro.alternar)
+-- Una fila por cada preferencia, con su botón y de dónde saca el texto.
+local filasPreferencias: { { boton: TextButton, texto: () -> string } } = {}
+for _, f in FilasOpciones.lista do
+	table.insert(filasPreferencias, { boton = fila(f.nombre, f.alTocar), texto = f.texto })
+end
 
 -- Contador de cuadros por segundo: a la izquierda del botón Opciones.
 local contador = crearBoton(
@@ -138,42 +132,15 @@ task.spawn(function()
 	end
 end)
 
-local function porcentaje(valor: number): string
-	return if valor <= 0 then "apagado" else tostring(math.round(valor * 100)) .. " %"
-end
-
 function actualizar()
-	filaEfectos.Text = if PreferenciasEfectos.reducidos() then "Efectos: reducidos" else "Efectos: completos"
-	filaSonido.Text = "Sonido: " .. porcentaje(PreferenciasSonido.efectos())
-	local musica = PreferenciasSonido.musica()
-	filaMusica.Text = "Música: " .. (if musica <= 0 then "apagada" else porcentaje(musica))
-	local chistosos = PreferenciasSonido.chistosos()
-	filaChistosos.Text = "Sonidos chistosos: " .. (if chistosos <= 0 then "apagados" else porcentaje(chistosos))
-	local elegida = CalidadGrafica.elegida()
-	-- En automática muestra también en qué nivel va ahora (corto, para que
-	-- entre en la fila).
-	filaCalidad.Text = if elegida == "Automatica"
-		then "Calidad: Auto · " .. CalidadGrafica.nombre()
-		else "Calidad: " .. elegida
+	for _, f in filasPreferencias do
+		f.boton.Text = f.texto()
+	end
 	filaContador.Text = if contador.Visible then "Cuadros/s: visible" else "Cuadros/s: oculto"
 	filaPractica.Text = if os.clock() < avisoPracticaHasta then "Práctica: al terminar" else "Práctica: repetir"
-	filaVista.Text = if PreferenciasVista.primeraPersona() then "Vista: 1ª persona" else "Vista: 3ª persona"
-	-- Con efectos reducidos la cámara queda casi quieta igual: se avisa.
-	filaMovimiento.Text = if PreferenciasEfectos.reducidos()
-		then "Cámara: quieta (efectos)"
-		else "Cámara: " .. string.lower(PreferenciasVista.movimiento())
-	filaManejo.Text = "Manejo: " .. PreferenciasManejo.opcion()
-	filaVelocimetro.Text = "Velocímetro: " .. PreferenciasVelocimetro.opcion()
 end
 actualizar()
-PreferenciasEfectos.alCambiar(function()
-	actualizar()
-end)
-PreferenciasSonido.alCambiar(actualizar)
-CalidadGrafica.alCambiar(actualizar)
-PreferenciasVista.alCambiar(actualizar)
-PreferenciasManejo.alCambiar(actualizar)
-PreferenciasVelocimetro.alCambiar(actualizar)
+FilasOpciones.alCambiar(actualizar)
 
 principal.Activated:Connect(function()
 	local abrir = not filas[1].Visible
