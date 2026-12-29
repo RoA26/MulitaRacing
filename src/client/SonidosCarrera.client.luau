@@ -9,7 +9,7 @@
 --   - los poderes y los golpes de todos (más bajos si pasan lejos);
 --   - los objetos del escenario que se rompen;
 --   - lo que pasa después de algunos poderes (peñón roto, varilla chocada,
---     golpes del batazo, martillo, tapa, caldero roto);
+--     golpes del batazo, Johnatan, tapa, caldero roto);
 --   - la voz de MaxSpeed al destapar la lata (cuando esté grabada);
 --   - la cuenta regresiva, el "¡YA!" y la meta;
 --   - la música de cada pista, que se deforma durante tu súper turbo y se
@@ -205,6 +205,15 @@ AvisoEfecto.OnClientEvent:Connect(function(tipo: any, mulita: any, poder: any)
 			task.delay(ConfiguracionPoderes.MaxSpeed.Destapar, function()
 				sonar(vozMaxSpeed, ConfiguracionSonido.VolumenVoz, 1)
 			end)
+		end
+	elseif tipo == "JohnatanTrueno" and typeof(poder) == "number" then
+		-- La cuenta de Johnatan: cada trueno más agudo (el tono viene del
+		-- servidor). Al marcado le suena entero.
+		local audio: AudioPlayer? = golpes.JohnatanTrueno
+		local datos = ConfiguracionSonido.Golpes.JohnatanTrueno
+		if audio ~= nil then
+			audio.PlaybackSpeed = datos.Velocidad * poder
+			sonar(audio, datos.Volumen, factor)
 		end
 	elseif tipo == "Golpe" then
 		sonar(efectos.Golpe, ConfiguracionSonido.Efectos.Golpe.Volumen, factor)

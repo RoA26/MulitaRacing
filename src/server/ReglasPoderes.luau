@@ -95,6 +95,50 @@ function ReglasPoderes.objetivoBatazo(posicion: number): number?
 	return posicion - 1
 end
 
+-- A quién va Johnatan: al que va justo adelante; si vas primero, al que va
+-- justo detrás (el más cercano detrás). Solo, nil.
+function ReglasPoderes.objetivoJohnatan(posicion: number, total: number): number?
+	if total < 2 then
+		return nil
+	end
+	return if posicion > 1 then posicion - 1 else 2
+end
+
+-- El número de la cuenta de Johnatan (3, 2, 1) cuando faltan "hasta - ahora"
+-- segundos; nil si ya terminó. Nunca pasa de "cuenta" ni baja de 1.
+function ReglasPoderes.numeroCuenta(hasta: number, ahora: number, cuenta: number): number?
+	if ahora >= hasta then
+		return nil
+	end
+	return math.clamp(math.ceil(hasta - ahora - 1e-6), 1, cuenta)
+end
+
+-- Qué pasa cuando cae el rayo de Johnatan en el instante "t":
+--   "Deshecho"  la mulita no está (cayó del mapa, reapareciendo): no hay rayo;
+--   "Escapa"    lleva un turbo de al menos "minimo" (el rayo cae detrás);
+--   "Bloqueado" la gorra, el caldero o la protección tras un golpe lo paran;
+--   "Golpe"     lo tumba.
+-- Escapar va antes que bloquear: quien escapa no gasta el caldero.
+export type EstadoJohnatan = {
+	cayo: boolean,
+	turboExtra: number,
+	turboHasta: number,
+	protegida: boolean,
+	caldero: boolean,
+}
+function ReglasPoderes.resultadoJohnatan(e: EstadoJohnatan, t: number, minimo: number): string
+	if e.cayo then
+		return "Deshecho"
+	end
+	if t < e.turboHasta and e.turboExtra >= minimo then
+		return "Escapa"
+	end
+	if e.protegida or e.caldero then
+		return "Bloqueado"
+	end
+	return "Golpe"
+end
+
 -- A quién persiguen las pulgas: el primero; si el primero eres tú, el segundo.
 function ReglasPoderes.objetivoPulgas(posicion: number, total: number): number?
 	if total < 2 then
@@ -126,7 +170,7 @@ end
 -- Un golpe que manda a volar a una mulita que va a (vx, vz): sale hacia
 -- arriba y pierde parte de su velocidad horizontal (nunca la empuja hacia
 -- atrás ni hacia adelante: así no la saca de la pista ni le da ventaja).
--- Lo usan el peñón, el batazo, la varilla, el martillo y la tapa de olla.
+-- Lo usan el peñón, el batazo, la varilla, el rayo de Johnatan y la tapa de olla.
 function ReglasPoderes.golpe(vx: number, vz: number, frenado: number, arriba: number): (number, number, number)
 	local f = math.clamp(frenado, 0, 1)
 	return -vx * f, arriba, -vz * f

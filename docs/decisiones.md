@@ -1591,3 +1591,28 @@ y cambiarla si no convence.
     - A 60 studs (captura) el bate es chico. Se ve un palito claro y
       oscuro con las bandas rojas y la estela, pero no se distingue la cara.
       No lo agrandé, porque el prompt da las medidas.
+
+157. **Orden de la cola** (pedido del 29/12): el arreglo del avatar del
+     conductor va después de cola_14 y antes del corte con la cara
+     (cola_16), porque ese corte usa la cara del avatar y conviene que ya
+     cargue bien.
+
+158. **Johnatan** (reemplaza al Martillo del Trueno; la clave interna
+     también pasó a "Johnatan"):
+     - Objetivo: el de adelante; si vas primero, el que va justo detrás en
+       la carrera (posición 2), no el más cercano medido en studs. Es más
+       simple y casi siempre es el mismo.
+     - Mientras está "en camino" o contando, el objetivo ya cuenta como
+       que tiene un Johnatan encima: no se le puede tirar otro.
+     - El escape se mira en el instante del rayo; si no hay turbo fuerte,
+       se vuelve a mirar 0,15 s después (lag) y recién entonces cae. Solo
+       cuentan los turbos de ControlGalope (galope, MaxSpeed, súper turbo).
+     - La IA que decide escaparse abre el anillo 1,6 s antes del rayo y lo
+       confirma justo: el turbo perfecto (1,5 s) queda andando en el rayo.
+       Si no tiene estamina o está en espera, no le sale.
+     - Si la gorra o el caldero lo bloquean, el rayo cae igual sobre él
+       (se ve), pero no lo tumba.
+     - Mazo de 9 piezas; las herraduras son una "U" dorada en una
+       SurfaceGui por cara (con piezas pasaba de 12). Primero se hizo con
+       un marco y su trazo y se leía "CO": se cambió.
+     - En Studio (Pradera, 24 marcas a IA): 10 escapes y 14 golpes.

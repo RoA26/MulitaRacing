@@ -13,7 +13,7 @@
 --     movimiento extra (así la validación de velocidad no castiga a nadie) y
 --     decide si el golpe se bloquea (gorra, caldero, recién golpeada).
 --   - Equilibrio: como mucho AtaquesGrandesMaximos ataques grandes a la vez
---     (peñón, batazo, martillo, tapa); si ya están, el poder queda guardado.
+--     (peñón, batazo, Johnatan, tapa); si ya están, el poder queda guardado.
 -- El activo se publica en los atributos "Poder" y "Cargas" de su mulita
 -- (otros scripts los leen), y la reserva en "PoderReserva" y
 -- "CargasReserva", para su pantalla.
@@ -26,6 +26,7 @@ local Workspace = game:GetService("Workspace")
 local ConfiguracionPoderes = require(ReplicatedStorage.Compartido.ConfiguracionPoderes)
 local Nombres = require(ReplicatedStorage.Compartido.Nombres)
 local Mulitas = require(ReplicatedStorage.Compartido.Mulitas)
+local ConfiguracionMulita = require(ReplicatedStorage.Compartido.ConfiguracionMulita)
 local Reloj = require(ReplicatedStorage.Compartido.Reloj)
 local ConfiguracionPista = require(ReplicatedStorage.Compartido.ConfiguracionPista)
 local RutaPista = require(ReplicatedStorage.Compartido.RutaPista)
@@ -176,7 +177,7 @@ local function empezarAtaque(): (() -> ())?
 	end
 end
 
--- Un golpe que manda a volar (peñón, batazo, varilla, martillo, tapa).
+-- Un golpe que manda a volar (peñón, batazo, varilla, rayo de Johnatan, tapa).
 -- Devuelve si pegó (false si la mulita no está o el golpe se bloqueó).
 type ConfigGolpe = { Arriba: number, Frenado: number, SinControl: number }
 local function mandarAVolar(objetivo: Piloto, C: ConfigGolpe): boolean
@@ -905,82 +906,233 @@ local function revisarTrampas()
 	end
 end
 
--- ── Martillo del Trueno ──
-local function martillo(piloto: Piloto, mulita: BasePart, fin: () -> ())
-	local M = ConfiguracionPoderes.Martillo
-	-- El aviso: un círculo en el piso alrededor de la mulita, que la sigue.
-	local circulo = piezaAdorno("AvisoMartillo", M.Color, Enum.PartType.Cylinder, 1)
-	circulo.Anchored = true
-	circulo.Transparency = 0.6
-	circulo.Size = Vector3.new(0.3, M.Radio * 2, M.Radio * 2)
-	circulo.Parent = carpetaEfectos
-	-- El martillo: mango y cabeza, levantados sobre la mulita.
-	local mango = piezaAdorno("Mango", M.ColorMango, Enum.PartType.Block, 1)
-	mango.Material = Enum.Material.Wood
-	mango.Anchored = true
-	mango.Size = Vector3.new(0.8, 7, 0.8)
-	mango.Parent = carpetaEfectos
-	local cabeza = piezaAdorno("Cabeza", M.ColorCabeza, Enum.PartType.Block, 1)
-	cabeza.Material = Enum.Material.Metal
-	cabeza.Anchored = true
-	cabeza.Size = Vector3.new(4.5, 2.6, 2.6)
-	cabeza.Parent = carpetaEfectos
-	AvisoEfecto:FireAllClients("MartilloAviso", mulita)
-
-	local inicio = os.clock()
-	local conexion: RBXScriptConnection
-	local function ubicar(caida: number)
-		local base = mulita.Position
-		local pisoY = base.Y - mulita.Size.Y / 2
-		circulo.CFrame = CFrame.new(base.X, pisoY + 0.2, base.Z) * CFrame.Angles(0, 0, math.rad(90))
-		-- caida: 0 = levantado bien arriba, 1 = en el piso adelante (gira
-		-- hacia adelante desde un eje sobre la mulita).
-		local orientacion = CFrame.lookAt(base, base + Vector3.new(mulita.CFrame.LookVector.X, 0, mulita.CFrame.LookVector.Z)).Rotation
-		local soporte = CFrame.new(base + Vector3.new(0, 2, 0)) * orientacion * CFrame.Angles(math.rad(-100 * caida), 0, 0)
-		mango.CFrame = soporte * CFrame.new(0, 4.5, 0)
-		cabeza.CFrame = soporte * CFrame.new(0, 8.5, 0)
+-- ── Johnatan ──
+-- El mazo: 9 piezas ancladas, sin choque. Se arma alrededor del origen con
+-- el mango a lo largo de Y (la cabeza arriba) y WorldPivot en el centro
+-- de la cabeza, que es lo que gira y flota.
+-- Las herraduras "en relieve" son una SurfaceGui en cada cara de la cabeza:
+-- con piezas serían 6 más y pasaría de 12.
+local function crearMazo(J: typeof(ConfiguracionPoderes.Johnatan)): Model
+	local modelo = Instance.new("Model")
+	modelo.Name = "Johnatan"
+	local function pieza(nombre: string, color: Color3, forma: Enum.PartType, tamano: Vector3, cf: CFrame, material: Enum.Material): Part
+		local p = piezaAdorno(nombre, color, forma, 1)
+		p.Size = tamano
+		p.Material = material
+		p.Anchored = true
+		p.CFrame = cf
+		p.Parent = modelo
+		return p
 	end
-	ubicar(0)
-	conexion = RunService.Heartbeat:Connect(function()
-		local t = os.clock() - inicio
-		if mulita.Parent == nil or not enCarrera() then
-			conexion:Disconnect()
-			fin()
-			circulo:Destroy()
-			mango:Destroy()
-			cabeza:Destroy()
+	local C = J.Cabeza
+	-- 1. La cabeza de hierro negro (larga a lo largo de X).
+	local cabeza = pieza("Cabeza", J.ColorHierro, Enum.PartType.Block, C, CFrame.new(), Enum.Material.Metal)
+	-- 2-3. Los bordes dorados de las dos puntas.
+	for _, lado in { -1, 1 } do
+		pieza("Borde", J.ColorDorado, Enum.PartType.Block, Vector3.new(0.25, C.Y + 0.1, C.Z + 0.1), CFrame.new(lado * (C.X / 2 - 0.2), 0, 0), Enum.Material.Metal)
+	end
+	-- 4-5. El mango de madera "torcida": dos tramos con un quiebre leve.
+	local L, G = J.LargoMango, J.GrosorMango
+	local medio = -C.Y / 2 - L / 4
+	pieza("Mango", J.ColorMadera, Enum.PartType.Block, Vector3.new(G, L / 2 + 0.1, G), CFrame.new(0, medio, 0) * CFrame.Angles(0, 0, math.rad(4)), Enum.Material.Wood)
+	pieza("Mango", J.ColorMadera, Enum.PartType.Block, Vector3.new(G * 0.9, L / 2 + 0.1, G * 0.9), CFrame.new(0.12, medio - L / 2, 0) * CFrame.Angles(0, math.rad(25), math.rad(-5)), Enum.Material.Wood)
+	-- 6-7. La cuerda roja enrollada en el mango.
+	for i, y in { medio - L / 2 + 0.3, medio - L / 2 - 0.3 } do
+		pieza("Cuerda" .. i, J.ColorCuerda, Enum.PartType.Block, Vector3.new(G + 0.12, 0.18, G + 0.12), CFrame.new(0.12, y, 0) * CFrame.Angles(0, math.rad(25 + i * 20), 0), Enum.Material.Fabric)
+	end
+	-- 8-9. La cola de mula en la punta: un mechón (cuña) y la borla.
+	local punta = medio - L * 0.75
+	pieza("Cola", J.ColorCola, Enum.PartType.Block, Vector3.new(0.35, 0.9, 0.35), CFrame.new(0.15, punta - 0.4, 0) * CFrame.Angles(0, 0, math.rad(15)), Enum.Material.Fabric)
+	pieza("Borla", J.ColorCola, Enum.PartType.Ball, Vector3.new(0.75, 0.75, 0.75), CFrame.new(0.3, punta - 1, 0), Enum.Material.Fabric)
+	-- Herraduras doradas en las 6 caras: una "U" gruesa con borde oscuro
+	-- (el borde la levanta, como en relieve). Con un marco y su trazo se
+	-- leía como "CO".
+	for _, cara in Enum.NormalId:GetEnumItems() do
+		local gui = Instance.new("SurfaceGui")
+		gui.Face = cara
+		gui.CanvasSize = Vector2.new(100, 100)
+		gui.LightInfluence = 0.5
+		gui.Parent = cabeza
+		local u = Instance.new("TextLabel")
+		u.AnchorPoint = Vector2.new(0.5, 0.5)
+		u.Position = UDim2.fromScale(0.5, 0.5)
+		u.Size = UDim2.fromScale(0.8, 0.9)
+		u.SizeConstraint = Enum.SizeConstraint.RelativeYY
+		u.BackgroundTransparency = 1
+		u.Font = Enum.Font.GothamBlack
+		u.Text = "U"
+		u.TextScaled = true
+		u.TextColor3 = J.ColorDorado
+		u.Parent = gui
+		local relieve = Instance.new("UIStroke")
+		relieve.Thickness = 3
+		relieve.Color = Color3.fromRGB(120, 85, 20)
+		relieve.Parent = u
+	end
+	-- Chispas amarillas al volar (se apagan al flotar).
+	local chispas = Instance.new("ParticleEmitter")
+	chispas.Name = "Chispas"
+	chispas.Color = ColorSequence.new(J.ColorChispas)
+	chispas.LightEmission = 1
+	chispas.Size = NumberSequence.new(0.35, 0)
+	chispas.Lifetime = NumberRange.new(0.25, 0.5)
+	chispas.Speed = NumberRange.new(4, 9)
+	chispas.SpreadAngle = Vector2.new(180, 180)
+	chispas.Rate = J.ChispasPorSegundo
+	chispas.Parent = cabeza
+	modelo.WorldPivot = CFrame.new()
+	return modelo
+end
+
+-- Quién tiene un Johnatan encima (o en camino): nadie puede tener dos.
+local johnatanSobre: { [Piloto]: boolean } = {}
+
+-- Lo que sabe el servidor del objetivo en el instante del rayo.
+local function estadoJohnatan(objetivo: Piloto): ReglasPoderes.EstadoJohnatan
+	local suMulita = mulitaGolpeable(objetivo)
+	local extra, hasta = ControlGalope.turboDe(objetivo)
+	return {
+		cayo = suMulita == nil,
+		turboExtra = extra,
+		turboHasta = hasta,
+		protegida = suMulita ~= nil and (Mulitas.protegida(suMulita) or Mulitas.efectoActivo(suMulita, "ProteccionGolpeHasta")),
+		caldero = suMulita ~= nil and suMulita:GetAttribute("Caldero") == true,
+	}
+end
+
+local function johnatan(piloto: Piloto, mulita: BasePart, objetivo: Piloto, fin: () -> ())
+	local J = ConfiguracionPoderes.Johnatan
+	johnatanSobre[objetivo] = true
+	local modelo = crearMazo(J)
+	local cabeza = modelo:FindFirstChild("Cabeza") :: BasePart
+	local chispas = cabeza:FindFirstChild("Chispas") :: ParticleEmitter
+	local pos = manoDe(mulita) + Vector3.new(0, 2, 0)
+	modelo:PivotTo(CFrame.new(pos))
+	modelo.Parent = carpetaEfectos
+	local inicio = os.clock()
+	-- nil mientras vuela; al llegar, la hora (Reloj) del rayo.
+	local horaRayo: number? = nil
+	local truenos = 0
+	local marcada: BasePart? = nil
+	local terminado = false
+	local conexion: RBXScriptConnection
+	local function terminar(espera: number)
+		if terminado then
 			return
 		end
-		-- Sube despacio durante el aviso y cae de golpe al final.
-		local caida = if t < M.Aviso then -0.15 * (t / M.Aviso) else math.min((t - M.Aviso) / 0.12, 1)
-		ubicar(caida)
-		if t >= M.Aviso + 0.12 then
-			conexion:Disconnect()
-			fin()
-			AvisoEfecto:FireAllClients("Martillo", mulita)
-			for _, corredor in ordenEnCarrera() do
-				local otro = corredor.piloto
-				local suMulita = if otro ~= piloto then mulitaGolpeable(otro) else nil
-				if suMulita ~= nil then
-					local d = suMulita.Position - mulita.Position
-					if ReglasPoderes.dentroDelRadio(d.X, d.Z, M.Radio) then
-						mandarAVolar(otro, M)
+		terminado = true
+		conexion:Disconnect()
+		johnatanSobre[objetivo] = nil
+		if marcada ~= nil and marcada.Parent ~= nil then
+			marcada:SetAttribute("JohnatanHasta", nil)
+		end
+		fin()
+		chispas.Enabled = false
+		task.delay(espera, function()
+			for _, parte in modelo:GetDescendants() do
+				if parte:IsA("BasePart") then
+					TweenService:Create(parte, TweenInfo.new(0.3), { Transparency = 1 }):Play()
+				elseif parte:IsA("SurfaceGui") then
+					parte.Enabled = false
+				end
+			end
+			task.delay(0.35, function()
+				modelo:Destroy()
+			end)
+		end)
+	end
+	-- El rayo: sobre él (lo tumba, salvo gorra o caldero) o detrás si se
+	-- escapó. Lo dibuja cada cliente (aviso JohnatanRayo con el lugar).
+	local function rayo(suMulita: BasePart, escapo: boolean)
+		local lugar = suMulita.Position
+		if escapo then
+			local mira = suMulita.CFrame.LookVector
+			local atras = Vector3.new(mira.X, 0, mira.Z)
+			atras = if atras.Magnitude > 0.01 then atras.Unit else Vector3.new(0, 0, 1)
+			lugar -= atras * J.DetrasAlEscapar
+			cartelEn(suMulita, J.TextoEscapo, Color3.fromRGB(120, 255, 140), J.DuracionCartel)
+			RegistroVelocidad.anotar(objetivo, "se le escapó a Johnatan")
+		elseif mandarAVolar(objetivo, J) then
+			cartelEn(suMulita, J.TextoGolpe, J.ColorCirculo, J.DuracionCartel)
+		end
+		local golpe = Workspace:Raycast(lugar + Vector3.new(0, 5, 0), Vector3.new(0, -40, 0), rayoProyectil)
+		local suelo = if golpe ~= nil then golpe.Position else lugar - Vector3.new(0, suMulita.Size.Y / 2, 0)
+		AvisoEfecto:FireAllClients("JohnatanRayo", suMulita, suelo)
+		terminar(0.1)
+	end
+	actualizarRayoProyectil()
+	conexion = RunService.Heartbeat:Connect(function(dt: number)
+		local suMulita = mulitaGolpeable(objetivo)
+		if suMulita == nil or not enCarrera() or (marcada ~= nil and suMulita ~= marcada) then
+			-- Cayó (o reapareció con otra mulita), o terminó la carrera.
+			terminar(0)
+			return
+		end
+		local t = os.clock() - inicio
+		local arriba = suMulita.Position + Vector3.new(0, J.AlturaMarca, 0)
+		local hora = horaRayo
+		if hora == nil then
+			if t > J.VidaVuelo then
+				terminar(0)
+				return
+			end
+			-- Vuela girando, siempre más rápido que su objetivo: llega.
+			local v = suMulita.AssemblyLinearVelocity
+			local rapidez = math.max(J.Velocidad, v.Magnitude + J.VentajaVelocidad)
+			local hacia = arriba - pos
+			local distancia = hacia.Magnitude
+			if distancia > 0.01 then
+				pos += hacia.Unit * math.min(rapidez * dt, distancia)
+			end
+			modelo:PivotTo(CFrame.new(pos) * CFrame.Angles(t * J.GiroPorSegundo * 2 * math.pi, 0, math.rad(90)))
+			if (arriba - pos).Magnitude <= J.RadioLlegada then
+				-- Llegó: lo marca y empieza la cuenta.
+				local nueva = Reloj.ahora() + J.Cuenta
+				horaRayo = nueva
+				marcada = suMulita
+				chispas.Enabled = false
+				suMulita:SetAttribute("JohnatanHasta", nueva)
+				-- La IA decide ya si galopa para escaparse: abre el anillo
+				-- para que el turbo perfecto esté andando en el instante del
+				-- rayo (empieza 0,6 s antes y dura 1,5 s).
+				if objetivo.jugador == nil then
+					local chances = (J.EscapeIA :: any)[objetivo.dificultad or "Normal"] or J.EscapeIA.Normal
+					if aleatorio() < chances then
+						local anillo = ConfiguracionMulita.Galope.DuracionAnillo
+						task.delay(math.max(J.Cuenta - 0.6 - anillo, 0), function()
+							if not terminado then
+								ControlGalope.empezar(objetivo)
+								task.delay(anillo, function()
+									ControlGalope.confirmar(objetivo)
+								end)
+							end
+						end)
 					end
 				end
 			end
-			-- El círculo se abre como una onda y todo desaparece.
-			TweenService:Create(circulo, TweenInfo.new(0.4), {
-				Size = Vector3.new(0.3, M.Radio * 2.4, M.Radio * 2.4),
-				Transparency = 1,
-			}):Play()
-			for _, parte in { mango, cabeza } do
-				TweenService:Create(parte, TweenInfo.new(0.4), { Transparency = 1 }):Play()
-			end
-			task.delay(0.5, function()
-				circulo:Destroy()
-				mango:Destroy()
-				cabeza:Destroy()
-			end)
+			return
+		end
+		-- Flotando sobre él, con la cabeza hacia abajo y un vaivén.
+		local ahora = Reloj.ahora()
+		local vaiven = math.sin(t * 5) * J.VaivenFlotando
+		pos = arriba + Vector3.new(0, vaiven, 0)
+		modelo:PivotTo(CFrame.new(pos) * CFrame.Angles(0, t * 1.5, math.rad(90 + 15 * math.sin(t * 3))))
+		-- Un trueno por número (3, 2, 1), cada uno más agudo.
+		local numero = ReglasPoderes.numeroCuenta(hora, ahora, J.Cuenta)
+		if numero ~= nil and J.Cuenta - numero + 1 > truenos then
+			truenos = J.Cuenta - numero + 1
+			AvisoEfecto:FireAllClients("JohnatanTrueno", suMulita, J.TonosTrueno[truenos] or 1)
+		end
+		if ahora < hora then
+			return
+		end
+		-- El instante del rayo. Si ya lleva un turbo fuerte, se escapó; si
+		-- no, se espera MargenTurbo por si su galope llega con lag.
+		local resultado = ReglasPoderes.resultadoJohnatan(estadoJohnatan(objetivo), ahora, J.TurboParaEscapar)
+		if resultado == "Escapa" then
+			rayo(suMulita, true)
+		elseif ahora >= hora + J.MargenTurbo then
+			rayo(suMulita, false)
 		end
 	end)
 end
@@ -1195,6 +1347,18 @@ function ControlPoderes.usar(piloto: Piloto): boolean
 		end
 		objetivoBatazo = candidato
 	end
+	-- Johnatan: al de adelante (o al de atrás si vas primero), al alcance y
+	-- sin otro Johnatan encima; si no, queda guardado.
+	local objetivoJohnatan: Piloto? = nil
+	if poder == "Johnatan" then
+		local indice = ReglasPoderes.objetivoJohnatan(posicion, #lista)
+		local candidato = if indice ~= nil then lista[indice].piloto else nil
+		local suMulita = if candidato ~= nil then mulitaGolpeable(candidato) else nil
+		if candidato == nil or suMulita == nil or johnatanSobre[candidato] or (suMulita.Position - mulita.Position).Magnitude > ConfiguracionPoderes.Johnatan.Alcance then
+			return false
+		end
+		objetivoJohnatan = candidato
+	end
 	-- La tapa de olla: a quiénes toca (si no hay nadie al alcance, queda
 	-- guardada).
 	local objetivosTapa: { Piloto } = {}
@@ -1216,7 +1380,7 @@ function ControlPoderes.usar(piloto: Piloto): boolean
 	end
 	-- Equilibrio: los ataques grandes tienen un máximo a la vez.
 	local fin: (() -> ())? = nil
-	if poder == "Penon" or poder == "Batazo" or poder == "Martillo" or poder == "Tapa" then
+	if poder == "Penon" or poder == "Batazo" or poder == "Johnatan" or poder == "Tapa" then
 		fin = empezarAtaque()
 		if fin == nil then
 			return false
@@ -1267,8 +1431,8 @@ function ControlPoderes.usar(piloto: Piloto): boolean
 		mulita:SetAttribute("MaxSpeedHasta", Reloj.ahora() + M.Duracion)
 	elseif poder == "Varilla" then
 		varilla(piloto, mulita)
-	elseif poder == "Martillo" and fin ~= nil then
-		martillo(piloto, mulita, fin)
+	elseif poder == "Johnatan" and fin ~= nil and objetivoJohnatan ~= nil then
+		johnatan(piloto, mulita, objetivoJohnatan, fin)
 	elseif poder == "Tapa" and fin ~= nil and objetivosTapa[1] ~= nil then
 		tapa(piloto, mulita, objetivosTapa[1], fin)
 	elseif poder == "Caldero" then
@@ -1379,6 +1543,7 @@ local function alCambiarFase()
 	table.clear(casillasDe)
 	table.clear(ultimaCargaDe)
 	table.clear(amenazas)
+	table.clear(johnatanSobre)
 	-- Las varillas que quedaron en la pista se van.
 	for indice = #trampas, 1, -1 do
 		quitarTrampa(indice)
@@ -1465,6 +1630,7 @@ function ControlPoderes.iniciar(mundo: ConstruirPista.Mundo)
 		casillasDe[piloto] = nil
 		ultimaCargaDe[piloto] = nil
 		amenazas[piloto] = nil
+		johnatanSobre[piloto] = nil
 	end)
 	-- El mismo botón sirve para esquivar el batazo (mientras te persigue,
 	-- con la hora en que dice que apretó) y para usar el poder activo.

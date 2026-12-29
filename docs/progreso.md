@@ -2140,3 +2140,12 @@ bate se clavó parado. Capturas en `docs/capturas/dos-poderes/`.
 - Sin probar: la B del mando (no se puede simular un mando), el botón
   CAMBIAR en el celular, el paso de la práctica con Q y la lata vista de
   cerca durante sus 0,25 s.
+
+## Tanda 31 — Johnatan y Vive200 (cola_07)
+
+**Paso 1, Johnatan** — decisiones (158). El mazo vuela teledirigido, flota
+sobre el rival con círculo amarillo, cuenta 3-2-1 con truenos y cae el
+rayo; se escapa con un turbo de +30. En Studio (Pradera): 10 escapes y 14
+golpes de 24; cartel recortado y número grande en la pantalla del marcado.
+Capturas en `docs/capturas/johnatan-vive200/`. Para probar en persona:
+que te marquen a ti y escaparte galopando.

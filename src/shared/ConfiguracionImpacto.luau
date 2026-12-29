@@ -35,11 +35,11 @@ local ConfiguracionImpacto = {
 	-- Largo del rayo que busca el suelo debajo del centro de la mulita.
 	LargoRayoSuelo = 3.5,
 
-	-- ── Golpear (usar rebuzno, peñón, batazo, martillo o tapa) ──
+	-- ── Golpear (usar rebuzno, peñón, batazo, Johnatan o tapa) ──
 	-- Se encabrita: levanta las patas de adelante.
 	Encabritado = 20,
 	DuracionEncabritado = 0.45,
-	PoderesQueGolpean = table.freeze({ Rebuzno = true, Penon = true, Batazo = true, Martillo = true, Tapa = true }),
+	PoderesQueGolpean = table.freeze({ Rebuzno = true, Penon = true, Batazo = true, Johnatan = true, Tapa = true }),
 
 	-- ── Ser golpeada ──
 	-- Se tambalea de costado: grados al principio, oscilaciones por segundo y

@@ -325,6 +325,17 @@ function ControlGalope.darTurbo(piloto: Piloto, duracion: number, extra: number)
 	RegistroVelocidad.anotar(piloto, string.format("turbo (duelo o MaxSpeed): +%.0f por %.1f s", extra, duracion))
 end
 
+-- El turbo que lleva ahora (velocidad extra y hasta cuándo). Solo los
+-- turbos de aquí (galope, MaxSpeed, súper turbo): Johnatan lo mira para
+-- saber si se le escapó.
+function ControlGalope.turboDe(piloto: Piloto): (number, number)
+	local estado = estados[piloto]
+	if estado == nil then
+		return 0, 0
+	end
+	return estado.velocidadExtra, estado.turboTerminaEn
+end
+
 -- Un súper turbo (premio de MaxSpeed con los 3 aciertos y del evento de
 -- duelo): el mismo turbo de arriba, más la estela arcoíris y los efectos de
 -- pantalla del súper turbo (atributo SuperTurboHasta).

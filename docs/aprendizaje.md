@@ -1393,3 +1393,7 @@ ojos) cuesta mucho menos que mover piezas.
 respecto de su WorldPivot. Si se arma el modelo alrededor del origen y se
 pone `WorldPivot = CFrame.new()`, el pivote queda en el centro sin agregar
 una pieza invisible.
+
+**PointLight**: una luz que sale de una pieza en todas direcciones, con
+`Range` (hasta dónde llega, en studs) y `Brightness`. Sirve para que un
+rayo ilumine solo lo que tiene cerca, sin tapar la pantalla entera.

@@ -101,7 +101,7 @@ local GOLPES = {
 	Penon = ConfiguracionPoderes.Penon,
 	Batazo = ConfiguracionPoderes.Batazo,
 	Varilla = ConfiguracionPoderes.Varilla,
-	Martillo = ConfiguracionPoderes.Martillo,
+	Johnatan = ConfiguracionPoderes.Johnatan,
 	Tapa = ConfiguracionPoderes.Tapa,
 }
 for nombre, C in GOLPES do
@@ -418,6 +418,52 @@ do -- La segunda caja nunca repite y los fuertes pesan la mitad.
 		end
 	end
 	prueba.igual(repetidos, 0, "la segunda caja nunca repite")
+end
+
+-- ── Johnatan ──
+do
+	local J = ConfiguracionPoderes.Johnatan
+	-- A quién va: al de adelante; si vas primero, al de atrás; solo, a nadie.
+	prueba.igual(ReglasPoderes.objetivoJohnatan(4, 8), 3, "Johnatan va al de adelante")
+	prueba.igual(ReglasPoderes.objetivoJohnatan(1, 8), 2, "si vas primero, va al de atrás")
+	prueba.comprobar(ReglasPoderes.objetivoJohnatan(1, 1) == nil, "solo en la carrera: no se gasta")
+	-- La cuenta: 3, 2, 1 y después nada.
+	local hasta = 100
+	prueba.igual(ReglasPoderes.numeroCuenta(hasta, hasta - J.Cuenta, J.Cuenta), 3, "la cuenta empieza en 3")
+	prueba.igual(ReglasPoderes.numeroCuenta(hasta, hasta - 2.5, J.Cuenta), 3, "a 2,5 s del rayo: 3")
+	prueba.igual(ReglasPoderes.numeroCuenta(hasta, hasta - 1.5, J.Cuenta), 2, "a 1,5 s: 2")
+	prueba.igual(ReglasPoderes.numeroCuenta(hasta, hasta - 0.2, J.Cuenta), 1, "a 0,2 s: 1")
+	prueba.comprobar(ReglasPoderes.numeroCuenta(hasta, hasta, J.Cuenta) == nil, "en el rayo ya no hay número")
+	prueba.igual(ReglasPoderes.numeroCuenta(hasta, hasta - 9, J.Cuenta), J.Cuenta, "nunca pasa de la cuenta")
+	-- El rayo: escape, gorra, caldero y objetivo que cae.
+	local function estado(c: { [string]: any }): ReglasPoderes.EstadoJohnatan
+		return {
+			cayo = c.cayo == true,
+			turboExtra = c.extra or 0,
+			turboHasta = c.hasta or 0,
+			protegida = c.gorra == true,
+			caldero = c.caldero == true,
+		}
+	end
+	local t = 50
+	local minimo = J.TurboParaEscapar
+	local perfecto = ConfiguracionMulita.Galope.Perfecto.VelocidadExtra
+	local debil = ConfiguracionMulita.Galope.Debil.VelocidadExtra
+	prueba.igual(ReglasPoderes.resultadoJohnatan(estado({}), t, minimo), "Golpe", "sin turbo: lo tumba")
+	prueba.igual(ReglasPoderes.resultadoJohnatan(estado({ extra = perfecto, hasta = t + 1 }), t, minimo), "Escapa", "galope perfecto: se escapa")
+	prueba.igual(ReglasPoderes.resultadoJohnatan(estado({ extra = debil, hasta = t + 1 }), t, minimo), "Golpe", "galope débil: no alcanza")
+	prueba.igual(ReglasPoderes.resultadoJohnatan(estado({ extra = perfecto, hasta = t - 0.01 }), t, minimo), "Golpe", "turbo que ya terminó: no sirve")
+	prueba.igual(ReglasPoderes.resultadoJohnatan(estado({ extra = ConfiguracionPoderes.MaxSpeed.Extra, hasta = t + 2 }), t, minimo), "Escapa", "MaxSpeed: se escapa")
+	prueba.igual(ReglasPoderes.resultadoJohnatan(estado({ gorra = true }), t, minimo), "Bloqueado", "la gorra lo bloquea")
+	prueba.igual(ReglasPoderes.resultadoJohnatan(estado({ caldero = true }), t, minimo), "Bloqueado", "el caldero lo bloquea")
+	prueba.igual(ReglasPoderes.resultadoJohnatan(estado({ caldero = true, extra = perfecto, hasta = t + 1 }), t, minimo), "Escapa", "quien escapa no gasta el caldero")
+	prueba.igual(ReglasPoderes.resultadoJohnatan(estado({ cayo = true, extra = perfecto, hasta = t + 1 }), t, minimo), "Deshecho", "objetivo que cayó: se deshace")
+	-- Con lag: un turbo que empieza dentro del margen se ve en la segunda
+	-- mirada (el servidor vuelve a mirar en t + MargenTurbo).
+	local tarde = estado({ extra = perfecto, hasta = t + J.MargenTurbo * 0.5 + 1.5 })
+	prueba.igual(ReglasPoderes.resultadoJohnatan(tarde, t + J.MargenTurbo, minimo), "Escapa", "turbo 0,07 s tarde: se acepta")
+	prueba.comprobar(J.MargenTurbo <= 0.15, "el margen por lag es de 0,15 s como mucho")
+	prueba.comprobar(J.Velocidad >= 130 and J.VentajaVelocidad >= 40, "Johnatan siempre alcanza")
 end
 
 prueba.terminar()

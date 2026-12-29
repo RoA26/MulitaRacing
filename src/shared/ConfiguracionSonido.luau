@@ -62,8 +62,8 @@ local ConfiguracionSonido = {
 		MaxSpeed = sonido(9113248001, 0.9, 1.25),
 		-- La varilla al caer al piso: un golpe metálico chico.
 		Varilla = sonido(9116524438, 0.6, 1.3),
-		-- El martillo, al levantarse: piedra pesada muy lenta (un retumbo).
-		Martillo = sonido(9118608146, 1, 0.45),
+		-- Johnatan, al lanzarse: piedra pesada muy lenta (un retumbo).
+		Johnatan = sonido(9118608146, 1, 0.45),
 		-- La tapa al lanzarse: el golpe de un tapacubos.
 		Tapa = sonido(9119072660, 0.7, 1.2),
 		-- El caldero: un golpe de metal hueco.
@@ -80,8 +80,11 @@ local ConfiguracionSonido = {
 		-- Las dos pasadas del bate antes de pegar ("¡FIU!").
 		BatazoToc = sonido(9120918417, 1),
 		BatazoEsquivado = sonido(9126284289, 0.8, 1.6),
-		-- El martillo al caer: piedra pesada y grave.
-		Martillo = sonido(9118588165, 1.3, 0.6),
+		-- El rayo de Johnatan: piedra pesada y grave.
+		JohnatanRayo = sonido(9118588165, 1.4, 0.6),
+		-- Cada segundo de la cuenta: un trueno (el tono lo sube cada
+		-- número, ver ConfiguracionPoderes.Johnatan.TonosTrueno).
+		JohnatanTrueno = sonido(9118608146, 1),
 		-- La tapa al pegarle a alguien.
 		Tapa = sonido(9119072660, 0.9),
 		-- Cada rebote de la tapa (en un muro o en un rival): el mismo metal,
@@ -101,9 +104,9 @@ local ConfiguracionSonido = {
 	-- se apagan del todo en VarillaSilencio: son los más fuertes.
 	VarillaPlena = 60,
 	VarillaSilencio = 260,
-	Lejanos = table.freeze({ Varilla = true, MeteoritoAviso = true, Meteorito = true }),
+	Lejanos = table.freeze({ Varilla = true, MeteoritoAviso = true, Meteorito = true, JohnatanRayo = true }),
 	-- Los que el servidor avisa con un lugar (Vector3) en vez de una pieza.
-	EnUnLugar = table.freeze({ MeteoritoAviso = true, Meteorito = true, TapaRebote = true }),
+	EnUnLugar = table.freeze({ MeteoritoAviso = true, Meteorito = true, TapaRebote = true, JohnatanRayo = true }),
 
 	-- La voz de MaxSpeed: suena al destapar la lata (solo para quien la
 	-- toma). Vacía (0) hasta que se grabe: con 0 no suena nada. Para
@@ -124,7 +127,7 @@ local ConfiguracionSonido = {
 		Grupos = table.freeze({
 			-- Golpe leve (el rebuzno, choques chicos): quejidos cortos.
 			GolpeLeve = table.freeze({ 9120417632, 9120417581, 9120417141, 9120415873 }),
-			-- Salir volando (martillo, batazo, peñón, meteorito…): silbatos de
+			-- Salir volando (rayo de Johnatan, batazo, peñón, meteorito…): silbatos de
 			-- caricatura.
 			SalirVolando = table.freeze({ 9119197896, 9119197913, 9119197920, 9119198140 }),
 			-- Caer de la pista: silbato que baja y un grito.
@@ -148,7 +151,7 @@ local ConfiguracionSonido = {
 		DuracionMaxima = 2.5,
 		-- Un golpe que lanza hacia arriba a esta velocidad (studs/s) o más es
 		-- "salir volando"; menos, "golpe leve". (El rebuzno empuja con 20;
-		-- martillo, peñón y batazo, con 45 o más.)
+		-- Johnatan, peñón y batazo, con 45 o más.)
 		SubidaVolando = 40,
 	}),
 

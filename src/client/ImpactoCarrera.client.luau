@@ -4,7 +4,7 @@
 --   - se inclinan hacia adentro en las curvas y rebotan un poco al trotar;
 --   - en el aire levantan o bajan la nariz, y al aterrizar se hunden y
 --     levantan polvo;
---   - al usar rebuzno, peñón, batazo, martillo o tapa se encabritan (golpear);
+--   - al usar rebuzno, peñón, batazo, Johnatan o tapa se encabritan (golpear);
 --   - al recibir un golpe dan una vuelta en el aire, se tambalean y sueltan
 --     polvo y estrellitas;
 --   - la carreta del carromula se mece y sus ruedas giran (VaivenCarreta).

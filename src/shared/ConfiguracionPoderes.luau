@@ -34,27 +34,27 @@ local Cajas = {
 -- Quien va atrás recibe los mejores (pulgas contra el primero y MaxSpeed para el
 -- súper turbo); quien va adelante, sobre todo los de defensa y empujón.
 local Pesos = {
-	-- Equilibrio: los poderes fuertes (peñón, batazo, martillo, tapa de olla,
+	-- Equilibrio: los poderes fuertes (peñón, batazo, Johnatan, tapa de olla,
 	-- pulgas y MaxSpeed) salen mucho más atrás y casi nada adelante; adelante
 	-- salen sobre todo los de defensa (gorra, caldero) y la varilla, que se
 	-- deja para los que vienen detrás.
 	-- El batazo sale poco adelante (el primero no tiene a quién perseguir).
 	Adelante = table.freeze({
 		Rebuzno = 20, Penon = 8, Pulgas = 2, Globo = 15, Bostezo = 5, Gorra = 12,
-		Batazo = 2, MaxSpeed = 2, Varilla = 18, Martillo = 3, Tapa = 3, Caldero = 15,
+		Batazo = 2, MaxSpeed = 2, Varilla = 18, Johnatan = 3, Tapa = 3, Caldero = 15,
 	}),
 	Medio = table.freeze({
 		Rebuzno = 12, Penon = 14, Pulgas = 8, Globo = 10, Bostezo = 8, Gorra = 6,
-		Batazo = 10, MaxSpeed = 8, Varilla = 10, Martillo = 8, Tapa = 10, Caldero = 8,
+		Batazo = 10, MaxSpeed = 8, Varilla = 10, Johnatan = 8, Tapa = 10, Caldero = 8,
 	}),
 	Atras = table.freeze({
 		Rebuzno = 5, Penon = 12, Pulgas = 14, Globo = 6, Bostezo = 8, Gorra = 4,
-		Batazo = 14, MaxSpeed = 16, Varilla = 3, Martillo = 12, Tapa = 14, Caldero = 4,
+		Batazo = 14, MaxSpeed = 16, Varilla = 3, Johnatan = 12, Tapa = 14, Caldero = 4,
 	}),
 }
 
 -- Los poderes fuertes (para el equilibrio y la prueba).
-local Fuertes = table.freeze({ "Penon", "Batazo", "Martillo", "Tapa", "Pulgas", "MaxSpeed" })
+local Fuertes = table.freeze({ "Penon", "Batazo", "Johnatan", "Tapa", "Pulgas", "MaxSpeed" })
 
 -- Equilibrio entre golpes.
 local Equilibrio = {
@@ -63,7 +63,7 @@ local Equilibrio = {
 	-- en cadena.
 	ProteccionTrasGolpe = 1.5,
 	-- Cuántos ataques grandes (peñón rodando, batazo persiguiendo, tapa
-	-- volando, martillo por caer) puede haber a la vez en la carrera. Si ya
+	-- volando, Johnatan en camino o contando) puede haber a la vez en la carrera. Si ya
 	-- están todos, el poder no se gasta: queda guardado para después.
 	AtaquesGrandesMaximos = 3,
 	-- Con dos casillas habría el doble de golpes: si ya llevas un poder
@@ -344,21 +344,88 @@ local Varilla = {
 	Color = Color3.fromRGB(200, 205, 215),
 }
 
--- Martillo del Trueno: un martillo enorme sube sobre tu mulita y golpea el
--- piso: tumba a los rivales cercanos. Antes de caer avisa con un círculo en el
--- piso y un trueno, para que los demás alcancen a alejarse.
-local Martillo = {
-	Nombre = "Martillo del Trueno",
-	Radio = 28,
-	-- Segundos entre el aviso y el golpe.
-	Aviso = 0.9,
-	-- El golpe: hacia arriba, qué parte de su velocidad le quita y sin control.
+-- Johnatan: un mazo de herrero de pueblo que se lanza teledirigido al rival
+-- de adelante (si vas primero, al de atrás). Al llegar NO pega: queda
+-- flotando sobre él y empieza una cuenta de 3 segundos; al final cae un rayo
+-- y lo tumba. Se salva quien en ese instante lleve un turbo fuerte
+-- (galope perfecto, MaxSpeed, súper turbo): el rayo cae detrás. La gorra y
+-- el caldero lo bloquean como cualquier golpe.
+local Johnatan = {
+	Nombre = "Johnatan",
+	-- Distancia (studs) a la que encuentra a su objetivo; si no hay nadie,
+	-- el poder queda guardado.
+	Alcance = 220,
+	-- Vuela a Velocidad studs/s o a VentajaVelocidad más que su objetivo (lo
+	-- que sea mayor), y se deshace si no llega en VidaVuelo segundos.
+	Velocidad = 130,
+	VentajaVelocidad = 40,
+	VidaVuelo = 4,
+	-- A qué distancia (studs) cuenta como que llegó, y a qué altura sobre el
+	-- rival queda flotando.
+	RadioLlegada = 4,
+	AlturaMarca = 8,
+	-- Segundos de la cuenta (3, 2, 1).
+	Cuenta = 3,
+	-- Para escapar hace falta un turbo de al menos esto (studs/s extra) en
+	-- el instante del rayo; con lag se acepta uno que empezó hasta
+	-- MargenTurbo segundos después.
+	TurboParaEscapar = 30,
+	MargenTurbo = 0.15,
+	-- Qué tan seguido la IA intenta galopar para escaparse (y le sale).
+	EscapeIA = table.freeze({ Facil = 0.2, Normal = 0.45, Dificil = 0.65 }),
+	-- El golpe del rayo: los mismos números del martillo de antes.
 	Arriba = 50,
 	Frenado = 0.6,
 	SinControl = 0.8,
-	Color = Color3.fromRGB(255, 230, 90),
-	ColorMango = Color3.fromRGB(120, 80, 45),
-	ColorCabeza = Color3.fromRGB(150, 150, 165),
+	-- Si se escapó, el rayo cae esta distancia (studs) detrás de él.
+	DetrasAlEscapar = 12,
+	-- ── El mazo (9 piezas, sin choque, lo mueve el servidor) ──
+	Cabeza = Vector3.new(3.2, 2, 2),
+	LargoMango = 4.2,
+	GrosorMango = 0.45,
+	-- Vueltas por segundo mientras vuela, y el vaivén al flotar.
+	GiroPorSegundo = 2,
+	VaivenFlotando = 0.4,
+	ColorHierro = Color3.fromRGB(32, 32, 36),
+	ColorDorado = Color3.fromRGB(230, 180, 60),
+	ColorMadera = Color3.fromRGB(125, 85, 50),
+	ColorCuerda = Color3.fromRGB(200, 40, 40),
+	ColorCola = Color3.fromRGB(70, 50, 35),
+	ColorChispas = Color3.fromRGB(255, 220, 80),
+	ChispasPorSegundo = 30,
+	-- ── Lo que se ve de la cuenta (lo dibuja cada cliente) ──
+	-- El círculo amarillo en el piso: radio (studs) y color.
+	RadioCirculo = 5,
+	ColorCirculo = Color3.fromRGB(255, 225, 60),
+	-- El número sobre la mula (lo ven todos) y el grande, recortado, solo
+	-- en la pantalla del marcado.
+	AltoNumero = 160,
+	AlturaNumero = 0.36,
+	TextoMarcado = "¡JOHNATAN TE ENCONTRÓ! ¡GALOPA!",
+	AltoTextoMarcado = 46,
+	AlturaTextoMarcado = 0.2,
+	TextoEscapo = "¡SE LE ESCAPÓ A JOHNATAN!",
+	TextoGolpe = "¡CRAC!",
+	DuracionCartel = 1.4,
+	-- Un trueno por segundo, cada uno más agudo (tono del 3, del 2 y del 1).
+	TonosTrueno = table.freeze({ 0.8, 1, 1.25 }),
+	-- ── El rayo ──
+	-- Tramos del zigzag (entre los dos números), desde qué altura baja, en
+	-- cuánto baja y en cuánto se apaga (segundos).
+	TramosMinimo = 5,
+	TramosMaximo = 7,
+	AlturaRayo = 45,
+	DesvioRayo = 3,
+	BajadaRayo = 0.08,
+	ApagadoRayo = 0.3,
+	ColorRayoAdentro = Color3.fromRGB(255, 255, 255),
+	ColorRayoAfuera = Color3.fromRGB(255, 220, 60),
+	-- La luz que hace (solo cerca: sin destello de pantalla completa).
+	RangoLuz = 35,
+	BrilloLuz = 4,
+	-- La mancha oscura en el piso: diámetro (studs) y segundos.
+	TamanoMancha = 6,
+	DuracionMancha = 2,
 }
 
 -- Tapa de olla: se lanza como un platillo hacia el de adelante. Vuela de
@@ -415,7 +482,7 @@ local ConfiguracionPoderes = {
 	-- Orden en que se muestran (y se prueban).
 	Lista = table.freeze({
 		"Rebuzno", "Penon", "Pulgas", "Globo", "Bostezo", "Gorra",
-		"Batazo", "MaxSpeed", "Varilla", "Martillo", "Tapa", "Caldero",
+		"Batazo", "MaxSpeed", "Varilla", "Johnatan", "Tapa", "Caldero",
 	}),
 	Fuertes = Fuertes,
 	Equilibrio = table.freeze(Equilibrio),
@@ -430,7 +497,7 @@ local ConfiguracionPoderes = {
 	Batazo = table.freeze(Batazo),
 	MaxSpeed = table.freeze(MaxSpeed),
 	Varilla = table.freeze(Varilla),
-	Martillo = table.freeze(Martillo),
+	Johnatan = table.freeze(Johnatan),
 	Tapa = table.freeze(Tapa),
 	Caldero = table.freeze(Caldero),
 }
