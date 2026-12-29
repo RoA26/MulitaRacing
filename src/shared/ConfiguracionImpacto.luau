@@ -16,12 +16,6 @@ local ConfiguracionImpacto = {
 	-- Qué tan rápido sigue a la inclinación buscada (más alto = más rápido).
 	SuavizadoInclinacion = 8,
 
-	-- ── Trote ──
-	-- La mulita sube y baja un poquito al correr: altura del rebote (studs) y
-	-- rebotes por cada stud recorrido.
-	AlturaTrote = 0.12,
-	RebotesPorStud = 0.11,
-
 	-- ── Saltos ──
 	-- En el aire levanta la nariz al subir y la baja al caer: grados por cada
 	-- stud/s de velocidad vertical, y el máximo.

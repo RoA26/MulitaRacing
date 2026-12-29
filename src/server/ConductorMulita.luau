@@ -168,7 +168,7 @@ local function conductorSimple(numero: number): Model
 	modelo.PrimaryPart = raiz
 
 	-- La raíz está a la altura de las caderas.
-	local function parte(nombre: string, tamano: Vector3, cf: CFrame, color: Color3, forma: Enum.PartType?)
+	local function parte(nombre: string, tamano: Vector3, cf: CFrame, color: Color3, forma: Enum.PartType?): BasePart
 		local p = Instance.new("Part")
 		p.Name = nombre
 		p.Size = tamano
@@ -183,12 +183,32 @@ local function conductorSimple(numero: number): Model
 		union.Part1 = p
 		union.Parent = p
 		p.Parent = modelo
+		return p
 	end
 	local alto = Conductor.AltoAvatar / 4.4
 	parte("Torso", Vector3.new(1.2, 1.4, 0.7) * alto, CFrame.new(0, 0.75 * alto, 0), camisa)
-	parte("Head", Vector3.new(1, 1, 1) * alto, CFrame.new(0, 1.95 * alto, 0), piel, Enum.PartType.Ball)
-	parte("Ala", Vector3.new(0.12, 1.9, 1.9) * alto, CFrame.new(0, 2.35 * alto, 0) * CFrame.Angles(0, 0, math.rad(90)), Conductor.SombreroIA, Enum.PartType.Cylinder)
-	parte("Copa", Vector3.new(0.55, 1, 1) * alto, CFrame.new(0, 2.6 * alto, 0) * CFrame.Angles(0, 0, math.rad(90)), Conductor.SombreroIA, Enum.PartType.Cylinder)
+	local cabeza = parte("Head", Vector3.new(1, 1, 1) * alto, CFrame.new(0, 1.95 * alto, 0), piel, Enum.PartType.Ball)
+	local ala = parte("Ala", Vector3.new(0.12, 1.9, 1.9) * alto, CFrame.new(0, 2.35 * alto, 0) * CFrame.Angles(0, 0, math.rad(90)), Conductor.SombreroIA, Enum.PartType.Cylinder)
+	local copa = parte("Copa", Vector3.new(0.55, 1, 1) * alto, CFrame.new(0, 2.6 * alto, 0) * CFrame.Angles(0, 0, math.rad(90)), Conductor.SombreroIA, Enum.PartType.Cylinder)
+	-- El sombrero va con una articulación ("Sombrero", un Motor6D de la cabeza
+	-- al ala): así salta en cada pantalla con su Transform (AnimacionMulita).
+	-- La copa va pegada al ala.
+	for _, union in ala:GetChildren() do
+		if union:IsA("WeldConstraint") then
+			union:Destroy()
+		end
+	end
+	for _, union in copa:GetChildren() do
+		if union:IsA("WeldConstraint") then
+			union.Part0 = ala
+		end
+	end
+	local sombrero = Instance.new("Motor6D")
+	sombrero.Name = "Sombrero"
+	sombrero.Part0 = cabeza
+	sombrero.Part1 = ala
+	sombrero.C0 = cabeza.CFrame:ToObjectSpace(ala.CFrame)
+	sombrero.Parent = ala
 	for _, lado in { -1, 1 } do
 		local x = 0.75 * lado * alto
 		-- Brazo hacia adelante y abajo, con la mano al final.

@@ -1,7 +1,9 @@
 --!strict
 -- ImpactoCarrera
 -- Le da vida a TODAS las mulitas en tu pantalla:
---   - se inclinan hacia adentro en las curvas y rebotan un poco al trotar;
+--   - se inclinan hacia adentro en las curvas;
+--   - mueven patas, cuello, cara, orejas y cola según su velocidad, y
+--     reaccionan a saltos, turbo, golpes, sustos y al ganar (AnimacionMulita);
 --   - en el aire levantan o bajan la nariz, y al aterrizar se hunden y
 --     levantan polvo;
 --   - al usar rebuzno, peñón, batazo, Johnatan o tapa se encabritan (golpear);
@@ -13,19 +15,21 @@
 -- Con "efectos reducidos": movimientos más chicos, sin temblor ni partículas.
 --
 -- Cómo se mueve sin tocar la física: el aspecto de la mulita cuelga de una
--- soldadura ("Animacion", ver AparienciaMulita). Aquí se cambia su C0 (dónde
--- queda el cuerpo respecto de la caja) en cada cuadro. Ese cambio queda en esta
--- computadora: no viaja al servidor ni a los demás, y la caja que choca no se
--- mueve.
+-- articulación ("Animacion", un Motor6D, ver AparienciaMulita). Aquí se
+-- cambia su Transform (dónde queda el cuerpo respecto de la caja) en cada
+-- cuadro. Ese cambio queda en esta computadora: no viaja al servidor ni a los
+-- demás, y la caja que choca no se mueve.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local Workspace = game:GetService("Workspace")
 
+local ConfiguracionAnimacionMulita = require(ReplicatedStorage.Compartido.ConfiguracionAnimacionMulita)
 local ConfiguracionImpacto = require(ReplicatedStorage.Compartido.ConfiguracionImpacto)
 local ConfiguracionMulitas = require(ReplicatedStorage.Compartido.ConfiguracionMulitas)
 local Mulitas = require(ReplicatedStorage.Compartido.Mulitas)
+local AnimacionMulita = require(script.Parent.AnimacionMulita)
 local PreferenciasEfectos = require(script.Parent.PreferenciasEfectos)
 local SacudidaCamara = require(script.Parent.SacudidaCamara)
 local VaivenCarreta = require(script.Parent.VaivenCarreta)
@@ -34,6 +38,7 @@ local CalidadGrafica = require(script.Parent.CalidadGrafica)
 
 local C = ConfiguracionImpacto
 local AvisoEfecto = ReplicatedStorage:WaitForChild("Remotos"):WaitForChild("AvisoEfecto") :: RemoteEvent
+local EstadoPartida = ReplicatedStorage:WaitForChild("EstadoPartida")
 local carpetaMulitas = Workspace:WaitForChild(Mulitas.NombreCarpeta)
 local miNombre = Mulitas.nombreDe(Players.LocalPlayer)
 
@@ -44,12 +49,13 @@ local alturaCascos = ConfiguracionMulitas.Piezas.Pata.Casco.Y
 -- Lo que se recuerda de cada mulita de un cuadro al siguiente.
 type Estado = {
 	inclinacion: number,
-	recorrido: number,
 	enAire: boolean,
 	aireDesde: number,
 	aterrizoEn: number,
 	encabritoEn: number,
 	golpeEn: number,
+	sustoEn: number,
+	fiestaEn: number,
 	rapidezAnterior: number,
 	rumboAnterior: number?,
 	polvo: ParticleEmitter?,
@@ -67,12 +73,13 @@ local function estadoDe(mulita: BasePart): Estado
 	if estado == nil then
 		estado = {
 			inclinacion = 0,
-			recorrido = 0,
 			enAire = false,
 			aireDesde = 0,
 			aterrizoEn = -math.huge,
 			encabritoEn = -math.huge,
 			golpeEn = -math.huge,
+			sustoEn = -math.huge,
+			fiestaEn = -math.huge,
 			rapidezAnterior = 0,
 			rumboAnterior = nil,
 			polvo = nil,
@@ -130,6 +137,15 @@ local function soltar(mulita: BasePart, estado: Estado, polvo: number, estrellas
 end
 
 -- ── Avisos del servidor ──────────────────────────────────────────────────────
+-- Avisos de que algo va hacia una mulita (el peñón, el bate, el rayo de
+-- Johnatan, el Vacío, el láser de Doom): esa mulita se asusta.
+local AVISOS_SUSTO: { [string]: boolean } = {
+	PenonAviso = true,
+	BatazoAviso = true,
+	JohnatanTrueno = true,
+	VacioAviso = true,
+	DoomAviso = true,
+}
 AvisoEfecto.OnClientEvent:Connect(function(tipo: any, mulita: any, poder: any)
 	-- Los objetos que se rompen no son mulitas: de eso se ocupa PedazosRompibles.
 	if tipo == "Rompible" or typeof(mulita) ~= "Instance" or not mulita:IsA("BasePart") then
@@ -137,7 +153,12 @@ AvisoEfecto.OnClientEvent:Connect(function(tipo: any, mulita: any, poder: any)
 	end
 	local estado = estadoDe(mulita)
 	local ahora = os.clock()
-	if tipo == "Golpe" then
+	if AVISOS_SUSTO[tipo] then
+		-- El trueno de Johnatan suena tres veces: se asusta con el primero.
+		if ahora - estado.sustoEn > ConfiguracionAnimacionMulita.Duracion.Susto then
+			estado.sustoEn = ahora
+		end
+	elseif tipo == "Golpe" then
 		estado.golpeEn = ahora
 		soltar(mulita, estado, C.PolvoGolpe, C.EstrellasGolpe)
 		if mulita.Name == miNombre then
@@ -148,7 +169,60 @@ AvisoEfecto.OnClientEvent:Connect(function(tipo: any, mulita: any, poder: any)
 	end
 end)
 
+-- Cuando llega la primera, se para en dos patas (en todas las pantallas).
+EstadoPartida:GetAttributeChangedSignal("GanadorEn"):Connect(function()
+	if typeof(EstadoPartida:GetAttribute("GanadorEn")) ~= "number" then
+		return
+	end
+	local primero = EstadoPartida:GetAttribute("Primero")
+	local mulita = if typeof(primero) == "string" then carpetaMulitas:FindFirstChild(primero) else nil
+	if mulita ~= nil and mulita:IsA("BasePart") then
+		estadoDe(mulita).fiestaEn = os.clock()
+	end
+end)
+
 -- ── Cada cuadro ──────────────────────────────────────────────────────────────
+-- ¿Va con turbo? (los cuatro efectos que la empujan de más)
+local function conTurbo(mulita: BasePart): boolean
+	return Mulitas.efectoActivo(mulita, "TurboHasta")
+		or Mulitas.efectoActivo(mulita, "SuperTurboHasta")
+		or Mulitas.efectoActivo(mulita, "MaxSpeedHasta")
+		or Mulitas.efectoActivo(mulita, "Vive200Hasta")
+end
+
+-- Los datos para AnimacionMulita (se reusa la misma tabla en cada llamada).
+local datosAnimacion: AnimacionMulita.Datos = {
+	rapidez = 0,
+	enAire = false,
+	turbo = false,
+	ahora = 0,
+	golpeEn = -math.huge,
+	sustoEn = -math.huge,
+	fiestaEn = -math.huge,
+	aterrizoEn = -math.huge,
+	detalle = "completo",
+	reducidos = false,
+}
+
+local function datosPara(mulita: BasePart, estado: Estado, rapidez: number, ahora: number, mia: boolean): AnimacionMulita.Datos
+	local d = datosAnimacion
+	d.rapidez = rapidez
+	d.enAire = estado.enAire
+	d.turbo = conTurbo(mulita)
+	d.ahora = ahora
+	d.golpeEn = estado.golpeEn
+	d.sustoEn = estado.sustoEn
+	d.fiestaEn = estado.fiestaEn
+	d.aterrizoEn = estado.aterrizoEn
+	d.reducidos = PreferenciasEfectos.reducidos()
+	-- De media distancia en adelante, la versión barata (la tuya, siempre
+	-- completa).
+	local camara = Workspace.CurrentCamera
+	local distancia = if camara ~= nil then (camara.CFrame.Position - mulita.Position).Magnitude else 0
+	local media = CalidadGrafica.nivel().DistanciaAnimar * ConfiguracionAnimacionMulita.ProporcionMedia
+	d.detalle = if mia or distancia < media then "completo" else "medio"
+	return d
+end
 -- Cuánto queda de un efecto que empezó en "desde" y dura "duracion": 1 al
 -- empezar, 0 al terminar.
 local function queda(ahora: number, desde: number, duracion: number): number
@@ -159,22 +233,28 @@ local function animar(mulita: BasePart, dt: number, ahora: number)
 	local cuerpo = mulita:FindFirstChild("Aspecto")
 	local pieza = cuerpo and cuerpo:FindFirstChild("Cuerpo")
 	local soldadura = pieza and pieza:FindFirstChild("Animacion")
-	if soldadura == nil or not soldadura:IsA("Weld") then
+	if soldadura == nil or not soldadura:IsA("Motor6D") then
 		return
 	end
 	local estado = estadoDe(mulita)
 	local escala = if PreferenciasEfectos.reducidos() then C.ProporcionReducida else 1
 
+	local mia = mulita.Name == miNombre
 	if mulita.Anchored then
-		-- Congelada (cuenta regresiva, teletransporte): quieta y derecha.
-		soldadura.C0 = CFrame.identity
+		-- Congelada (cuenta regresiva, teletransporte): derecha y sin moverse
+		-- de lugar, pero viva: respira, parpadea y mueve las orejas.
 		estado.inclinacion = 0
 		estado.rumboAnterior = nil
+		estado.enAire = false
+		local cuerpo = CFrame.identity
+		if mia or VistaCamara.seVe(mulita.Position, CalidadGrafica.nivel().DistanciaAnimar) then
+			cuerpo = AnimacionMulita.animar(mulita, datosPara(mulita, estado, 0, ahora, mia), dt)
+		end
+		soldadura.Transform = cuerpo
 		VaivenCarreta.animar(mulita, { giro = 0, inclinacion = 0, tambaleo = 0, cabeceo = 0, enAire = false, escala = escala }, dt)
 		return
 	end
 
-	local mia = mulita.Name == miNombre
 	-- Las de otros que están lejos o fuera de cámara no se animan (quedan
 	-- como estaban): no se nota y ahorra trabajo. La tuya, siempre.
 	if not mia and not VistaCamara.seVe(mulita.Position, CalidadGrafica.nivel().DistanciaAnimar) then
@@ -246,13 +326,9 @@ local function animar(mulita: BasePart, dt: number, ahora: number)
 		cabeceo += C.Encabritado * math.sin((1 - restoPatada) * math.pi)
 	end
 
-	-- 3. Altura: trote al correr por el suelo y hundida al aterrizar.
+	-- 3. Altura: hundida al aterrizar. (El rebote al correr lo pone el ritmo
+	-- de las patas, en AnimacionMulita.)
 	local altura = 0
-	if not estado.enAire then
-		estado.recorrido += rapidez * dt
-		local fuerzaTrote = math.clamp(rapidez / 20, 0, 1)
-		altura = math.abs(math.sin(estado.recorrido * C.RebotesPorStud * math.pi)) * C.AlturaTrote * fuerzaTrote
-	end
 	local restoAterrizaje = queda(ahora, estado.aterrizoEn, C.DuracionAterrizaje)
 	altura -= C.Hundimiento * math.sin(restoAterrizaje * math.pi)
 
@@ -275,7 +351,9 @@ local function animar(mulita: BasePart, dt: number, ahora: number)
 		altura += C.AlturaVoltereta * math.sin(avance * math.pi)
 		vuelta = CFrame.Angles(0, 0, math.rad(C.Voltereta * suave))
 	end
-	soldadura.C0 = CFrame.new(0, altura * escala, 0) * alrededorCascos * vuelta
+	-- 4. Las patas, la cara y lo que el ritmo le hace al cuerpo.
+	local cuerpo = AnimacionMulita.animar(mulita, datosPara(mulita, estado, rapidez, ahora, mia), dt)
+	soldadura.Transform = CFrame.new(0, altura * escala, 0) * alrededorCascos * vuelta * cuerpo
 
 	VaivenCarreta.animar(mulita, {
 		giro = giro,

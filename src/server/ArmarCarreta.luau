@@ -220,22 +220,6 @@ local function estela(raiz: BasePart, carpeta: Folder, _e: Estilo)
 	carpeta:SetAttribute("Punto", "Raiz.PuntoEstela")
 end
 
--- Riendas: dos puntos en la boca de la mulita, para atar las cuerdas.
-local function puntosRiendas(mulita: BasePart)
-	local aspecto = mulita:FindFirstChild("Aspecto")
-	local cabeza = aspecto and aspecto:FindFirstChild("Cabeza")
-	if cabeza == nil or not cabeza:IsA("BasePart") then
-		return
-	end
-	local P = ConfiguracionMulitas.Piezas
-	for _, lado in { -1, 1 } do
-		local punto = Instance.new("Attachment")
-		punto.Name = if lado < 0 then "RiendaIzquierda" else "RiendaDerecha"
-		punto.Position = Vector3.new((P.Hocico.Tamano.X / 2 + 0.02) * lado, P.Hocico.Posicion.Y, P.Hocico.Posicion.Z + 0.1)
-		punto.Parent = cabeza
-	end
-end
-
 -- ── Sentar al conductor ──────────────────────────────────────────────────────
 
 -- Une el conductor ("Conductor", un Model dentro de la mulita) al asiento y le
@@ -264,7 +248,9 @@ function ArmarCarreta.sentar(mulita: BasePart)
 	end
 	-- PivotTo mueve todo el modelo junto: su pieza principal queda en "lugar".
 	conductor:PivotTo(raiz.CFrame * lugar * principal.PivotOffset)
-	local sentado = Instance.new("Weld")
+	-- Un Motor6D (y no una Weld): así cada pantalla lo hace rebotar e
+	-- inclinarse con su Transform, que es barato (AnimacionMulita).
+	local sentado = Instance.new("Motor6D")
 	sentado.Name = "Sentado"
 	sentado.Part0 = raiz
 	sentado.Part1 = principal
@@ -369,7 +355,6 @@ function ArmarCarreta.armar(mulita: BasePart, cuerpo: BasePart, estilos: { [stri
 		end
 	end
 
-	puntosRiendas(mulita)
 	carpeta.Parent = mulita
 	ArmarCarreta.sentar(mulita)
 end
