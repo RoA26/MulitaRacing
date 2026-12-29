@@ -2,7 +2,8 @@
 
 Todos los prompts de la cola, en el orden en que se hacen, con su texto completo.
 El orden lo fija `docs/decisiones.md` (157): el prompt del avatar, que llegó por el
-chat, va después de cola_14 y antes de cola_16 y cola_17. (cola_15 no era un prompt:
+chat, va después de cola_14 y antes de cola_16 y cola_17. El de la sala del corral
+(cola_19), también del chat, va después de cola_13. (cola_15 no era un prompt:
 era un aviso suelto de una herramienta, y se descartó.)
 
 Al terminar la cola, Aatenea sube los cambios con `git push origin trabajo-autonomo`.
@@ -24,6 +25,7 @@ Al terminar la cola, Aatenea sube los cambios con `git push origin trabajo-auton
 | cola_11 | Rediseño del HUD de carrera | ⏳ Pendiente |
 | cola_12 | Figura y animación de la mula | ⏳ Pendiente |
 | cola_13 | El mundo: luz, colores, pista y paisaje | ⏳ Pendiente |
+| cola_19 | Pulir la sala del corral (mandado por el chat) | ⏳ Pendiente |
 | cola_14 | Los momentos fuertes de la carrera (solo cómo se ven) | ⏳ Pendiente |
 | cola_18 | Avatar del jugador que a veces no carga (mandado por el chat) | ⏳ Pendiente |
 | cola_16 | Corte con la cara del corredor | ⏳ Pendiente |
@@ -700,6 +702,21 @@ Paso 6. Un experimento, al final
 Trabaja pista por pista: captura, compara con el antes, corrige y sigue. Empieza por Pradera y déjala terminada antes de pasar a la siguiente. Si no alcanzas las 6, prefiero 3 muy buenas; dime cuáles faltan.
 
 Al final mide los cuadros por segundo de cada pista antes y después. Si alguna baja más de 2, simplifica. Dame un resumen de máximo 15 líneas y las capturas de antes y después.
+````
+
+---
+
+## cola_19 — Pulir la sala del corral (mandado por el chat) (⏳ Pendiente)
+
+````text
+Pule la sala del corral, con el estilo de recortes y sin cambiar las reglas de votación:
+1. Nada queda debajo de la barra de Roblox, sobre todo MENÚ.
+2. Cada tarjeta de pista muestra una vista propia con sus colores, y todos los nombres se leen igual de bien, también ÓVALO DEL PELERO.
+3. La tarjeta que votaste y la que va ganando se distinguen de un vistazo.
+4. EN EL CORRAL y las monedas van sobre recortes, sin texto suelto encima del letrero de madera.
+5. INVITAR AMIGOS más pequeño y el centro libre para ver tu mulita.
+6. En celular no tapa los controles táctiles. Después de votar y responder, se encoge sola a una tira arriba con la pista que va ganando y la cuenta regresiva; al tocarla se abre otra vez.
+7. Prueba en PC y en iPhone 7 apaisado, revisa los FPS y guarda capturas en docs/capturas/.
 ````
 
 ---
