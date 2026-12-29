@@ -20,8 +20,8 @@ local ConfiguracionInterfaz = require(ReplicatedStorage.Compartido.Configuracion
 local ConfiguracionPista = require(ReplicatedStorage.Compartido.ConfiguracionPista)
 local ElementosInterfaz = require(script.Parent.ElementosInterfaz)
 local EscalaInterfaz = require(script.Parent.EscalaInterfaz)
+local MiLugar = require(script.Parent.MiLugar)
 local Formato = require(ReplicatedStorage.Compartido.Formato)
-local Nombres = require(ReplicatedStorage.Compartido.Nombres)
 
 local Estilo = ConfiguracionInterfaz.Sala
 local EstadoPartida = ReplicatedStorage:WaitForChild("EstadoPartida")
@@ -284,7 +284,9 @@ end
 -- ── Dibujar ──────────────────────────────────────────────────────────────────
 
 local function actualizar()
-	caja.Visible = EstadoPartida:GetAttribute("Fase") == Nombres.Fases.Lobby
+	-- En el corral, sin correr: también mientras otros corren (se vota y se
+	-- apunta para la próxima).
+	caja.Visible = MiLugar.enLobby()
 	if not caja.Visible then
 		return
 	end

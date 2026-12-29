@@ -77,10 +77,11 @@ function EleccionMulitas.iniciar()
 		modeloDe[piloto] = nil
 	end)
 	-- Nunca se confía en lo que manda el cliente: tiene que ser un texto y un
-	-- modelo que exista.
+	-- modelo que exista. Y no se cambia de mulita en plena carrera (el menú
+	-- ahora se abre mientras otros corren, pero quien corre no lo ve).
 	LimiteMensajes.conectar(ElegirMulita, function(jugador: Player, nombre: any)
 		local piloto = Pilotos.deJugador(jugador)
-		if piloto ~= nil and typeof(nombre) == "string" then
+		if piloto ~= nil and typeof(nombre) == "string" and jugador:GetAttribute("Corriendo") ~= true then
 			EleccionMulitas.elegir(piloto, nombre)
 		end
 	end)

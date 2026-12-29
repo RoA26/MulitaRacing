@@ -35,9 +35,12 @@ local ConfiguracionPractica = {
 	-- mensaje final.
 	PausaEntrePasos = 1.5,
 	DuracionFinal = 4,
-	-- Segundos después de cargar antes de empezar sola la primera vez (para
-	-- que se vea el lobby).
+	-- Segundos después de llegar al corral (IR A LA PISTA) antes de empezar
+	-- sola la primera vez (para que se vea el lobby).
 	EsperaInicial = 3,
+	-- Pedida desde el menú: cuánto se espera, como mucho, a que el servidor
+	-- diga que llegaste al corral.
+	EsperaLugar = 5,
 
 	-- Panel arriba al centro (debajo de la hora de la sala).
 	Arriba = 110,

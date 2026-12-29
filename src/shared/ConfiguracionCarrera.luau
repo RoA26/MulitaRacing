@@ -40,7 +40,7 @@ local ConfiguracionCarrera = {
 	TiempoTodosListos = 3,
 	-- Dónde aparece quien entra al juego: "Menu" (el menú de entrada; se
 	-- queda ahí el tiempo que quiera) o "Lobby" (el corral).
-	LugarAlEntrar = "Lobby",
+	LugarAlEntrar = "Menu",
 	-- Cada cuántos segundos el lobby revisa cuántos jugadores hay.
 	IntervaloRevisionLobby = 0.25,
 

@@ -23,6 +23,8 @@ local ConfiguracionInterfaz = {
 		-- El menú, encima del duelo y de Opciones (cuando está abierto no se
 		-- corre), y la mancha de la transición, encima de todo.
 		Menu = 7,
+		-- La tienda y las misiones cuando se abren desde el menú: encima de él.
+		SobreMenu = 8,
 		Transicion = 9,
 	}),
 
@@ -268,6 +270,10 @@ local ConfiguracionInterfaz = {
 		Corrimiento = 14,
 		Giro3D = 25,
 		Entrada3D = 0.35,
+		-- Volver al menú estando apuntado te saca de la próxima carrera: este
+		-- aviso corto lo dice (segundos que se ve).
+		AvisoRetiro = "TE SALISTE DE LA PRÓXIMA CARRERA",
+		DuracionAviso = 2.5,
 	}),
 
 	-- Misiones de hoy, récords y mejores tiempos (PanelProgreso). Usa los

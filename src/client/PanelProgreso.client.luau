@@ -17,9 +17,9 @@ local ConfiguracionInterfaz = require(ReplicatedStorage.Compartido.Configuracion
 local ConfiguracionPista = require(ReplicatedStorage.Compartido.ConfiguracionPista)
 local ConfiguracionProgreso = require(ReplicatedStorage.Compartido.ConfiguracionProgreso)
 local Formato = require(ReplicatedStorage.Compartido.Formato)
-local Nombres = require(ReplicatedStorage.Compartido.Nombres)
 local ElementosInterfaz = require(script.Parent.ElementosInterfaz)
 local EscalaInterfaz = require(script.Parent.EscalaInterfaz)
+local MiLugar = require(script.Parent.MiLugar)
 
 local Estilo = ConfiguracionInterfaz.Tienda
 local Propio = ConfiguracionInterfaz.Progreso
@@ -179,12 +179,29 @@ filaRecord = fila()
 
 local cerrar = boton("Cerrar", "Cerrar", UDim2.fromOffset(Estilo.AnchoBotonFila, Estilo.AltoMonedas + 6), panel)
 cerrar.LayoutOrder = siguiente()
-cerrar.Activated:Connect(function()
+-- Abierto desde el menú, la pantalla sube encima de él; al cerrar, baja.
+local function cerrarPanel()
 	panel.Visible = false
-end)
+	pantalla.DisplayOrder = ConfiguracionInterfaz.Capas.Poder
+end
+cerrar.Activated:Connect(cerrarPanel)
 abrir.Activated:Connect(function()
-	panel.Visible = not panel.Visible
+	if panel.Visible then
+		cerrarPanel()
+	else
+		panel.Visible = true
+	end
 end)
+MiLugar.registrarPanel("Misiones", {
+	abrir = function()
+		pantalla.DisplayOrder = ConfiguracionInterfaz.Capas.SobreMenu
+		panel.Visible = true
+	end,
+	cerrar = cerrarPanel,
+	abierto = function(): boolean
+		return panel.Visible
+	end,
+})
 
 -- ── Actualizar ───────────────────────────────────────────────────────────────
 function actualizar()
@@ -241,16 +258,16 @@ jugador:GetAttributeChangedSignal("Records"):Connect(actualizar)
 EstadoPartida:GetAttributeChangedSignal("MejoresTiempos"):Connect(actualizar)
 actualizar()
 
--- Solo en el lobby, como la tienda. Al abrirse, muestra la pista que viene.
-local function alCambiarFase()
-	local enLobby = EstadoPartida:GetAttribute("Fase") == Nombres.Fases.Lobby
-	abrir.Visible = enLobby
-	if not enLobby then
-		panel.Visible = false
+-- Como la tienda: el botón en el corral, el panel también desde el menú;
+-- corriendo se cierra solo.
+local function alCambiarLugar()
+	abrir.Visible = MiLugar.enLobby()
+	if MiLugar.corriendo() then
+		cerrarPanel()
 	end
 end
-EstadoPartida:GetAttributeChangedSignal("Fase"):Connect(alCambiarFase)
-alCambiarFase()
+MiLugar.alCambiar(alCambiarLugar)
+alCambiarLugar()
 
 -- ── Avisos ───────────────────────────────────────────────────────────────────
 local aviso = ElementosInterfaz.crearTexto("Aviso", "", Propio.TamanoTextoAviso, pantalla)

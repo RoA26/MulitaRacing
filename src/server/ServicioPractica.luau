@@ -110,8 +110,9 @@ end
 -- ── Pedidos ──────────────────────────────────────────────────────────────────
 
 local function empezar(jugador: Player, piloto: Piloto)
-	-- Quien está corriendo una carrera practica después.
-	if estados[jugador] ~= nil or jugador:GetAttribute("Corriendo") == true then
+	-- Quien está corriendo una carrera practica después; quien está en el
+	-- menú, al llegar al corral.
+	if estados[jugador] ~= nil or jugador:GetAttribute("Corriendo") == true or jugador:GetAttribute("Lugar") ~= "Lobby" then
 		return
 	end
 	estados[jugador] = { caja = nil, conPoder = false, duelo = nil, mandadas = 0, marcadas = 0 }

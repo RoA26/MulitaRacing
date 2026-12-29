@@ -25,6 +25,7 @@ local Nombres = require(ReplicatedStorage.Compartido.Nombres)
 local Dispositivo = require(script.Parent.Dispositivo)
 local ElementosInterfaz = require(script.Parent.ElementosInterfaz)
 local EscalaInterfaz = require(script.Parent.EscalaInterfaz)
+local MiLugar = require(script.Parent.MiLugar)
 local MiMulita = require(script.Parent.MiMulita)
 local PedidoPractica = require(script.Parent.PedidoPractica)
 local PreferenciasManejo = require(script.Parent.PreferenciasManejo)
@@ -33,6 +34,7 @@ local C = ConfiguracionPractica
 local jugador = Players.LocalPlayer
 local Remotos = ReplicatedStorage:WaitForChild("Remotos")
 local Practica = Remotos:WaitForChild("Practica") :: RemoteEvent
+local AccionSala = Remotos:WaitForChild("AccionSala") :: RemoteEvent
 local ResultadoGalope = Remotos:WaitForChild("ResultadoGalope") :: RemoteEvent
 local AvisoDuelo = Remotos:WaitForChild("AvisoDuelo") :: RemoteEvent
 local AvisoTriple = Remotos:WaitForChild("AvisoTriple") :: RemoteEvent
@@ -258,7 +260,7 @@ local function avanzar()
 end
 
 local function empezar()
-	if activa or jugador:GetAttribute("Corriendo") == true then
+	if activa or not MiLugar.enLobby() then
 		return
 	end
 	activa = true
@@ -271,8 +273,20 @@ end
 saltar.Activated:Connect(terminar)
 
 PedidoPractica.alPedir(function()
-	if jugador:GetAttribute("Corriendo") == true then
+	if MiLugar.corriendo() then
 		return
+	end
+	-- Pedida desde el menú (OPCIONES): primero se va al corral (el menú se
+	-- cierra solo al llegar) y ahí empieza.
+	if not MiLugar.enLobby() then
+		AccionSala:FireServer("Lugar", "Lobby")
+		local hasta = os.clock() + C.EsperaLugar
+		while not MiLugar.enLobby() and os.clock() < hasta do
+			task.wait()
+		end
+		if not MiLugar.enLobby() then
+			return
+		end
 	end
 	if activa then
 		-- Ya estaba: vuelve a empezar desde el primer paso.
@@ -320,11 +334,14 @@ end)
 local esperaDesde: number? = nil
 
 RunService.Heartbeat:Connect(function()
-	-- La primera vez: empieza sola, si nunca la vio y no está corriendo.
+	-- La primera vez: empieza sola cuando eliges IR A LA PISTA (llegas al
+	-- corral), si nunca la viste y no estás corriendo. En el menú, nunca.
 	if not activa then
 		local ayudas = jugador:GetAttribute("Ayudas")
 		local nunca = typeof(ayudas) == "string" and table.find(string.split(ayudas, ","), ConfiguracionAyudas.Practica) == nil
-		if nunca and mulita ~= nil and jugador:GetAttribute("Corriendo") ~= true and not (jugador:GetAttribute("Practicada") == true) then
+		if not MiLugar.enLobby() then
+			esperaDesde = nil
+		elseif nunca and mulita ~= nil and not (jugador:GetAttribute("Practicada") == true) then
 			esperaDesde = esperaDesde or os.clock()
 			if os.clock() - (esperaDesde :: number) >= C.EsperaInicial then
 				-- Una sola vez por visita, aunque el servidor tarde en guardar.
@@ -335,8 +352,9 @@ RunService.Heartbeat:Connect(function()
 		return
 	end
 	-- Si te toca correr, la práctica se corta (no debería: no cuentas para la
-	-- sala mientras practicas).
-	if jugador:GetAttribute("Corriendo") == true then
+	-- sala mientras practicas). Si vuelves al menú, también: termina en el
+	-- corral o no termina (se puede repetir desde OPCIONES).
+	if jugador:GetAttribute("Corriendo") == true or not MiLugar.enLobby() then
 		terminar()
 		return
 	end

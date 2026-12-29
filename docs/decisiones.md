@@ -1358,3 +1358,21 @@ y cambiarla si no convence.
       ahí alcanza con que respondan.
     - En este paso se entra al lobby (LugarAlEntrar = "Lobby") para que el
       juego siga andando sin el menú nuevo; el paso 2 lo cambia a "Menu".
+
+146. **El menú al entrar** (tanda 28, paso 2):
+    - Todos entran al menú (`LugarAlEntrar = "Menu"`). Se abre de una, sin
+      la mancha de transición, para que no se vea el corral ni el salto de
+      la cámara. Cerrar el menú (VOLVER en la pantalla principal) es lo
+      mismo que IR A LA PISTA.
+    - TIENDA y MISIONES abren los paneles de siempre encima del menú (su
+      pantalla sube a la capa SobreMenu mientras están abiertos). VOLVER
+      primero cierra el panel.
+    - El dibujo de MI MULA es tu carromula copiada, con su carreta; el de
+      TIENDA es una bolsa negra con monedas (uno nuevo y simple).
+    - La práctica de la primera vez empieza al llegar al corral; si vuelves
+      al menú en medio, termina (queda como hecha: se repite desde
+      OPCIONES). Pedida desde OPCIONES con el menú abierto, primero te lleva
+      al corral.
+    - Menú, tienda, misiones, selector de mulita y sala dependen ahora de
+      "no estoy corriendo" (módulo de cliente MiLugar), no de la fase. El
+      servidor tampoco deja cambiar de mulita a quien corre.

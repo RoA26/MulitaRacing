@@ -1,21 +1,28 @@
 --!strict
 -- MenuPrincipal
--- El menú de recortes del lobby. Se abre con el botón MENÚ (arriba a la
--- izquierda), la tecla M o el botón Select del mando.
+-- El menú de recortes: lo primero que ves al entrar al juego (se abre solo,
+-- antes de que se vea el corral) y adonde vuelves desde el lobby con el botón
+-- MENÚ (arriba a la izquierda), la tecla M o el botón Select del mando.
+-- Mientras está abierto tu mulita no se mueve y no corres ninguna carrera
+-- (el servidor sabe que estás en el menú: atributo "Lugar").
 --
--- No agrega funciones nuevas: junta en un lugar lo que ya se podía hacer en
--- el lobby y en Opciones, con el estilo de recortes:
---   - CORRER: ¡Listo!, votar carrera y votar la pista (como la sala de espera);
---   - COPA: votar la copa y ¡Listo!;
---   - MI MULA: elegir la mulita (como la columna de la izquierda);
+-- Las opciones:
+--   - IR A LA PISTA: cierra el menú y vas al corral, donde te apuntas a la
+--     próxima carrera (la primera vez empieza la práctica);
+--   - MI MULA: elegir la mulita;
+--   - TIENDA y MISIONES: abren esos paneles encima del menú;
 --   - OPCIONES: las mismas filas del panel de Opciones (FilasOpciones).
+-- Volver al menú estando apuntado te saca de la próxima carrera (con un
+-- aviso corto). Se abre también mientras otros corren: depende de "no estoy
+-- corriendo" (MiLugar), no de la fase de la partida.
 --
 -- Cómo se ve:
 --   - a la izquierda, una mancha negra de borde quebrado con las opciones,
 --     grandes, blancas, cada una con su giro; la elegida crece, se pone roja
 --     y tiene detrás un recorte blanco con sombra roja que se desliza;
---   - a la derecha, un dibujo 3D por opción (una carreta galopando, una copa
---     con orejas de mula, tu mula y una rueda de carreta), todos en una sola
+--   - a la derecha, un dibujo 3D por opción (una carreta galopando, tu mula,
+--     una bolsa de monedas, una copa con orejas de mula y una rueda de
+--     carreta), todos en una sola
 --     ViewportFrame; el viejo sale y el nuevo entra desde el lado hacia el que
 --     te moviste, y el fondo cambia entre rojo y blanco;
 --   - al entrar a una opción, la mancha de TransicionMancha cruza la
@@ -38,11 +45,10 @@ local Workspace = game:GetService("Workspace")
 
 local ConfiguracionInterfaz = require(ReplicatedStorage.Compartido.ConfiguracionInterfaz)
 local ConfiguracionMulitas = require(ReplicatedStorage.Compartido.ConfiguracionMulitas)
-local ConfiguracionPista = require(ReplicatedStorage.Compartido.ConfiguracionPista)
 local ConfiguracionRecortes = require(ReplicatedStorage.Compartido.ConfiguracionRecortes)
-local Nombres = require(ReplicatedStorage.Compartido.Nombres)
 local EstiloRecortes = require(script.Parent.EstiloRecortes)
 local FilasOpciones = require(script.Parent.FilasOpciones)
+local MiLugar = require(script.Parent.MiLugar)
 local MiMulita = require(script.Parent.MiMulita)
 local TituloRecortado = require(script.Parent.TituloRecortado)
 local TransicionMancha = require(script.Parent.TransicionMancha)
@@ -50,9 +56,7 @@ local VistaAvatar = require(script.Parent.VistaAvatar)
 
 local Remotos = ReplicatedStorage:WaitForChild("Remotos")
 local AccionSala = Remotos:WaitForChild("AccionSala") :: RemoteEvent
-local VotarModo = Remotos:WaitForChild("VotarModo") :: RemoteEvent
 local ElegirMulita = Remotos:WaitForChild("ElegirMulita") :: RemoteEvent
-local EstadoPartida = ReplicatedStorage:WaitForChild("EstadoPartida")
 
 local jugador = Players.LocalPlayer
 local Estilo = ConfiguracionInterfaz.Menu
@@ -189,10 +193,11 @@ type Fila = {
 	escala: UIScale,
 }
 local filas: { Fila } = {}
-local MAXIMO_FILAS = math.max(#FilasOpciones.lista, #ConfiguracionPista.Pistas + 2, #ConfiguracionMulitas.Orden, 4)
+local MAXIMO_FILAS = math.max(#FilasOpciones.lista, #ConfiguracionMulitas.Orden, 5)
 
 local seleccionar: (indice: number, conMouse: boolean?) -> ()
 local elegir: (indice: number) -> ()
+local ajustarTitulo: () -> ()
 
 for i = 1, MAXIMO_FILAS do
 	local boton = Instance.new("TextButton")
@@ -256,6 +261,33 @@ end
 
 -- El título de arriba (se crea de nuevo en cada pantalla: tiene sus letras).
 local titulo: TituloRecortado.Titulo? = nil
+
+-- El aviso corto de abajo ("te saliste de la próxima carrera").
+local aviso = EstiloRecortes.recorte("Aviso", Colores.Blanco, UDim2.fromScale(0.4, 0.07), pantalla)
+aviso.soporte.AnchorPoint = Vector2.new(0.5, 1)
+aviso.soporte.Position = UDim2.new(0.5, 0, 1, -20)
+aviso.soporte.Rotation = -2
+aviso.soporte.ZIndex = 12
+aviso.sombra.ZIndex = 12
+aviso.cara.ZIndex = 13
+aviso.soporte.Visible = false
+do
+	local t = EstiloRecortes.texto("Texto", Estilo.AvisoRetiro, Colores.Negro, aviso.cara)
+	t.Position = UDim2.fromScale(0.05, 0.12)
+	t.Size = UDim2.fromScale(0.9, 0.76)
+	t.ZIndex = 14
+end
+local numeroAviso = 0
+local function avisarRetiro()
+	numeroAviso += 1
+	local este = numeroAviso
+	aviso.soporte.Visible = true
+	task.delay(Estilo.DuracionAviso, function()
+		if numeroAviso == este then
+			aviso.soporte.Visible = false
+		end
+	end)
+end
 
 pantalla.Parent = jugador:WaitForChild("PlayerGui")
 
@@ -373,6 +405,26 @@ local function crearCopa(): Dibujo
 	return nuevoDibujo(m, 0, "girar", {})
 end
 
+-- La tienda: una bolsa de monedas atada, con monedas apiladas al lado.
+local function crearBolsa(): Dibujo
+	local m = Instance.new("Model")
+	m.Name = "Tienda"
+	-- Negra: el fondo de esta opción es rojo y una bolsa roja no se vería.
+	pieza(m, Vector3.new(3.2, 3.2, 3.2), CFrame.new(0, 1.8, 0), Colores.Negro, Enum.PartType.Ball)
+	-- El cuello atado (una cinta blanca) y la boca de la bolsa.
+	pieza(m, Vector3.new(1.3, 0.5, 1.3), CFrame.new(0, 3.45, 0), Colores.Blanco)
+	pieza(m, Vector3.new(1.9, 0.7, 1.9), CFrame.new(0, 3.9, 0) * CFrame.Angles(0, math.rad(45), 0), Colores.Negro)
+	-- El signo de la moneda en el frente (blanco sobre negro).
+	pieza(m, Vector3.new(0.3, 1.4, 0.3), CFrame.new(0, 1.9, 1.55), Colores.Blanco)
+	pieza(m, Vector3.new(0.9, 0.25, 0.3), CFrame.new(0, 2.3, 1.55), Colores.Blanco)
+	pieza(m, Vector3.new(0.9, 0.25, 0.3), CFrame.new(0, 1.5, 1.55), Colores.Blanco)
+	-- Las monedas: amarillas como la copa (son premio).
+	for i = 0, 3 do
+		pieza(m, Vector3.new(0.25, 1.3, 1.3), CFrame.new(2.4, 0.15 + i * 0.28, 0.4) * CFrame.Angles(0, 0, math.rad(90)), Colores.Amarillo, Enum.PartType.Cylinder)
+	end
+	return nuevoDibujo(m, 0, "girar", {})
+end
+
 local function crearRueda(): Dibujo
 	local m = Instance.new("Model")
 	m.Name = "Rueda"
@@ -411,7 +463,8 @@ local function crearTuMula(): Dibujo
 end
 
 -- Uno por opción del menú principal, en el mismo orden.
-local dibujos: { Dibujo } = { crearCarreta(), crearCopa(), crearTuMula(), crearRueda() }
+local INDICE_TU_MULA = 2
+local dibujos: { Dibujo } = { crearCarreta(), crearTuMula(), crearBolsa(), crearCopa(), crearRueda() }
 local dibujoActual = 0
 
 -- Pone cada dibujo visible en su lugar. Corre solo con el menú abierto.
@@ -427,7 +480,7 @@ local function colocarDibujos(dt: number)
 		end
 		local giro = math.rad(d.giroBase)
 		local salto = 0
-		if d.tipo == "girar" and d.modelo.Name == "Copa" and not quieto then
+		if d.tipo == "girar" and (d.modelo.Name == "Copa" or d.modelo.Name == "Tienda") and not quieto then
 			giro += math.rad(Estilo.Giro3D) * tiempo
 		elseif d.tipo == "carreta" and not quieto then
 			-- Galopa: sube y baja un poquito.
@@ -498,11 +551,24 @@ local elegida = 1
 -- "principal" o el nombre de la pantalla de adentro.
 local enPantalla = "principal"
 
+-- El tamaño de la pantalla. Recién entrado al juego la cámara puede decir
+-- un tamaño falso (1 x 1): ahí se usa uno común.
+local function tamanoPantalla(): Vector2
+	local camara = Workspace.CurrentCamera
+	local tamano = if camara ~= nil then camara.ViewportSize else Vector2.zero
+	return if tamano.Y < 100 then Vector2.new(1280, 720) else tamano
+end
+
 -- Mide las filas con el alto real de la pantalla: nunca menos que un dedo.
+-- En el menú principal, además, que entren todas sin desplazar.
 local function altoDeFila(): (number, number)
-	local alto = if Workspace.CurrentCamera ~= nil then (Workspace.CurrentCamera :: Camera).ViewportSize.Y else 720
+	local alto = tamanoPantalla().Y
 	local fraccion = if enPantalla == "principal" then Estilo.AltoOpcion else Estilo.AltoFila
-	local fila = math.max(Estilo.AltoMinimo, math.floor(alto * fraccion))
+	local fila = math.floor(alto * fraccion)
+	if enPantalla == "principal" and #items > 0 and lista.AbsoluteSize.Y > 100 then
+		fila = math.min(fila, math.floor((lista.AbsoluteSize.Y - 16) / (#items * 1.2)))
+	end
+	fila = math.max(Estilo.AltoMinimo, fila)
 	return fila, math.floor(fila * 0.2)
 end
 
@@ -599,12 +665,24 @@ end
 
 function elegir(indice: number)
 	local item = items[indice]
-	if item == nil or TransicionMancha.cruzando() then
+	-- Con la tienda o las misiones abiertas encima, el menú no responde.
+	if item == nil or TransicionMancha.cruzando() or MiLugar.hayPanelAbierto() then
 		return
 	end
 	seleccionar(indice, true)
 	item.alTocar()
 	refrescar()
+end
+
+-- Achica el título si no entra en la mancha (también al girar el celular).
+function ajustarTitulo()
+	local t = titulo
+	local escala = if t ~= nil then t.marco:FindFirstChildOfClass("UIScale") else nil
+	if t == nil or escala == nil then
+		return
+	end
+	local tamano = tamanoPantalla()
+	escala.Scale = math.min(1, tamano.X * (Estilo.AnchoMancha - 0.08) / t.ancho, tamano.Y * 0.12 / t.alto)
 end
 
 -- Muestra una lista (con su título) y la hace entrar escalonada.
@@ -614,7 +692,6 @@ local function mostrar(nuevos: { Item }, textoTitulo: string)
 	if titulo ~= nil then
 		titulo.destruir()
 	end
-	local altoPantalla = if Workspace.CurrentCamera ~= nil then (Workspace.CurrentCamera :: Camera).ViewportSize else Vector2.new(1280, 720)
 	local nuevoTitulo = TituloRecortado.crear(textoTitulo, Estilo.AltoTitulo, pantalla)
 	-- Debajo de la barra de Roblox (la pantalla la ignora para tapar todo).
 	nuevoTitulo.marco.Position = UDim2.new(0.035, 0, 0, math.max(GuiService.TopbarInset.Height, 56) + 6)
@@ -623,9 +700,9 @@ local function mostrar(nuevos: { Item }, textoTitulo: string)
 	-- Se achica si no entra en la mancha (o en el alto que le toca).
 	-- (Cada título trae su UIScale: se destruye junto con él.)
 	local escalaTitulo = Instance.new("UIScale")
-	escalaTitulo.Scale = math.min(1, altoPantalla.X * (Estilo.AnchoMancha - 0.08) / nuevoTitulo.ancho, altoPantalla.Y * 0.12 / nuevoTitulo.alto)
 	escalaTitulo.Parent = nuevoTitulo.marco
 	titulo = nuevoTitulo
+	ajustarTitulo()
 	disponer()
 	refrescar()
 	lista.CanvasPosition = Vector2.zero
@@ -647,59 +724,6 @@ local function mostrar(nuevos: { Item }, textoTitulo: string)
 end
 
 -- ── Las pantallas ──
-
-local function voto(atributo: string, valor: string): string
-	return if jugador:GetAttribute(atributo) == valor then " · TU VOTO" else ""
-end
-
-local itemListo: Item = {
-	texto = function(): string
-		return if jugador:GetAttribute("Respuesta") == "Va" then "¡VAS! · ME SALGO" else "¡ME APUNTO!"
-	end,
-	alTocar = function()
-		AccionSala:FireServer("Responder", if jugador:GetAttribute("Respuesta") == "Va" then "NoVa" else "Va")
-	end,
-}
-
-local function pantallaCorrer(): { Item }
-	local lista: { Item } = {
-		itemListo,
-		{
-			texto = function(): string
-				return "VOTAR CARRERA" .. voto("VotoModo", "Carrera")
-			end,
-			alTocar = function()
-				VotarModo:FireServer("Carrera")
-			end,
-		},
-	}
-	for _, pista in ConfiguracionPista.Pistas do
-		local nombre = pista.Nombre
-		table.insert(lista, {
-			texto = function(): string
-				return "PISTA: " .. mayusculas(nombre) .. voto("VotoPista", nombre)
-			end,
-			alTocar = function()
-				AccionSala:FireServer("Pista", nombre)
-			end,
-		})
-	end
-	return lista
-end
-
-local function pantallaCopa(): { Item }
-	return {
-		{
-			texto = function(): string
-				return "VOTAR LA COPA (4 PISTAS)" .. voto("VotoModo", "Copa")
-			end,
-			alTocar = function()
-				VotarModo:FireServer("Copa")
-			end,
-		},
-		itemListo,
-	}
-end
 
 local function pantallaMula(): { Item }
 	local lista: { Item } = {}
@@ -741,21 +765,16 @@ local function entrar(nombre: string, textoTitulo: string, armar: () -> { Item }
 	end)
 end
 
+-- Se define más abajo (cierra el menú): IR A LA PISTA lo necesita antes.
+local irALaPista: () -> ()
+
 principal = {
 	{
 		texto = function(): string
-			return "CORRER"
+			return "IR A LA PISTA"
 		end,
 		alTocar = function()
-			entrar("Correr", "¡A CORRER!", pantallaCorrer)
-		end,
-	},
-	{
-		texto = function(): string
-			return "COPA"
-		end,
-		alTocar = function()
-			entrar("Copa", "LA COPA", pantallaCopa)
+			irALaPista()
 		end,
 	},
 	{
@@ -768,6 +787,22 @@ principal = {
 	},
 	{
 		texto = function(): string
+			return "TIENDA"
+		end,
+		alTocar = function()
+			MiLugar.abrirPanel("Tienda")
+		end,
+	},
+	{
+		texto = function(): string
+			return "MISIONES"
+		end,
+		alTocar = function()
+			MiLugar.abrirPanel("Misiones")
+		end,
+	},
+	{
+		texto = function(): string
 			return "OPCIONES"
 		end,
 		alTocar = function()
@@ -775,6 +810,8 @@ principal = {
 		end,
 	},
 }
+-- Las pantallas de adentro, con el número de su opción (para volver a ella).
+local OPCION_DE: { [string]: number } = { Mula = 2, Opciones = 5 }
 
 -- ═════════════════════════════════════════════════════════════════════════════
 -- Abrir, cerrar y los controles
@@ -847,35 +884,58 @@ local function enlazarControles()
 	end, false, PRIORIDAD, Enum.KeyCode.Backspace, Enum.KeyCode.ButtonB)
 end
 
-local function abrir()
-	if abierto or TransicionMancha.cruzando() then
+-- Lo que se hace al quedar abierto (con o sin la mancha de transición).
+local function encender()
+	-- Tu mula puede haber cambiado (otra mulita, otra skin): se copia de
+	-- nuevo cada vez que se abre.
+	dibujos[INDICE_TU_MULA].modelo:Destroy()
+	dibujos[INDICE_TU_MULA] = crearTuMula()
+	pantalla.Enabled = true
+	tiempo = 0
+	conexionCuadro = RunService.RenderStepped:Connect(colocarDibujos)
+	irAPrincipal()
+end
+
+-- "deUna" = sin la mancha de transición (al entrar al juego: así no se ve
+-- el corral ni un salto de la cámara antes del menú).
+local function abrir(deUna: boolean?)
+	if abierto or TransicionMancha.cruzando() or MiLugar.corriendo() then
 		return
 	end
 	abierto = true
+	-- Volver al menú estando apuntado te saca de la próxima carrera (lo hace
+	-- el servidor al cambiar de lugar): se avisa.
+	if jugador:GetAttribute("Respuesta") == "Va" then
+		avisarRetiro()
+	end
+	AccionSala:FireServer("Lugar", "Menu")
 	-- Que el mando no quede marcando un botón de atrás del menú.
 	GuiService.SelectedObject = nil
 	enlazarControles()
-	TransicionMancha.cruzar(function()
-		-- Tu mula puede haber cambiado (otra mulita, otra skin): se copia de
-		-- nuevo cada vez que se abre.
-		dibujos[3].modelo:Destroy()
-		dibujos[3] = crearTuMula()
-		pantalla.Enabled = true
-		tiempo = 0
-		conexionCuadro = RunService.RenderStepped:Connect(colocarDibujos)
-		irAPrincipal()
-	end)
+	if deUna then
+		encender()
+	else
+		TransicionMancha.cruzar(encender)
+	end
 end
 
+-- Cerrar el menú es ir a la pista: vuelves al corral.
 local function cerrar()
 	if not abierto or TransicionMancha.cruzando() then
 		return
 	end
+	MiLugar.cerrarPanelAbierto()
+	AccionSala:FireServer("Lugar", "Lobby")
 	TransicionMancha.cruzar(apagar, true)
 end
+irALaPista = cerrar
 
 function atras()
 	if TransicionMancha.cruzando() then
+		return
+	end
+	-- Primero se cierra la tienda o las misiones, si están abiertas encima.
+	if MiLugar.cerrarPanelAbierto() then
 		return
 	end
 	if enPantalla == "principal" then
@@ -885,12 +945,11 @@ function atras()
 		TransicionMancha.cruzar(function()
 			irAPrincipal()
 			-- Vuelve con la opción de la que saliste elegida.
-			for i, nombre in { "Correr", "Copa", "Mula", "Opciones" } do
-				if nombre == volverA then
-					elegida = i
-					pintarElegida(false)
-					cambiarDibujo(i, 1)
-				end
+			local i = OPCION_DE[volverA]
+			if i ~= nil then
+				elegida = i
+				pintarElegida(false)
+				cambiarDibujo(i, 1)
 			end
 		end, true)
 	end
@@ -923,26 +982,33 @@ do
 	t.Size = UDim2.fromScale(0.84, 0.76)
 end
 pantallaBoton.Parent = jugador:WaitForChild("PlayerGui")
-botonMenu.Activated:Connect(abrir)
+botonMenu.Activated:Connect(function()
+	abrir()
+end)
 
--- El menú es del lobby: fuera de él (o en la práctica), ni botón ni menú.
-local function enLobby(): boolean
-	return EstadoPartida:GetAttribute("Fase") == Nombres.Fases.Lobby and jugador:GetAttribute("EnPractica") ~= true
-end
-local function revisarFase()
-	pantallaBoton.Enabled = enLobby()
-	if abierto and not enLobby() then
-		-- Empieza la carrera: se cierra de una, sin transición.
+-- El botón MENÚ está en el corral, sin correr (también mientras otros
+-- corren: una carrera ajena no cierra ni abre nada).
+local function revisarLugar()
+	pantallaBoton.Enabled = MiLugar.enLobby()
+	if abierto and MiLugar.corriendo() then
+		-- No debería pasar (en el menú no corres): se cierra de una.
 		apagar()
 	end
 end
-EstadoPartida:GetAttributeChangedSignal("Fase"):Connect(revisarFase)
-jugador:GetAttributeChangedSignal("EnPractica"):Connect(revisarFase)
-revisarFase()
+MiLugar.alCambiar(revisarLugar)
+revisarLugar()
 
--- M o Select abren y cierran. Fuera del lobby la tecla sigue de largo.
+-- Si el servidor te pone en el corral con el menú abierto (por ejemplo, al
+-- pedir la práctica desde OPCIONES), el menú se cierra.
+jugador:GetAttributeChangedSignal("Lugar"):Connect(function()
+	if abierto and jugador:GetAttribute("Lugar") == "Lobby" and not TransicionMancha.cruzando() then
+		TransicionMancha.cruzar(apagar, true)
+	end
+end)
+
+-- M o Select abren y cierran. Corriendo, la tecla sigue de largo.
 ContextActionService:BindAction("MenuAbrir", function(_, estado)
-	if not enLobby() then
+	if MiLugar.corriendo() then
 		return Enum.ContextActionResult.Pass
 	end
 	if estado == Enum.UserInputState.Begin then
@@ -967,8 +1033,12 @@ local function alCambiarTamano()
 	if abierto then
 		disponer()
 		pintarElegida(false)
+		ajustarTitulo()
 	end
 end
 if Workspace.CurrentCamera ~= nil then
 	(Workspace.CurrentCamera :: Camera):GetPropertyChangedSignal("ViewportSize"):Connect(alCambiarTamano)
 end
+
+-- Al entrar al juego el menú se abre solo, de una (sin transición).
+abrir(true)

@@ -13,12 +13,11 @@ local RunService = game:GetService("RunService")
 local ConfiguracionInterfaz = require(ReplicatedStorage.Compartido.ConfiguracionInterfaz)
 local ConfiguracionMulitas = require(ReplicatedStorage.Compartido.ConfiguracionMulitas)
 local ElementosInterfaz = require(script.Parent.ElementosInterfaz)
+local MiLugar = require(script.Parent.MiLugar)
 local MiMulita = require(script.Parent.MiMulita)
-local Nombres = require(ReplicatedStorage.Compartido.Nombres)
 local EscalaInterfaz = require(script.Parent.EscalaInterfaz)
 
 local Estilo = ConfiguracionInterfaz.Selector
-local EstadoPartida = ReplicatedStorage:WaitForChild("EstadoPartida")
 local ElegirMulita = ReplicatedStorage:WaitForChild("Remotos"):WaitForChild("ElegirMulita") :: RemoteEvent
 
 local mulita: BasePart? = nil
@@ -121,7 +120,8 @@ for orden, nombre in ConfiguracionMulitas.Orden do
 end
 
 RunService.RenderStepped:Connect(function()
-	columna.Visible = EstadoPartida:GetAttribute("Fase") == Nombres.Fases.Lobby
+	-- En el corral, sin correr (también mientras otros corren).
+	columna.Visible = MiLugar.enLobby()
 	local m = mulita
 	local elegida = if m ~= nil then m:GetAttribute("Modelo") else nil
 	for nombre, borde in bordes do

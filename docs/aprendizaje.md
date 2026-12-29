@@ -1324,3 +1324,21 @@ Humanoid del avatar) vuelve a prender `CanCollide`.
 **CanQuery solo vale con CanCollide apagado**: una pieza que choca la ven
 los rayos aunque tenga `CanQuery = false`. Las barreras invisibles de los
 muros chocan, así que los rayos sí las ven.
+
+## Vigesimoctava tanda — cómo se entra a una carrera
+
+- **Atributo como "estado" que decide el servidor**: el jugador pide
+  ("¡ME APUNTO!", "voy al menú") por un RemoteEvent, y el servidor revisa y
+  escribe el atributo ("Respuesta", "Lugar"). Los clientes solo leen. Así
+  nadie puede apuntarse corriendo ni votar desde el menú.
+- **Depender del jugador y no de la fase**: si una pantalla se cierra
+  "cuando la fase no es Lobby", una carrera ajena te la cierra. Mirando
+  "¿estoy corriendo yo?" (atributo "Corriendo") cada uno sigue con lo suyo.
+- **ViewportSize falso al cargar**: recién entrado al juego,
+  `Camera.ViewportSize` puede valer 1 x 1. Lo que se mide con él (tamaños de
+  letra, escalas) hay que volver a medirlo cuando cambia
+  (`GetPropertyChangedSignal("ViewportSize")`) o usar un tamaño común
+  mientras tanto.
+- **DisplayOrder**: el número que decide qué ScreenGui se dibuja encima. Se
+  puede cambiar en vivo: la tienda sube encima del menú cuando se abre desde
+  él y vuelve a bajar al cerrarse.

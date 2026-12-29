@@ -2027,3 +2027,15 @@ Probado en Studio (1 jugador): 20 s en el lobby sin responder → no hay
 cuenta; apuntarse → cuenta de 20 s; retirarse → se cancela; apuntarse y
 votar pista → baja a 3 s y larga en el Glaciar; al largar se borran
 respuesta y voto; corriendo, el servidor no acepta respuestas ni votos.
+
+**Paso 2, el menú al entrar** — decisiones (146). Capturas en
+`docs/capturas/32/`. Probado en Studio (1 jugador, teclado de verdad):
+el menú se abre solo al cargar; 2 minutos quieto en el menú → ninguna
+carrera; con el menú abierto, W/D/A/flecha no mueven la mula; TIENDA abre
+la tienda encima del menú y Retroceso la cierra; IR A LA PISTA lleva al
+corral; apuntado y M → aviso "TE SALISTE DE LA PRÓXIMA CARRERA", la
+respuesta se borra y la cuenta se cancela; la práctica de la primera vez
+(simulada quitando "Practica" de las ayudas) no empieza en el menú y sí al
+llegar al corral. Una vez Retroceso con la tienda abierta cerró también el
+menú y no se pudo repetir: queda a revisar. MISIONES no se abrió a mano
+(usa el mismo código que la tienda).

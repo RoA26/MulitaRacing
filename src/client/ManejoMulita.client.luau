@@ -24,6 +24,7 @@ local ConfiguracionControles = require(ReplicatedStorage.Compartido.Configuracio
 local ConfiguracionPista = require(ReplicatedStorage.Compartido.ConfiguracionPista)
 local ControlesTactiles = require(script.Parent.ControlesTactiles)
 local ManejoArcade = require(ReplicatedStorage.Compartido.ManejoArcade)
+local MiLugar = require(script.Parent.MiLugar)
 local MiMulita = require(script.Parent.MiMulita)
 local Mulitas = require(ReplicatedStorage.Compartido.Mulitas)
 local PreferenciasManejo = require(script.Parent.PreferenciasManejo)
@@ -169,6 +170,12 @@ local function alSimular(dt: number)
 	-- vuelves a manejar tú.
 	if Mulitas.efectoActivo(m, "TapadoHasta") then
 		giro = giroHaciaPista(m)
+	end
+
+	-- En el menú la mulita no se mueve: las teclas son del menú (y en el
+	-- celular dejaría de acelerar sola).
+	if MiLugar.enMenu() then
+		giro, acelerar, frenar = 0, false, false
 	end
 
 	local entradas: ManejoArcade.Entradas = {

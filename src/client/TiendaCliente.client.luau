@@ -13,12 +13,11 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local ConfiguracionInterfaz = require(ReplicatedStorage.Compartido.ConfiguracionInterfaz)
 local ConfiguracionTienda = require(ReplicatedStorage.Compartido.ConfiguracionTienda)
 local ElementosInterfaz = require(script.Parent.ElementosInterfaz)
-local Nombres = require(ReplicatedStorage.Compartido.Nombres)
 local EscalaInterfaz = require(script.Parent.EscalaInterfaz)
+local MiLugar = require(script.Parent.MiLugar)
 
 local Estilo = ConfiguracionInterfaz.Tienda
 local jugador = Players.LocalPlayer
-local EstadoPartida = ReplicatedStorage:WaitForChild("EstadoPartida")
 local Remotos = ReplicatedStorage:WaitForChild("Remotos")
 local ComprarSkin = Remotos:WaitForChild("ComprarSkin") :: RemoteEvent
 local EquiparSkin = Remotos:WaitForChild("EquiparSkin") :: RemoteEvent
@@ -190,12 +189,29 @@ mensaje.LayoutOrder = filasTotales + 1
 
 local cerrar = boton("Cerrar", "Cerrar", UDim2.fromOffset(Estilo.AnchoBotonFila, Estilo.AltoMonedas + 6), Estilo.ColorBoton, panel)
 cerrar.LayoutOrder = filasTotales + 2
-cerrar.Activated:Connect(function()
+-- Abierta desde el menú, la pantalla sube encima de él; al cerrar, baja.
+local function cerrarPanel()
 	panel.Visible = false
-end)
+	pantalla.DisplayOrder = ConfiguracionInterfaz.Capas.Poder
+end
+cerrar.Activated:Connect(cerrarPanel)
 botonTienda.Activated:Connect(function()
-	panel.Visible = not panel.Visible
+	if panel.Visible then
+		cerrarPanel()
+	else
+		panel.Visible = true
+	end
 end)
+MiLugar.registrarPanel("Tienda", {
+	abrir = function()
+		pantalla.DisplayOrder = ConfiguracionInterfaz.Capas.SobreMenu
+		panel.Visible = true
+	end,
+	cerrar = cerrarPanel,
+	abierto = function(): boolean
+		return panel.Visible
+	end,
+})
 
 -- ── Actualizar ───────────────────────────────────────────────────────────────
 local function actualizar()
@@ -237,16 +253,16 @@ for _, atributo in { "Monedas", "Skins", "SkinEquipada", "DatosGuardables" } do
 end
 actualizar()
 
--- La tienda solo está en el lobby (en carrera se cierra sola).
-local function alCambiarFase()
-	local enLobby = EstadoPartida:GetAttribute("Fase") == Nombres.Fases.Lobby
-	botonTienda.Visible = enLobby
-	if not enLobby then
-		panel.Visible = false
+-- El botón está en el corral; la tienda se puede abrir también desde el
+-- menú. Corriendo se cierra sola (una carrera ajena no la cierra).
+local function alCambiarLugar()
+	botonTienda.Visible = MiLugar.enLobby()
+	if MiLugar.corriendo() then
+		cerrarPanel()
 	end
 end
-EstadoPartida:GetAttributeChangedSignal("Fase"):Connect(alCambiarFase)
-alCambiarFase()
+MiLugar.alCambiar(alCambiarLugar)
+alCambiarLugar()
 
 -- Mensajes del servidor ("Te faltan monedas", "¡Compraste Menta!").
 local numeroMensaje = 0
