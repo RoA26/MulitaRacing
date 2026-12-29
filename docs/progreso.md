@@ -2163,3 +2163,28 @@ instante detenido?, ¿el tercero pega más?) y decir si marea.
 **Paso 3, pesos** — decisiones (160). MaxSpeed baja, Vive200 entra a
 Fuertes, el caldero de adelante sube a 17. Fuertes: 1.º 24 %, 4.º 56 %,
 8.º 75 %.
+
+**Cierre de cola_07 — resumen**
+- Johnatan reemplaza al Martillo del Trueno: el mazo marca al de adelante,
+  cuenta 3-2-1 y el rayo lo tumba, salvo que lleve un turbo de +30. La IA
+  se escapó 10 de 24 veces.
+- Vive200: rachas de galope sin estamina, niveles 30 a 60 y la cámara con
+  tensión, disparo y estirón. Los niveles altos se bajaron para que una
+  racha perfecta no pase de 7 s (saca 7,0 s; a medias 3,9 s; MaxSpeed
+  3,0 s).
+- Pesos: Vive200 entra a Fuertes y el caldero de adelante sube a 17.
+- Carreras completas con 7 IA en Glaciar (12 Vive200 y 9 Johnatan
+  forzados) y en Pradera (3 Vive200 solos), sin errores en la consola.
+- FPS en Glaciar, misma calidad: antes 50,9; ahora 49,4 normal y 51,0 con
+  dos Vive200 activos. Diferencia dentro del ruido (±1).
+- Correcciones mirando capturas: la herradura del mazo se leía "CO", el
+  número de la cuenta era chico, el "×3" tapaba el círculo del galope, las
+  líneas del estirón eran tenues y se eligió el eje X para la
+  deformación.
+- Sin probar: la pausa de GO BEYOND en Studio, la primera persona, los
+  efectos reducidos, el botón táctil, que te marque Johnatan a ti y
+  escaparte galopando.
+- Para probar en persona: el ritmo de Vive200 con teclado de verdad (¿se
+  siente el instante detenido?, ¿marea?) y escaparse de Johnatan.
+- Studio se cerró solo una vez al empezar Play; se volvió a abrir el
+  lugar y siguió todo bien.
