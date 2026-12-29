@@ -1438,3 +1438,24 @@ y cambiarla si no convence.
       conductores 48,0 / 49,0 / 50,8, o sea la misma media. Una medición
       suelta antes/después dio 52 → 49, pero la diferencia entre
       corridas de Studio es así de grande; el A/B es lo que vale.
+
+150. **El pique como pasiva** (prompt del pique, pasos 1 y 2, un solo commit
+     porque la carga y la espera corta van en las mismas líneas de
+     ControlGalope):
+    - Al activarse, la carga vuelve a 0 enseguida (no se queda en 100
+      mientras dura). Lo que se ve "vaciándose" lo calcula la pantalla con
+      PiqueHasta.
+    - Lo que sobra al pasar de 100 no se guarda.
+    - Un galope perdido no suma y tampoco quita el "pelero": no es un
+      galope que haya cargado.
+    - La espera que ya corría al activarse es la del galope que lo activó:
+      queda en la mitad, contada desde que termina su turbo.
+    - "Tiempo real entre galopes a la mitad" se mide desde que termina el
+      turbo (el turbo no cambia): de 2,9 s a 1,5 s con un galope justo de
+      estamina (prueba en ReglasPique.prueba.luau).
+    - La IA usa el mismo código (ControlGalope) y lee los mismos atributos,
+      pero solo galopa en las rectas: en Pradera su tiempo medio entre
+      galopes no bajó (6,8 s sin pique, 7,3 s con pique, 7 muestras).
+      Igual carga y mete el pique: 2, 2, 2, 2, 1, 0 y 0 piques por IA.
+    - Nuevo atributo PiquePelero (además de PiqueCarga y PiqueHasta), para
+      que la pantalla sepa si fue "¡DEJÓ EL PELERO!".

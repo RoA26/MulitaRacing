@@ -545,6 +545,10 @@ end
 
 local function terminarCarrera(cortadaPorJugadores: boolean)
 	ponerFase(Nombres.Fases.Fin, ahora() + ConfiguracionCarrera.TiempoPantallaFinal)
+	-- El pique se borra al terminar (no pasa de una carrera a otra).
+	for piloto in participantes do
+		ControlGalope.borrarPique(piloto)
+	end
 	-- A TODOS los clientes, también a quienes miraban desde el lobby.
 	ultimosResultados = armarResultadosYPagar()
 	ResultadosCarrera:FireAllClients(ultimosResultados)

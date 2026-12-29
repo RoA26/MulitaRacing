@@ -29,6 +29,7 @@ local Pilotos = require(script.Parent.Pilotos)
 local RegistroVelocidad = require(script.Parent.RegistroVelocidad)
 local ReglasEstamina = require(script.Parent.ReglasEstamina)
 local ReglasGalope = require(script.Parent.ReglasGalope)
+local ReglasPique = require(script.Parent.ReglasPique)
 local ServicioMulitas = require(script.Parent.ServicioMulitas)
 
 type Piloto = Pilotos.Piloto
@@ -36,6 +37,7 @@ type Piloto = Pilotos.Piloto
 local Estamina = ConfiguracionMulita.Estamina
 local Galope = ConfiguracionMulita.Galope
 local SuperTurbo = ConfiguracionMulita.SuperTurbo
+local Pique = ConfiguracionMulita.Pique
 
 local Remotos = ReplicatedStorage:WaitForChild("Remotos")
 local IniciarGalope = Remotos:WaitForChild("IniciarGalope") :: RemoteEvent
@@ -53,6 +55,10 @@ type EstadoGalope = {
 	velocidadExtra: number,
 	-- Antes de esta hora no se puede empezar otro galope.
 	esperaHasta: number,
+	-- La carga del pique (ver ReglasPique).
+	pique: ReglasPique.Estado,
+	-- ¿El último pique se cargó solo con perfectos?
+	piquePelero: boolean,
 }
 
 local estados: { [Piloto]: EstadoGalope? } = {}
@@ -122,6 +128,40 @@ local function ponerEstela(mulita: BasePart, duracion: number)
 	end)
 end
 
+-- La espera entre galopes: a la mitad con el pique activo.
+local function esperaEntreGalopes(estado: EstadoGalope, t: number): number
+	return ReglasPique.espera(Galope.EsperaEntreGalopes, ReglasPique.activo(estado.pique, t), Pique)
+end
+
+-- Publica la carga y el pique en la mulita. PiquePelero va antes que
+-- PiqueHasta: quien vea cambiar PiqueHasta ya sabe si fue con pelos.
+local function publicarPique(piloto: Piloto, estado: EstadoGalope)
+	local mulita = ServicioMulitas.obtener(piloto)
+	if mulita ~= nil then
+		ponerAtributo(mulita, "PiqueCarga", estado.pique.carga)
+		if mulita:GetAttribute("PiquePelero") ~= estado.piquePelero then
+			mulita:SetAttribute("PiquePelero", estado.piquePelero)
+		end
+		ponerAtributo(mulita, "PiqueHasta", estado.pique.hasta)
+	end
+end
+
+-- Suma el galope a la carga del pique; si se llena, se activa.
+local function cargarPique(piloto: Piloto, estado: EstadoGalope, resultado: string, t: number)
+	local nuevo, seActivo, pelero = ReglasPique.sumar(estado.pique, resultado, t, Pique)
+	estado.pique = nuevo
+	if seActivo then
+		estado.piquePelero = pelero
+		-- La espera que ya corría (la de este galope, que se cuenta desde que
+		-- termina su turbo) también queda a la mitad.
+		estado.esperaHasta = math.min(estado.esperaHasta, estado.turboTerminaEn + esperaEntreGalopes(estado, t))
+		RegistroVelocidad.anotar(piloto, if pelero then "pique (dejó el pelero)" else "pique")
+		-- Misiones ("mete el pique").
+		EventosProgreso.avisar(piloto.jugador, "Pique")
+	end
+	publicarPique(piloto, estado)
+end
+
 -- ── Paso 1: empezar el galope ───────────────────────────────────────────────
 -- Pública para que la IA galope con exactamente las mismas reglas.
 function ControlGalope.empezar(piloto: Piloto)
@@ -173,7 +213,7 @@ function ControlGalope.confirmar(piloto: Piloto)
 		-- Doble toque demasiado rápido, o demasiado tarde (normalmente el bucle de
 		-- abajo ya lo habría dado por perdido, pero el mensaje pudo llegar justo
 		-- entre dos vueltas del bucle). La estamina ya se cobró al empezar.
-		estado.esperaHasta = t + Galope.EsperaEntreGalopes
+		estado.esperaHasta = t + esperaEntreGalopes(estado, t)
 		avisar(piloto, resultado)
 		return
 	end
@@ -192,7 +232,8 @@ function ControlGalope.confirmar(piloto: Piloto)
 		string.format("%s: +%.0f por %.1f s", "galope " .. resultado, extra, duracion)
 	)
 	-- La espera se cuenta desde que TERMINA el turbo, para no poder encadenarlos.
-	estado.esperaHasta = estado.turboTerminaEn + Galope.EsperaEntreGalopes
+	estado.esperaHasta = estado.turboTerminaEn + esperaEntreGalopes(estado, t)
+	cargarPique(piloto, estado, resultado, t)
 	avisar(piloto, resultado)
 end
 
@@ -211,13 +252,16 @@ local function alPasarCuadro(dt: number)
 		local inicio = estado.inicioAnillo
 		if inicio ~= nil and t > inicio + Galope.DuracionAnillo + Galope.TiempoMaximoAtraso then
 			estado.inicioAnillo = nil
-			estado.esperaHasta = t + Galope.EsperaEntreGalopes
+			estado.esperaHasta = t + esperaEntreGalopes(estado, t)
 			avisar(piloto, Nombres.Galope.Perdido)
 		end
 
 		-- No se recarga mientras galopa (ver ReglasEstamina.recargar).
 		local galopando = estado.inicioAnillo ~= nil or t < estado.turboTerminaEn
-		estado.estamina = ReglasEstamina.recargar(estado.estamina, dt, galopando, Estamina)
+		-- Con el pique activo se recarga al doble (como si pasara el doble de
+		-- tiempo).
+		local factor = ReglasPique.factorRecarga(ReglasPique.activo(estado.pique, t), Pique)
+		estado.estamina = ReglasEstamina.recargar(estado.estamina, dt * factor, galopando, Estamina)
 
 		-- Publicamos el estado en la mulita para que el cliente lo vea.
 		-- La estamina va redondeada hacia abajo: alcanza para la barra y cambia
@@ -228,6 +272,10 @@ local function alPasarCuadro(dt: number)
 			ponerAtributo(mulita, "EsperaHasta", estado.esperaHasta)
 			ponerAtributo(mulita, "TurboHasta", estado.turboTerminaEn)
 			ponerAtributo(mulita, "TurboVelocidadExtra", estado.velocidadExtra)
+		end
+		-- Si la mulita se creó de nuevo (cayó del mapa), recupera el pique.
+		if mulita ~= nil and mulita:GetAttribute("PiqueHasta") == nil then
+			publicarPique(piloto, estado)
 		end
 	end
 end
@@ -241,6 +289,8 @@ local function alAgregarPiloto(piloto: Piloto)
 		turboTerminaEn = 0,
 		velocidadExtra = 0,
 		esperaHasta = 0,
+		pique = ReglasPique.nuevo(),
+		piquePelero = false,
 	}
 end
 
@@ -298,6 +348,21 @@ function ControlGalope.reiniciarEstamina(piloto: Piloto)
 	estado.inicioAnillo = nil
 	estado.turboTerminaEn = 0
 	estado.esperaHasta = 0
+	-- El pique empieza en 0 en cada carrera.
+	estado.pique = ReglasPique.nuevo()
+	estado.piquePelero = false
+	publicarPique(piloto, estado)
+end
+
+-- Borra el pique (al terminar la carrera).
+function ControlGalope.borrarPique(piloto: Piloto)
+	local estado = estados[piloto]
+	if estado == nil then
+		return
+	end
+	estado.pique = ReglasPique.nuevo()
+	estado.piquePelero = false
+	publicarPique(piloto, estado)
 end
 
 -- Arranca el control del galope. Se llama una sola vez, desde Principal.

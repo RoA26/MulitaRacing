@@ -287,6 +287,24 @@ local SuperTurbo = {
 	DuracionEstela = 0.6,
 }
 
+-- ── Pique ───────────────────────────────────────────────────────────────────
+-- Una pasiva que se carga galopando (ver ReglasPique). Al llenarse se activa
+-- sola y por un rato se puede galopar el doble de seguido.
+local Pique = {
+	-- La carga va de 0 a Maxima. Cuánto suma cada galope (perdido no suma).
+	Maxima = 100,
+	PorPerfecto = 25,
+	PorDebil = 12,
+	-- Segundos que dura activo.
+	Duracion = 12,
+	-- Con el pique activo: la espera entre galopes se multiplica por esto
+	-- (la mitad) y la estamina se recarga por esto otro (el doble). Hay que
+	-- cambiar las dos: lo que más demora entre galopes es la estamina (35 de
+	-- costo a 12 por segundo son unos 3 s, contra 1,5 s de espera).
+	FactorEspera = 0.5,
+	FactorRecarga = 2,
+}
+
 -- ── Apariencia ──────────────────────────────────────────────────────────────
 -- La caja de choque, igual para todas las mulitas (es invisible: lo que se ve son
 -- las piezas del modelo elegido, ver ConfiguracionMulitas).
@@ -536,6 +554,7 @@ local ConfiguracionMulita = {
 	Galope = table.freeze(Galope),
 	ValidacionVelocidad = table.freeze(ValidacionVelocidad),
 	SuperTurbo = table.freeze(SuperTurbo),
+	Pique = table.freeze(Pique),
 	Apariencia = table.freeze(Apariencia),
 	Fisica = table.freeze(Fisica),
 	Aparicion = table.freeze(Aparicion),
