@@ -66,6 +66,9 @@ local Equilibrio = {
 	-- volando, martillo por caer) puede haber a la vez en la carrera. Si ya
 	-- están todos, el poder no se gasta: queda guardado para después.
 	AtaquesGrandesMaximos = 3,
+	-- Con dos casillas habría el doble de golpes: si ya llevas un poder
+	-- fuerte, en la caja siguiente los fuertes pesan esto (la mitad).
+	FactorFuertesConUno = 0.5,
 }
 
 -- ── Los poderes ──────────────────────────────────────────────────────────────

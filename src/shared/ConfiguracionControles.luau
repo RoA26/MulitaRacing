@@ -13,10 +13,13 @@ local ConfiguracionControles = {
 	--   Reaparecer: volver al último punto de control. Era la R; pasó a
 	--   Retroceso (Backspace) cuando la R quedó para mirar atrás. Está lejos
 	--   de WASD y de las flechas: no se aprieta sin querer.
+	--   CambiarPoder: intercambia el poder activo y el de reserva (al lado
+	--   de la E, que usa el activo).
 	Teclas = table.freeze({
 		CambiarVista = "T",
 		MirarAtras = "R",
 		Reaparecer = "Backspace",
+		CambiarPoder = "Q",
 	}),
 
 	-- ── Mando ──
@@ -27,6 +30,9 @@ local ConfiguracionControles = {
 		ZonaMuerta = 0.2,
 		-- Gatillos: cuánto hay que apretar (0 a 1) para que cuenten.
 		UmbralGatillo = 0.3,
+		-- Intercambiar los poderes: B (en el menú, B es volver; el menú la
+		-- toma con más prioridad mientras está abierto y ahí no se corre).
+		CambiarPoder = "ButtonB",
 	}),
 
 	-- ── Ayuda suave durante un duelo de flechas ──

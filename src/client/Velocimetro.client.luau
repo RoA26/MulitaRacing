@@ -27,6 +27,7 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
+local TweenService = game:GetService("TweenService")
 local Workspace = game:GetService("Workspace")
 
 local ConfiguracionInterfaz = require(ReplicatedStorage.Compartido.ConfiguracionInterfaz)
@@ -287,6 +288,23 @@ nombrePoder.Size = UDim2.fromScale(0.9, 0.56)
 local teclaPoder = EstiloRecortes.texto("Tecla", "", Colores.Amarillo, insigniaPoder.cara)
 teclaPoder.Position = UDim2.fromScale(0.05, 0.62)
 teclaPoder.Size = UDim2.fromScale(0.9, 0.32)
+local casaPoder = insigniaPoder.soporte.Position
+
+-- ── La reserva: una casilla más chica y apagada, encima ──
+local insigniaReserva = EstiloRecortes.recorte("Reserva", Colores.Gris, UDim2.fromOffset(Estilo.AnchoReserva, Estilo.AltoReserva), conjunto)
+insigniaReserva.soporte.AnchorPoint = Vector2.new(0, 1)
+local casaReserva = UDim2.new(0, 6, 1, -(Estilo.AltoEstamina + 18 + Estilo.AltoPoder + Estilo.SeparacionReserva))
+insigniaReserva.soporte.Position = casaReserva
+insigniaReserva.soporte.Rotation = -Estilo.GiroPoder
+insigniaReserva.soporte.Visible = false
+insigniaReserva.cara.BackgroundTransparency = Estilo.TransparenciaReserva
+local nombreReserva = EstiloRecortes.texto("Nombre", "", Colores.Blanco, insigniaReserva.cara)
+nombreReserva.Position = UDim2.fromScale(0.05, 0.08)
+nombreReserva.Size = UDim2.fromScale(0.68, 0.84)
+nombreReserva.TextTransparency = 0.25
+local teclaReserva = EstiloRecortes.texto("Tecla", "Q", Colores.Amarillo, insigniaReserva.cara, true)
+teclaReserva.Position = UDim2.fromScale(0.75, 0.08)
+teclaReserva.Size = UDim2.fromScale(0.22, 0.84)
 
 pantalla.Parent = Players.LocalPlayer:WaitForChild("PlayerGui")
 
@@ -409,21 +427,40 @@ local function pintarPique(m: BasePart?)
 	end
 end
 
-local function pintarPoder(m: BasePart?)
-	local poder = if m ~= nil then m:GetAttribute("Poder") else nil
-	local cargas = if m ~= nil then m:GetAttribute("Cargas") else nil
-	local texto: string? = nil
-	if typeof(poder) == "string" then
-		-- La varilla muestra cuántas cargas le quedan ("×3").
-		texto = if typeof(cargas) == "number" then nombreVisible(poder) .. " ×" .. tostring(cargas) else nombreVisible(poder)
+-- El texto de una casilla: el nombre y, la varilla, sus cargas ("×3").
+local function textoPoder(poder: any, cargas: any): string?
+	if typeof(poder) ~= "string" then
+		return nil
 	end
+	return if typeof(cargas) == "number" then nombreVisible(poder) .. " ×" .. tostring(cargas) else nombreVisible(poder)
+end
+
+local ultimaReserva: string? = nil
+local function pintarPoder(m: BasePart?)
+	local texto = textoPoder(if m ~= nil then m:GetAttribute("Poder") else nil, if m ~= nil then m:GetAttribute("Cargas") else nil)
+	local reserva = textoPoder(if m ~= nil then m:GetAttribute("PoderReserva") else nil, if m ~= nil then m:GetAttribute("CargasReserva") else nil)
 	-- El botón cambia si agarras el mando: se revisa siempre (es barato).
 	local tecla = Dispositivo.elegir({ teclado = "E para usar", mando = "X para usar", tactil = "Toca PODER" })
-	if texto == ultimoPoder and teclaPoder.Text == tecla then
+	local teclaCambio = Dispositivo.elegir({ teclado = "Q", mando = "B", tactil = "⇄" })
+	if texto == ultimoPoder and reserva == ultimaReserva and teclaPoder.Text == tecla and teclaReserva.Text == teclaCambio then
 		return
 	end
+	-- ¿Se cruzaron? (el activo de ahora era la reserva, y al revés)
+	local cruce = texto ~= nil and reserva ~= nil and texto == ultimaReserva and reserva == ultimoPoder
 	local nuevo = texto ~= nil and ultimoPoder == nil
 	ultimoPoder = texto
+	ultimaReserva = reserva
+	insigniaReserva.soporte.Visible = reserva ~= nil
+	nombreReserva.Text = reserva or ""
+	teclaReserva.Text = teclaCambio
+	if cruce and not PreferenciasEfectos.reducidos() then
+		-- Cada una sale desde el lugar de la otra y llega a la suya.
+		insigniaPoder.soporte.Position = casaReserva
+		insigniaReserva.soporte.Position = casaPoder
+		local info = TweenInfo.new(Estilo.CruceReserva, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
+		TweenService:Create(insigniaPoder.soporte, info, { Position = casaPoder }):Play()
+		TweenService:Create(insigniaReserva.soporte, info, { Position = casaReserva }):Play()
+	end
 	insigniaPoder.soporte.Visible = texto ~= nil
 	nombrePoder.Text = texto or ""
 	teclaPoder.Text = tecla

@@ -3,7 +3,10 @@
 -- Las cajas de poderes y los 14 poderes, en el servidor.
 --   - Cajas: el servidor mide la distancia de cada mulita a cada caja (no se usa
 --     Touched, que el cliente dueño de la física podría falsear). Al pasar por
---     una caja disponible, si no tienes poder, te toca uno según tu posición.
+--     una caja disponible, si tienes lugar, te toca uno según tu posición.
+--   - Dos casillas: cada uno lleva el activo y uno de reserva (ver
+--     ReglasPoderes.Casillas). E usa el activo; Q (remoto CambiarPoder) los
+--     intercambia. Al gastar el activo, la reserva pasa sola a activa.
 --   - Usar: el jugador aprieta E (remoto UsarPoder); la IA llama a usar().
 --     El servidor comprueba que tengas un poder y decide a quién golpea.
 --   - Golpes: pasan por ServicioMulitas.aplicarImpulso, que autoriza el
@@ -11,8 +14,9 @@
 --     decide si el golpe se bloquea (gorra, caldero, recién golpeada).
 --   - Equilibrio: como mucho AtaquesGrandesMaximos ataques grandes a la vez
 --     (peñón, batazo, martillo, tapa); si ya están, el poder queda guardado.
--- El poder que tiene cada uno se publica en el atributo "Poder" de su mulita,
--- para su pantalla (y para la IA).
+-- El activo se publica en los atributos "Poder" y "Cargas" de su mulita
+-- (otros scripts los leen), y la reserva en "PoderReserva" y
+-- "CargasReserva", para su pantalla.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -41,6 +45,7 @@ type Piloto = Pilotos.Piloto
 local Cajas = ConfiguracionPoderes.Cajas
 local EstadoPartida = ReplicatedStorage:WaitForChild("EstadoPartida") :: Folder
 local UsarPoder = ReplicatedStorage:WaitForChild("Remotos"):WaitForChild("UsarPoder") :: RemoteEvent
+local CambiarPoder = ReplicatedStorage:WaitForChild("Remotos"):WaitForChild("CambiarPoder") :: RemoteEvent
 -- Aviso para el sonido de cada poder en los clientes (no cambia nada del juego).
 local AvisoEfecto = ReplicatedStorage:WaitForChild("Remotos"):WaitForChild("AvisoEfecto") :: RemoteEvent
 
@@ -53,7 +58,8 @@ type Caja = {
 }
 
 local cajas: { Caja } = {}
-local poderDe: { [Piloto]: string? } = {}
+-- Las dos casillas de cada piloto (sin entrada = las dos vacías).
+local casillasDe: { [Piloto]: ReglasPoderes.Casillas } = {}
 -- Carpeta para los efectos que se ven (ondas, peñones, muñecos, varillas, globos).
 local carpetaEfectos: Folder
 
@@ -655,9 +661,7 @@ end
 -- ── Varilla de aluminio ──
 type Trampa = { pieza: Part, dueno: string, ax: number, az: number, bx: number, bz: number, armadaDesde: number }
 local trampas: { Trampa } = {}
--- Cuántas cargas le quedan a cada uno (solo mientras tiene la varilla) y
--- cuándo soltó la última.
-local cargasDe: { [Piloto]: number? } = {}
+-- Cuándo soltó cada uno su última carga (las cargas van en sus casillas).
 local ultimaCargaDe: { [Piloto]: number? } = {}
 
 local function quitarTrampa(indice: number)
@@ -956,38 +960,62 @@ end
 
 -- ── Usar ─────────────────────────────────────────────────────────────────────
 
--- Le da un poder a un piloto (o se lo quita, con nil). La varilla trae sus
--- cargas; el atributo "Cargas" de la mulita las muestra en su pantalla.
-local function darPoder(piloto: Piloto, mulita: BasePart?, poder: string?)
-	poderDe[piloto] = poder
-	local cargas = if poder == "Varilla" then ConfiguracionPoderes.Varilla.Cargas else nil
-	cargasDe[piloto] = cargas
-	if mulita ~= nil then
-		mulita:SetAttribute("Poder", poder)
-		mulita:SetAttribute("Cargas", cargas)
-	end
+local function casillas(piloto: Piloto): ReglasPoderes.Casillas
+	return casillasDe[piloto] or ReglasPoderes.casillasVacias()
 end
 
--- Usa el poder que tiene el piloto, si puede. Lo llama el remoto (jugadores) y
--- ControladorIA (IA).
-function ControlPoderes.usar(piloto: Piloto)
-	local poder = poderDe[piloto]
-	if poder == nil or not enCarrera() then
+-- Publica las dos casillas en la mulita (también la recién creada).
+local function publicarCasillas(piloto: Piloto, mulita: BasePart?)
+	if mulita == nil then
 		return
+	end
+	local c = casillas(piloto)
+	mulita:SetAttribute("Poder", c.activo)
+	mulita:SetAttribute("Cargas", c.cargas)
+	mulita:SetAttribute("PoderReserva", c.reserva)
+	mulita:SetAttribute("CargasReserva", c.cargasReserva)
+end
+
+local function ponerCasillas(piloto: Piloto, mulita: BasePart?, c: ReglasPoderes.Casillas)
+	casillasDe[piloto] = c
+	publicarCasillas(piloto, mulita)
+end
+
+-- Las cargas con que llega un poder (solo la varilla trae).
+local function cargasIniciales(poder: string): number?
+	return if poder == "Varilla" then ConfiguracionPoderes.Varilla.Cargas else nil
+end
+
+-- Le da un poder a un piloto, si tiene lugar (al activo o a la reserva).
+local function darPoder(piloto: Piloto, mulita: BasePart?, poder: string): boolean
+	local nuevas, dio = ReglasPoderes.recibir(casillas(piloto), poder, cargasIniciales(poder))
+	if dio then
+		ponerCasillas(piloto, mulita, nuevas)
+	end
+	return dio
+end
+
+-- Usa el poder activo del piloto, si puede. Lo llama el remoto (jugadores) y
+-- ControladorIA (IA). Devuelve si lo usó: false = queda guardado (la IA,
+-- entonces, prueba con el otro).
+function ControlPoderes.usar(piloto: Piloto): boolean
+	local poder = casillas(piloto).activo
+	if poder == nil or not enCarrera() then
+		return false
 	end
 	local mulita = mulitaGolpeable(piloto)
 	if mulita == nil then
-		return
+		return false
 	end
 	local lista, posicionDe = ordenEnCarrera()
 	local posicion = posicionDe[piloto]
 	if posicion == nil then
 		-- Ya terminó (o no corre): no puede usar poderes.
-		return
+		return false
 	end
 	-- MaxSpeed no va a la vez que un duelo: queda guardado.
 	if poder == "MaxSpeed" and (ControlDuelo.enCurso() or mulita:GetAttribute("EnDuelo") == true) then
-		return
+		return false
 	end
 	-- El batazo necesita a alguien adelante y al alcance; si no, queda guardado.
 	local objetivoBatazo: Piloto? = nil
@@ -996,7 +1024,7 @@ function ControlPoderes.usar(piloto: Piloto)
 		local candidato = if indice ~= nil then lista[indice].piloto else nil
 		local suMulita = if candidato ~= nil then mulitaGolpeable(candidato) else nil
 		if candidato == nil or suMulita == nil or (suMulita.Position - mulita.Position).Magnitude > ConfiguracionPoderes.Batazo.Alcance then
-			return
+			return false
 		end
 		objetivoBatazo = candidato
 	end
@@ -1016,7 +1044,7 @@ function ControlPoderes.usar(piloto: Piloto)
 			table.insert(objetivosTapa, lista[indice].piloto)
 		end
 		if #objetivosTapa == 0 then
-			return
+			return false
 		end
 	end
 	-- Equilibrio: los ataques grandes tienen un máximo a la vez.
@@ -1024,7 +1052,7 @@ function ControlPoderes.usar(piloto: Piloto)
 	if poder == "Penon" or poder == "Batazo" or poder == "Martillo" or poder == "Tapa" then
 		fin = empezarAtaque()
 		if fin == nil then
-			return
+			return false
 		end
 	end
 	-- La varilla suelta una carga por toque; el poder se acaba con la última.
@@ -1034,19 +1062,14 @@ function ControlPoderes.usar(piloto: Piloto)
 		local ahora = Reloj.ahora()
 		local ultima = ultimaCargaDe[piloto]
 		if ultima ~= nil and ahora - ultima < V.EntreCargas then
-			return
+			return false
 		end
 		ultimaCargaDe[piloto] = ahora
-		local cargas = cargasDe[piloto] or 1
-		primeraVez = cargas >= V.Cargas
-		if cargas > 1 then
-			cargasDe[piloto] = cargas - 1
-			mulita:SetAttribute("Cargas", cargas - 1)
-		else
-			darPoder(piloto, mulita, nil)
-		end
+		local c = casillas(piloto)
+		primeraVez = (c.cargas or 1) >= V.Cargas
+		ponerCasillas(piloto, mulita, ReglasPoderes.gastarCarga(c))
 	else
-		darPoder(piloto, mulita, nil)
+		ponerCasillas(piloto, mulita, ReglasPoderes.gastar(casillas(piloto)))
 	end
 	AvisoEfecto:FireAllClients("Poder", mulita, poder)
 	-- Misiones diarias ("usa 5 poderes"): la varilla cuenta una vez, no por carga.
@@ -1080,15 +1103,34 @@ function ControlPoderes.usar(piloto: Piloto)
 	elseif poder == "Caldero" then
 		caldero(mulita)
 	end
+return true
 end
 
+-- El poder activo (nil = ninguno) y el de reserva.
 function ControlPoderes.poderDe(piloto: Piloto): string?
-	return poderDe[piloto]
+	return casillas(piloto).activo
 end
 
--- Cuántas cargas le quedan (solo la varilla tiene; nil = ninguna).
+function ControlPoderes.reservaDe(piloto: Piloto): string?
+	return casillas(piloto).reserva
+end
+
+-- Cuántas cargas le quedan al activo (solo la varilla tiene; nil = ninguna).
 function ControlPoderes.cargasDe(piloto: Piloto): number?
-	return cargasDe[piloto]
+	return casillas(piloto).cargas
+end
+
+-- Q: intercambia el activo y la reserva. El servidor decide: con una sola
+-- casilla llena, o fuera de carrera, no pasa nada.
+function ControlPoderes.cambiar(piloto: Piloto): boolean
+	if not enCarrera() then
+		return false
+	end
+	local nuevas, cambio = ReglasPoderes.intercambiar(casillas(piloto))
+	if cambio then
+		ponerCasillas(piloto, ServicioMulitas.obtener(piloto), nuevas)
+	end
+	return cambio
 end
 
 -- ── Cajas ────────────────────────────────────────────────────────────────────
@@ -1118,16 +1160,22 @@ local function revisarCajas()
 		end
 		for _, caja in cajas do
 			if caja.disponibleDesde == 0 and (mulita.Position - caja.pieza.Position).Magnitude <= Cajas.RadioRecoger then
-				-- La caja se rompe siempre; el poder toca solo si no tenías uno.
+				-- La caja se rompe siempre; el poder toca solo si te queda una
+				-- casilla libre. Nunca repite el que ya llevas, y si ese es
+				-- fuerte, los fuertes pesan menos (ReglasPoderes.pesosAjustados).
 				caja.disponibleDesde = ahora + Cajas.TiempoReaparicion
 				mostrarCaja(caja, false)
-				if poderDe[piloto] == nil then
+				local c = casillas(piloto)
+				if ReglasPoderes.hayLugar(c) then
 					local poder = ReglasPoderes.elegir(
 						posicionDe[piloto],
 						#lista,
 						ConfiguracionPoderes.Lista,
 						ConfiguracionPoderes.Pesos,
-						aleatorio
+						aleatorio,
+						ReglasPoderes.llevado(c),
+						ConfiguracionPoderes.Fuertes,
+						ConfiguracionPoderes.Equilibrio.FactorFuertesConUno
 					)
 					darPoder(piloto, mulita, poder)
 				end
@@ -1148,14 +1196,15 @@ local function alCambiarFase()
 		if mulita ~= nil then
 			mulita:SetAttribute("Poder", nil)
 			mulita:SetAttribute("Cargas", nil)
+			mulita:SetAttribute("PoderReserva", nil)
+			mulita:SetAttribute("CargasReserva", nil)
 			mulita:SetAttribute("SuenoHasta", nil)
 			mulita:SetAttribute("ProtegidaHasta", nil)
 			mulita:SetAttribute("ProteccionGolpeHasta", nil)
 			mulita:SetAttribute("Caldero", nil)
 		end
 	end
-	table.clear(poderDe)
-	table.clear(cargasDe)
+	table.clear(casillasDe)
 	table.clear(ultimaCargaDe)
 	table.clear(amenazas)
 	-- Las varillas que quedaron en la pista se van.
@@ -1170,6 +1219,7 @@ end
 
 -- Solo en Studio, para probar: poner el atributo PruebaPoder de EstadoPartida
 -- con el nombre de un poder se lo da a todos los jugadores que corren; con
+-- dos separados por coma ("Batazo,Varilla"), el activo y la reserva; con
 -- "IA:" adelante ("IA:Batazo"), a todas las IA (que lo usan solas). En el
 -- juego publicado no hace nada.
 local function alPedirPrueba()
@@ -1179,14 +1229,24 @@ local function alPedirPrueba()
 	end
 	EstadoPartida:SetAttribute("PruebaPoder", nil)
 	local paraIA = string.sub(pedido, 1, 3) == "IA:"
-	local poder = if paraIA then string.sub(pedido, 4) else pedido
-	if (ConfiguracionPoderes :: any)[poder] == nil or not enCarrera() then
+	local texto = if paraIA then string.sub(pedido, 4) else pedido
+	local poderes = string.split(texto, ",")
+	for _, poder in poderes do
+		if (ConfiguracionPoderes :: any)[poder] == nil then
+			return
+		end
+	end
+	if not enCarrera() or #poderes == 0 or #poderes > 2 then
 		return
 	end
 	for _, piloto in Pilotos.lista() do
 		local mulita = mulitaGolpeable(piloto)
 		if (piloto.jugador == nil) == paraIA and mulita ~= nil then
-			darPoder(piloto, mulita, poder)
+			local c = ReglasPoderes.casillasVacias()
+			for _, poder in poderes do
+				c = ReglasPoderes.recibir(c, poder, cargasIniciales(poder))
+			end
+			ponerCasillas(piloto, mulita, c)
 		end
 	end
 end
@@ -1223,9 +1283,14 @@ function ControlPoderes.iniciar(mundo: ConstruirPista.Mundo)
 	if RunService:IsStudio() then
 		EstadoPartida:GetAttributeChangedSignal("PruebaPoder"):Connect(alPedirPrueba)
 	end
+	-- Si la mulita se vuelve a crear en plena carrera, sus poderes siguen.
+	ServicioMulitas.alCrearMulita(function(piloto: Piloto, mulita: BasePart)
+		if casillasDe[piloto] ~= nil then
+			publicarCasillas(piloto, mulita)
+		end
+	end)
 	Pilotos.alQuitar(function(piloto: Piloto)
-		poderDe[piloto] = nil
-		cargasDe[piloto] = nil
+		casillasDe[piloto] = nil
 		ultimaCargaDe[piloto] = nil
 		amenazas[piloto] = nil
 	end)
@@ -1243,6 +1308,12 @@ function ControlPoderes.iniciar(mundo: ConstruirPista.Mundo)
 			ControlTripleAcierto.presionar(piloto, hora)
 		else
 			ControlPoderes.usar(piloto)
+		end
+	end)
+	LimiteMensajes.conectar(CambiarPoder, function(jugador: Player)
+		local piloto = Pilotos.deJugador(jugador)
+		if piloto ~= nil then
+			ControlPoderes.cambiar(piloto)
 		end
 	end)
 end

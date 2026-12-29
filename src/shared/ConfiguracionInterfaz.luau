@@ -75,6 +75,15 @@ local ConfiguracionInterfaz = {
 		AnchoPoder = 130,
 		AltoPoder = 58,
 		GiroPoder = 4,
+		-- La casilla de reserva: más chica y apagada, encima de la insignia,
+		-- con la tecla para cambiar. Al cambiar, las dos se cruzan en
+		-- CruceReserva segundos. (Sencilla a propósito: el diseño final de
+		-- esta zona va en otro prompt.)
+		AnchoReserva = 96,
+		AltoReserva = 40,
+		SeparacionReserva = 8,
+		TransparenciaReserva = 0.35,
+		CruceReserva = 0.15,
 		-- Con turbo, la cifra crece así y sale la estrella roja detrás.
 		EscalaTurbo = 1.15,
 

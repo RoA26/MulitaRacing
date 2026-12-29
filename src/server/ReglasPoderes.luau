@@ -30,11 +30,42 @@ function ReglasPoderes.grupo(posicion: number, total: number): string
 	return "Medio"
 end
 
+-- Los pesos de un grupo, ajustados a lo que ya llevas en la otra casilla:
+--   - el poder que ya llevas no sale (pesa 0): nunca dos iguales;
+--   - si lo que llevas es fuerte, los fuertes pesan "factorFuertes" (la
+--     mitad): con dos casillas, si no, habría el doble de golpes.
+function ReglasPoderes.pesosAjustados(grupo: Pesos, llevado: string?, fuertes: { string }, factorFuertes: number): Pesos
+	local ajustados: Pesos = table.clone(grupo)
+	if llevado == nil then
+		return ajustados
+	end
+	ajustados[llevado] = 0
+	if table.find(fuertes, llevado) ~= nil then
+		for _, nombre in fuertes do
+			if ajustados[nombre] ~= nil then
+				ajustados[nombre] *= factorFuertes
+			end
+		end
+	end
+	return ajustados
+end
+
 -- Elige un poder al azar según los pesos del grupo de esta posición.
 -- "lista" da el orden en que se recorren los poderes (así, con la misma
 -- secuencia de azar, sale siempre lo mismo: las tablas de Luau no tienen orden).
-function ReglasPoderes.elegir(posicion: number, total: number, lista: { string }, pesos: ConfigPesos, aleatorio: () -> number): string
-	local grupo = (pesos :: any)[ReglasPoderes.grupo(posicion, total)] :: Pesos
+-- "llevado" es el poder de la otra casilla (nil si está vacía): ver
+-- pesosAjustados.
+function ReglasPoderes.elegir(
+	posicion: number,
+	total: number,
+	lista: { string },
+	pesos: ConfigPesos,
+	aleatorio: () -> number,
+	llevado: string?,
+	fuertes: { string }?,
+	factorFuertes: number?
+): string
+	local grupo = ReglasPoderes.pesosAjustados((pesos :: any)[ReglasPoderes.grupo(posicion, total)] :: Pesos, llevado, fuertes or {}, factorFuertes or 1)
 	local suma = 0
 	for _, nombre in lista do
 		suma += grupo[nombre] or 0
@@ -279,6 +310,65 @@ function ReglasPoderes.reflejar(dx: number, dz: number, nx: number, nz: number):
 	local rx, rz = dx - 2 * punto * nx, dz - 2 * punto * nz
 	local largo = math.sqrt(rx * rx + rz * rz)
 	return rx / largo, rz / largo
+end
+
+-- ── Las dos casillas: el activo y la reserva ──
+-- Cada corredor lleva hasta 2 poderes. "cargas" solo la tiene la varilla
+-- (nil = sin cargas); las cargas van con su poder cuando se intercambian.
+export type Casillas = {
+	activo: string?,
+	cargas: number?,
+	reserva: string?,
+	cargasReserva: number?,
+}
+
+function ReglasPoderes.casillasVacias(): Casillas
+	return { activo = nil, cargas = nil, reserva = nil, cargasReserva = nil }
+end
+
+-- ¿Cabe otro poder? (Con las dos llenas, la caja se rompe y no da nada.)
+function ReglasPoderes.hayLugar(c: Casillas): boolean
+	return c.activo == nil or c.reserva == nil
+end
+
+-- El poder que ya llevas, para no repetirlo en la caja siguiente (nil si
+-- no llevas ninguno).
+function ReglasPoderes.llevado(c: Casillas): string?
+	return c.activo or c.reserva
+end
+
+-- Guarda un poder nuevo: al activo si está vacío; si no, a la reserva. Si
+-- no hay lugar, devuelve las casillas como estaban y false.
+function ReglasPoderes.recibir(c: Casillas, poder: string, cargas: number?): (Casillas, boolean)
+	if c.activo == nil then
+		return { activo = poder, cargas = cargas, reserva = c.reserva, cargasReserva = c.cargasReserva }, true
+	elseif c.reserva == nil then
+		return { activo = c.activo, cargas = c.cargas, reserva = poder, cargasReserva = cargas }, true
+	end
+	return c, false
+end
+
+-- Gasta el activo entero: la reserva pasa sola a activa.
+function ReglasPoderes.gastar(c: Casillas): Casillas
+	return { activo = c.reserva, cargas = c.cargasReserva, reserva = nil, cargasReserva = nil }
+end
+
+-- Gasta una carga del activo (la varilla): con la última, se gasta entero.
+function ReglasPoderes.gastarCarga(c: Casillas): Casillas
+	local cargas = c.cargas
+	if cargas ~= nil and cargas > 1 then
+		return { activo = c.activo, cargas = cargas - 1, reserva = c.reserva, cargasReserva = c.cargasReserva }
+	end
+	return ReglasPoderes.gastar(c)
+end
+
+-- Q: el activo y la reserva cambian de lugar, cada uno con sus cargas.
+-- Con una sola casilla llena no cambia nada (devuelve false).
+function ReglasPoderes.intercambiar(c: Casillas): (Casillas, boolean)
+	if c.activo == nil or c.reserva == nil then
+		return c, false
+	end
+	return { activo = c.reserva, cargas = c.cargasReserva, reserva = c.activo, cargasReserva = c.cargas }, true
 end
 
 -- ¿Se puede lanzar otro ataque grande? (Equilibrio: hay un máximo a la vez.)

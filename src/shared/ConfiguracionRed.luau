@@ -17,6 +17,9 @@ local ConfiguracionRed = {
 		PedirReaparecer = table.freeze({ Rafaga = 3, PorSegundo = 1 }),
 		-- Un poder por caja: 2 por segundo sobra.
 		UsarPoder = table.freeze({ Rafaga = 3, PorSegundo = 2 }),
+		-- Intercambiar el activo y la reserva (Q): un toque rápido doble no
+		-- se pierde, pero nadie lo usa para inundar el servidor.
+		CambiarPoder = table.freeze({ Rafaga = 4, PorSegundo = 3 }),
 		-- Elegir mulita: cada elección rearma la mulita; 2 por segundo sobra.
 		ElegirMulita = table.freeze({ Rafaga = 4, PorSegundo = 2 }),
 		-- Tienda: nadie compra o equipa más de un par de veces por segundo.

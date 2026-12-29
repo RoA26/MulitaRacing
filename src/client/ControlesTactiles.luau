@@ -35,7 +35,7 @@ local Estilo = ConfiguracionControles.Tactil
 
 local ControlesTactiles = {}
 
-export type NombreBoton = "Izquierda" | "Derecha" | "Frenar" | "Galope" | "Poder" | "Reaparecer" | "Vista" | "Atras"
+export type NombreBoton = "Izquierda" | "Derecha" | "Frenar" | "Galope" | "Poder" | "Cambiar" | "Reaparecer" | "Vista" | "Atras"
 
 local activos = UserInputService.TouchEnabled and not UserInputService.KeyboardEnabled
 
@@ -67,10 +67,13 @@ local DISPOSICION: { [string]: { izquierda: boolean, columna: number, fila: numb
 	Galope = { izquierda = false, columna = 0, fila = 0, grande = true, texto = "GALOPE" },
 	Frenar = { izquierda = false, columna = 1, fila = 0, grande = false, texto = "FRENAR" },
 	Poder = { izquierda = false, columna = 0, fila = 1, grande = false, texto = "PODER" },
-	-- Cambiar de vista (al lado de VOLVER) y mirar atrás (al lado de PODER,
-	-- encima de FRENAR): lugares libres, lejos de los botones de manejo.
+	-- CAMBIAR (el poder de reserva por el activo) al lado de PODER, encima
+	-- de FRENAR; solo se ve si llevas dos poderes.
+	Cambiar = { izquierda = false, columna = 1, fila = 1, grande = false, texto = "CAMBIAR" },
+	-- Cambiar de vista (al lado de VOLVER) y mirar atrás (al lado de
+	-- CAMBIAR): lugares libres, lejos de los botones de manejo.
 	Vista = { izquierda = true, columna = 1, fila = 1, grande = false, texto = "VISTA" },
-	Atras = { izquierda = false, columna = 1, fila = 1, grande = false, texto = "ATRÁS" },
+	Atras = { izquierda = false, columna = 2, fila = 1, grande = false, texto = "ATRÁS" },
 }
 
 -- Distancia desde el borde hasta el botón número "n" (0 = el más cercano): los
@@ -132,7 +135,14 @@ local function crearBoton(nombre: string)
 end
 
 -- Los botones que solo se ven en carrera.
-local SOLO_EN_CARRERA: { [string]: boolean } = { Reaparecer = true, Poder = true, Atras = true }
+local SOLO_EN_CARRERA: { [string]: boolean } = { Reaparecer = true, Poder = true, Cambiar = true, Atras = true }
+
+-- Botones que además se ven solo cuando "funcion" dice que sí (CAMBIAR, con
+-- dos poderes). Lo pide el script que lo usa.
+local condiciones: { [string]: () -> boolean } = {}
+function ControlesTactiles.mostrarSi(nombre: NombreBoton, funcion: () -> boolean)
+	condiciones[nombre] = funcion
+end
 
 -- En un duelo de flechas la mitad derecha de la pantalla es para deslizar
 -- (DueloCliente): los botones de ese lado se esconden para que no estorben.
@@ -192,7 +202,7 @@ if activos then
 	nueva.DisplayOrder = ConfiguracionInterfaz.Capas.Controles
 	EscalaInterfaz.aplicar(nueva)
 	pantalla = nueva
-	for _, nombre in { "Izquierda", "Derecha", "Reaparecer", "Galope", "Frenar", "Poder", "Vista", "Atras" } do
+	for _, nombre in { "Izquierda", "Derecha", "Reaparecer", "Galope", "Frenar", "Poder", "Cambiar", "Vista", "Atras" } do
 		crearBoton(nombre)
 	end
 	nueva.Parent = Players.LocalPlayer:WaitForChild("PlayerGui")
@@ -205,7 +215,10 @@ if activos then
 			local lado = DISPOSICION[nombre]
 			local escondidoPorDuelo = enDuelo and not lado.izquierda
 			if SOLO_EN_CARRERA[nombre] or not lado.izquierda then
-				local visible = (corriendo or not SOLO_EN_CARRERA[nombre]) and not escondidoPorDuelo
+				local condicion = condiciones[nombre]
+				local visible = (corriendo or not SOLO_EN_CARRERA[nombre])
+					and not escondidoPorDuelo
+					and (condicion == nil or condicion())
 				boton.objeto.Visible = visible
 				if not visible then
 					-- Un botón escondido no puede quedar "apretado".

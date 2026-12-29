@@ -294,7 +294,11 @@ local function manejar(piloto: Piloto, estado: EstadoIA, dt: number)
 			estado.usarPoderEn = ahora + ReglasIA.esperaPoder(estado.dificultad, aleatorio)
 		elseif ahora >= usarEn then
 			estado.usarPoderEn = nil
-			ControlPoderes.usar(piloto)
+			-- Si el activo no se puede usar ahora (por ejemplo, un batazo yendo
+			-- primero), cambia al de reserva y lo intenta en la próxima espera.
+			if not ControlPoderes.usar(piloto) then
+				ControlPoderes.cambiar(piloto)
+			end
 		end
 	end
 

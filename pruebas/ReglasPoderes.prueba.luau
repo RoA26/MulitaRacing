@@ -359,4 +359,60 @@ do
 	prueba.comprobar(T.RebotesMuro >= 1 and T.Vida > 0, "la tapa rebota en muros y termina")
 end
 
+do -- Las dos casillas.
+	local c = ReglasPoderes.casillasVacias()
+	local dio
+	c, dio = ReglasPoderes.recibir(c, "Batazo", nil)
+	prueba.comprobar(dio and c.activo == "Batazo" and c.reserva == nil, "la primera caja va al activo")
+	c, dio = ReglasPoderes.recibir(c, "Varilla", 3)
+	prueba.comprobar(dio and c.activo == "Batazo" and c.reserva == "Varilla" and c.cargasReserva == 3, "la segunda va a la reserva")
+	prueba.comprobar(not ReglasPoderes.hayLugar(c), "con las dos llenas no hay lugar")
+	local antes = c
+	c, dio = ReglasPoderes.recibir(c, "Globo", nil)
+	prueba.comprobar(not dio and c == antes, "llena: la caja no da nada")
+	-- Intercambiar: las cargas viajan con la varilla.
+	c, dio = ReglasPoderes.intercambiar(c)
+	prueba.comprobar(dio and c.activo == "Varilla" and c.cargas == 3 and c.reserva == "Batazo" and c.cargasReserva == nil, "Q intercambia con las cargas")
+	c = ReglasPoderes.gastarCarga(c)
+	prueba.comprobar(c.activo == "Varilla" and c.cargas == 2, "una carga menos")
+	c = ReglasPoderes.gastarCarga(c)
+	c = ReglasPoderes.gastarCarga(c)
+	prueba.comprobar(c.activo == "Batazo" and c.reserva == nil, "con la última carga la reserva pasa a activa")
+	c = ReglasPoderes.gastar(c)
+	prueba.comprobar(c.activo == nil and c.reserva == nil, "gastado el último, vacías")
+	local sola = ReglasPoderes.recibir(ReglasPoderes.casillasVacias(), "Globo", nil)
+	local _, cambio = ReglasPoderes.intercambiar(sola)
+	prueba.comprobar(not cambio, "con un solo poder, Q no hace nada")
+	-- Gastar con la reserva vacía y el activo con cargas viejas: nada queda.
+	prueba.igual(ReglasPoderes.llevado(sola), "Globo", "lo que llevas")
+end
+
+do -- La segunda caja nunca repite y los fuertes pesan la mitad.
+	local Fuertes = ConfiguracionPoderes.Fuertes
+	local f = ConfiguracionPoderes.Equilibrio.FactorFuertesConUno
+	prueba.cerca(f, 0.5, 1e-9, "los fuertes pesan la mitad")
+	local grupo = Pesos.Medio
+	local ajustados = ReglasPoderes.pesosAjustados(grupo, "Batazo", Fuertes, f)
+	prueba.igual(ajustados.Batazo, 0, "el que llevas no sale")
+	prueba.cerca(ajustados.Penon, grupo.Penon * 0.5, 1e-9, "con un fuerte, otro fuerte pesa la mitad")
+	prueba.cerca(ajustados.Globo, grupo.Globo, 1e-9, "los demás pesan igual")
+	local conGlobo = ReglasPoderes.pesosAjustados(grupo, "Globo", Fuertes, f)
+	prueba.cerca(conGlobo.Penon, grupo.Penon, 1e-9, "con uno que no es fuerte, los fuertes no cambian")
+	prueba.igual(grupo.Batazo > 0, true, "la tabla original no se toca")
+	-- Mil cajas con el batazo en la mano: nunca sale otro batazo.
+	-- Azar propio (fuera de Roblox no hay Random): un generador congruencial.
+	local semilla = 7
+	local function azar(): number
+		semilla = (semilla * 1103515245 + 12345) % 2147483648
+		return semilla / 2147483648
+	end
+	local repetidos = 0
+	for _ = 1, 1000 do
+		if ReglasPoderes.elegir(5, 8, Lista, Pesos, azar, "Batazo", Fuertes, f) == "Batazo" then
+			repetidos += 1
+		end
+	end
+	prueba.igual(repetidos, 0, "la segunda caja nunca repite")
+end
+
 prueba.terminar()

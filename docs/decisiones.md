@@ -1522,3 +1522,28 @@ y cambiarla si no convence.
       que ya no estaba al terminar la carrera. Solo queda la duración de
       la fase, que no es el tiempo del ganador. Antes: Glaciar 1:08,14 y
       Pradera 1:15,10.
+
+154. **Dos poderes: el activo y la reserva** (prompt de los dos lugares,
+     paso 1):
+    - Las casillas son cuentas puras en ReglasPoderes (recibir, gastar,
+      gastarCarga, intercambiar), con sus pruebas. ControlPoderes guarda
+      una Casillas por piloto y publica Poder/Cargas (el activo, como
+      antes) y PoderReserva/CargasReserva. Las republica al crearse de
+      nuevo la mulita (ServicioMulitas.alCrearMulita).
+    - La segunda caja: el que ya llevas pesa 0 y, si es fuerte, los
+      fuertes pesan la mitad (FactorFuertesConUno). El máximo de 3
+      ataques grandes y la protección tras un golpe no cambian.
+    - Q en el teclado, B en el mando. B no choca con el menú: el menú la
+      toma con más prioridad (y la "hunde") solo mientras está abierto, y
+      con el menú abierto no se corre. En el celular, CAMBIAR va en el
+      lugar de ATRÁS (al lado de PODER) y ATRÁS se corre un lugar hacia
+      adentro. CAMBIAR solo se ve con dos poderes.
+    - La casilla de reserva va ENCIMA de la insignia del poder, no al
+      costado: al costado está el velocímetro y no entraba. Es gris, medio
+      transparente, con "Q" (o B, o ⇄). Al cambiar se cruzan en 0,15 s.
+    - IA: usar() devuelve si se pudo; si no (batazo yendo primero, tapa sin
+      nadie al alcance, MaxSpeed durante un duelo), cambia al de reserva y
+      lo intenta en la espera siguiente.
+    - Ayuda nueva "DosPoderes" la primera vez que llevas dos ({q} es el
+      botón de cambiar).
+    - PruebaPoder acepta "Batazo,Varilla" (activo y reserva) y "IA:...".

@@ -5,8 +5,9 @@
 -- Lo que ya viste se guarda en tus datos (ServicioDatos): no se repite en la
 -- próxima visita. Solo valen las claves de esta lista; el servidor ignora las
 -- demás (nunca se confía en lo que dice el cliente).
--- En los textos, {b} es el botón del poder y {f} cómo se responden las flechas,
--- según con qué juegues (teclado, mando o celular).
+-- En los textos, {b} es el botón del poder, {q} el de cambiar de poder y {f}
+-- cómo se responden las flechas, según con qué juegues (teclado, mando o
+-- celular).
 
 -- Una ayuda por poder (el nombre del poder, como en ConfiguracionPoderes),
 -- por tipo de duelo y por evento de la carrera (meteorito y rebufo).
@@ -23,6 +24,8 @@ local TEXTOS: { [string]: string } = {
 	Martillo = "Martillo: {b} y tumbas a los que están cerca",
 	Tapa = "Tapa de olla: {b} y rebota en los muros y en hasta 3 rivales",
 	Caldero = "Caldero: {b} y te salva de un golpe",
+	-- La primera vez que llevas dos poderes.
+	DosPoderes = "Llevas dos poderes: {q} los cambia de lugar",
 	DueloEvento = "Duelo de todos: {f} hacia donde apunta cada flecha",
 	-- Los eventos de la carrera (no son poderes).
 	Meteorito = "¡Meteorito! Sal del círculo rojo antes de que caiga",
@@ -46,6 +49,7 @@ local ConfiguracionAyudas = {
 
 	-- El botón del poder y las flechas, según con qué se juega.
 	BotonPoder = table.freeze({ teclado = "E", mando = "X", tactil = "PODER" }),
+	BotonCambiar = table.freeze({ teclado = "Q", mando = "B", tactil = "CAMBIAR" }),
 	Flechas = table.freeze({
 		mando = "la cruz del mando",
 		tactil = "desliza el dedo a la derecha",

@@ -2110,3 +2110,11 @@ vuelta a su lugar, y la marca "¡PIQUE!" sobre la IA. FPS: 52,7 sin pique y
 **Cierre** — decisiones (153). Piques por IA en 3 pistas: 0-2 en Pradera y
 Glaciar, 1-5 en Cielo. La carga queda como estaba. Falta comparar el tiempo
 del ganador antes y después.
+
+## Tanda 30 — dos poderes, MaxSpeed directo y bate volador
+
+**Paso 1** — decisiones (154). Probado en Studio, Pradera: "Globo,Varilla",
+Q los intercambia (la varilla con sus 3 cargas), la ayuda "DosPoderes",
+3 E gastan la varilla y el globo pasa solo a activo, la caja siguiente va
+a la reserva. Las IA con "Batazo,Globo" terminan usando los dos. Sin
+probar en Studio: el botón CAMBIAR del celular y la B del mando.

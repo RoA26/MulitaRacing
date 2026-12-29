@@ -14,6 +14,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local Workspace = game:GetService("Workspace")
 
+local ConfiguracionControles = require(ReplicatedStorage.Compartido.ConfiguracionControles)
 local ConfiguracionInterfaz = require(ReplicatedStorage.Compartido.ConfiguracionInterfaz)
 local ConfiguracionPoderes = require(ReplicatedStorage.Compartido.ConfiguracionPoderes)
 local ControlesTactiles = require(script.Parent.ControlesTactiles)
@@ -24,6 +25,7 @@ local EscalaInterfaz = require(script.Parent.EscalaInterfaz)
 
 local Estilo = ConfiguracionInterfaz.Poder
 local UsarPoder = ReplicatedStorage:WaitForChild("Remotos"):WaitForChild("UsarPoder") :: RemoteEvent
+local CambiarPoder = ReplicatedStorage:WaitForChild("Remotos"):WaitForChild("CambiarPoder") :: RemoteEvent
 local AvisoEfecto = ReplicatedStorage:WaitForChild("Remotos"):WaitForChild("AvisoEfecto") :: RemoteEvent
 
 -- Un peñón viene hacia ti (lo avisa el servidor): el cartel se ve un rato.
@@ -112,3 +114,27 @@ local function alUsar(_nombre: string, estado: Enum.UserInputState, _entrada: In
 end
 ContextActionService:BindAction("UsarPoder", alUsar, false, Enum.KeyCode.E, Enum.KeyCode.ButtonX)
 ControlesTactiles.alTocar("Poder", apretar)
+
+-- Q (B en el mando, CAMBIAR en el celular): pide intercambiar el activo y
+-- la reserva. Solo pide: el servidor intercambia (y si no hay dos, nada).
+-- No toca el esquive del batazo, que va por la E.
+local function alCambiar(_nombre: string, estado: Enum.UserInputState, _entrada: InputObject): Enum.ContextActionResult
+	if estado == Enum.UserInputState.Begin then
+		CambiarPoder:FireServer()
+	end
+	return Enum.ContextActionResult.Sink
+end
+ContextActionService:BindAction(
+	"CambiarPoder",
+	alCambiar,
+	false,
+	(Enum.KeyCode :: any)[ConfiguracionControles.Teclas.CambiarPoder],
+	(Enum.KeyCode :: any)[ConfiguracionControles.Mando.CambiarPoder]
+)
+ControlesTactiles.alTocar("Cambiar", function()
+	CambiarPoder:FireServer()
+end)
+ControlesTactiles.mostrarSi("Cambiar", function()
+	local m = mulita
+	return m ~= nil and typeof(m:GetAttribute("PoderReserva")) == "string"
+end)

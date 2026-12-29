@@ -144,6 +144,7 @@ local function textoDe(nombre: string, tipo: Dispositivo): string
 	end
 	local texto = ConfiguracionAyudas.Textos[clave] or ""
 	texto = string.gsub(texto, "{b}", ConfiguracionAyudas.BotonPoder[tipo])
+	texto = string.gsub(texto, "{q}", ConfiguracionAyudas.BotonCambiar[tipo])
 	texto = string.gsub(texto, "{f}", PreferenciasManejo.textoRespuesta(tipo))
 	return texto
 end
@@ -195,6 +196,9 @@ RunService.Heartbeat:Connect(function()
 	local poder = if m ~= nil then m:GetAttribute("Poder") else nil
 	if typeof(poder) == "string" then
 		pedirAyuda(poder)
+	end
+	if m ~= nil and typeof(m:GetAttribute("PoderReserva")) == "string" then
+		pedirAyuda("DosPoderes")
 	end
 	local rebufo = if m ~= nil then m:GetAttribute("RebufoHasta") else nil
 	if typeof(rebufo) == "number" and Reloj.ahora() < rebufo then
