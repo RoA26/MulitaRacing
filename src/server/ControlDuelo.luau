@@ -14,7 +14,6 @@
 --     no tocan la dirección, una ayuda suave los mantiene en la pista;
 --   - cada flecha se manda a los jugadores recién cuando sale, y se juzga con
 --     la hora del servidor. El cliente solo dice "en la flecha 3 apreté ▶".
--- No empieza mientras alguien toma un MaxSpeed: espera a que termine.
 -- Al final da los premios (ControlGalope) y avisa a todos.
 
 local Players = game:GetService("Players")
@@ -25,7 +24,6 @@ local ConfiguracionDuelo = require(ReplicatedStorage.Compartido.ConfiguracionDue
 local Nombres = require(ReplicatedStorage.Compartido.Nombres)
 local Reloj = require(ReplicatedStorage.Compartido.Reloj)
 local ControlGalope = require(script.Parent.ControlGalope)
-local ControlTripleAcierto = require(script.Parent.ControlTripleAcierto)
 local LimiteMensajes = require(script.Parent.LimiteMensajes)
 local Pilotos = require(script.Parent.Pilotos)
 local RegistroVelocidad = require(script.Parent.RegistroVelocidad)
@@ -215,12 +213,8 @@ local function revisarEvento()
 	if primero < momentoEvento then
 		return
 	end
-	-- Alguien juega un MaxSpeed: el evento espera a que termine.
-	if ControlTripleAcierto.alguno() then
-		return
-	end
-	-- Si se pasó (esperó a un MaxSpeed demasiado), se suspende: nunca cerca
-	-- de la meta.
+	-- Si se pasó (por ejemplo, no había nadie que pudiera participar), se
+	-- suspende: nunca cerca de la meta.
 	if primero > C.Evento.LimiteFraccion then
 		eventoHecho = true
 		return

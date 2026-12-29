@@ -100,9 +100,9 @@ end
 RunService.RenderStepped:Connect(actualizar)
 
 -- ── Tecla ────────────────────────────────────────────────────────────────────
--- Se manda la hora (del reloj del servidor) en que apretaste: el triple
--- acierto usa el mismo botón y la necesita para juzgar el toque con lag. El
--- servidor no se la cree del todo (ver ReglasTripleAcierto.responder).
+-- Se manda la hora (del reloj del servidor) en que apretaste: esquivar el
+-- batazo usa el mismo botón y la necesita para juzgar el toque con lag. El
+-- servidor no se la cree del todo (ver ReglasPoderes.esquivaBatazo).
 local function apretar()
 	UsarPoder:FireServer(Reloj.ahora())
 end

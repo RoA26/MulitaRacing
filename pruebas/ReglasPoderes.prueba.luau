@@ -269,8 +269,13 @@ do
 	for _, nombre in Lista do
 		prueba.comprobar((ConfiguracionAyudas.Textos :: any)[nombre] ~= nil, "ayuda de " .. nombre)
 	end
-	-- La voz de MaxSpeed: un lugar por acierto.
-	prueba.igual(#ConfiguracionSonido.VozMaxSpeed, #ConfiguracionPoderes.MaxSpeed.Pruebas, "un audio de voz por acierto")
+	-- La voz de MaxSpeed: un solo audio (0 = vacío).
+	prueba.comprobar(typeof(ConfiguracionSonido.VozMaxSpeed) == "number", "un solo audio de voz para MaxSpeed")
+	-- MaxSpeed: más que un galope perfecto, menos que el súper turbo.
+	local M = ConfiguracionPoderes.MaxSpeed
+	local CM = ConfiguracionMulita
+	prueba.comprobar(M.Extra > CM.Galope.Perfecto.VelocidadExtra and M.Extra < CM.SuperTurbo.VelocidadExtra, "MaxSpeed entre el galope perfecto y el súper turbo")
+	prueba.comprobar(M.Extra * M.Duracion < CM.SuperTurbo.VelocidadExtra * CM.SuperTurbo.Duracion, "MaxSpeed da menos que el súper turbo")
 end
 
 -- ── Varilla: 3 cargas y cuántas quedan en la pista ──

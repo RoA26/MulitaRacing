@@ -1547,3 +1547,24 @@ y cambiarla si no convence.
     - Ayuda nueva "DosPoderes" la primera vez que llevas dos ({q} es el
       botón de cambiar).
     - PruebaPoder acepta "Batazo,Varilla" (activo y reserva) y "IA:...".
+
+155. **MaxSpeed como turbo directo** (prompt de los dos lugares, paso 2):
+    - Al apretar E: ControlGalope.darTurbo(+45, 3 s) en el servidor, y el
+      atributo MaxSpeedHasta en la mulita, para que todas las pantallas
+      dibujen las líneas de las ruedas y el cono de viento. La lata la
+      dibuja LataMaxSpeed con el aviso "Poder" que ya existía. Durante GO
+      BEYOND sigue guardado, como antes.
+    - Borrados: ControlTripleAcierto, ReglasTripleAcierto,
+      TripleAciertoCliente, su prueba, el remoto AvisoTriple, el dial de
+      ConfiguracionInterfaz y las pruebas, premios e IA de la
+      configuración. ControlDuelo ya no espera a que termine un MaxSpeed.
+    - Práctica: el paso 5 es "cambia de poder con Q". ServicioPractica da
+      Rebuzno y Varilla (que no hacen nada) y escucha CambiarPoder, porque
+      ControlPoderes no hace nada fuera de la carrera. Los botones PODER
+      y CAMBIAR del celular ahora también se ven en la práctica (antes PODER
+      solo se veía corriendo, así que en el celular la práctica del poder
+      no se podía hacer: era un error).
+    - VozMaxSpeed es un solo número; suena para quien toma la lata, al
+      destaparla (0,25 s).
+    - La lata vuela en el mundo, no en la mula: como la mula va rápido,
+      queda atrás enseguida, que es lo que se ve desde la cámara de carrera.

@@ -1373,3 +1373,12 @@ para atrás, el cliente apaga la fija (`Enabled = false`), pone una Weld con
 el mismo lugar y la gira. Al terminar, borra la Weld y prende la fija otra
 vez. Lo que cambia el cliente no se copia a nadie: los demás tienen su
 propia crin y la giran ellos.
+
+**ParticleEmitter.LockedToPart**: con `true`, las partículas ya soltadas se
+mueven junto con la pieza, como si fueran parte de ella. Así el cono de
+viento del MaxSpeed queda pegado a la mula aunque vaya a 90 studs/s. Con
+`false` (lo normal), quedarían atrás en el aire al instante.
+
+**Poner un modelo en el mundo recién cuando está en su lugar**: si se pone
+`Parent = Workspace` antes de moverlo, se ve un cuadro en el lugar donde se
+creó (el centro del mapa). Primero se ubica y después se le pone Parent.

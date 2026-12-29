@@ -73,9 +73,8 @@ local ConfiguracionDuelo = {
 		-- salida ni en la recta final.
 		DesdeFraccion = 0.3,
 		HastaFraccion = 0.7,
-		-- Si en ese momento alguien toma un MaxSpeed, el evento espera a que
-		-- termine; pero si el primero ya pasó esta fracción, se suspende (así
-		-- nunca cae cerca de la meta).
+		-- Si el primero ya pasó esta fracción y el evento todavía no
+		-- empezó, se suspende (así nunca cae cerca de la meta).
 		LimiteFraccion = 0.85,
 		-- Premios del 1º, 2º y 3º puesto en aciertos (más que el súper turbo
 		-- del galope, que da +60 por 4 s, solo el demencial).

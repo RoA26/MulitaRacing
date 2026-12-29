@@ -92,9 +92,6 @@
         "AvisoProgreso": {
           "$className": "RemoteEvent"
         },
-        "AvisoTriple": {
-          "$className": "RemoteEvent"
-        },
         "MarcarAyuda": {
           "$className": "RemoteEvent"
         },

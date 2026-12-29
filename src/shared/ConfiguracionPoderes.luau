@@ -243,55 +243,43 @@ local Batazo = {
 	DuracionCartel = 1.2,
 }
 
--- MaxSpeed: una lata de energizante. Al tomarla salen tres pruebas de tiempo
--- seguidas, sin pausa (es el viejo "Triple acierto"): en cada una una aguja
--- gira en un dial y hay que apretar el botón del poder (E, X del mando o
--- PODER en el celular) cuando pasa por la zona marcada. Cada prueba tiene la
--- zona más chica y la aguja más rápida. Cuantos más aciertos, más turbo; con
--- los tres, el súper turbo completo. Fallar una no corta las siguientes.
--- Mientras tanto se sigue manejando.
--- El servidor juzga cada toque (ReglasTripleAcierto) con margen por el lag.
+-- MaxSpeed: una lata de energizante. Al apretar el botón del poder, turbo
+-- inmediato (ControlGalope.darTurbo): se nota más que un galope perfecto
+-- (+30 por 1,5 s) pero menos que el súper turbo (+60 por 4 s). La lata que
+-- se ve (EfectosPoderes) es solo adorno: la animación nunca atrasa el turbo.
+-- Durante un GO BEYOND queda guardada, para no perder el turbo respondiendo
+-- flechas.
 local MaxSpeed = {
 	Nombre = "MaxSpeed",
-	-- Segundos entre usar el poder y que empiece a girar la primera aguja
-	-- (para ver el dial antes), y entre una prueba y la siguiente (sin pausa).
-	Aviso = 0.8,
-	Pausa = 0,
-	-- Las tres pruebas, de la más fácil a la de reflejos extremos:
-	--   Ancho: ancho de la zona marcada (grados del dial);
-	--   Velocidad: grados por segundo que gira la aguja;
-	--   Vueltas: cuántas vueltas da antes de cerrarse (si no apretaste, es
-	--   un fallo). La zona siempre queda dentro de la primera vuelta.
-	Pruebas = table.freeze({
-		table.freeze({ Ancho = 70, Velocidad = 220, Vueltas = 1.25 }),
-		table.freeze({ Ancho = 42, Velocidad = 360, Vueltas = 1.25 }),
-		table.freeze({ Ancho = 20, Velocidad = 560, Vueltas = 1 }),
-	}),
-	-- Dónde puede caer el centro de la zona (grados desde arriba, en el
-	-- sentido del reloj): nunca pegado al arranque de la aguja.
-	CentroDesde = 80,
-	CentroHasta = 300,
-	-- Margen por lag (como el duelo): el cliente dice cuándo apretó y el
-	-- servidor lo acepta hasta este atraso (su ping, entre los dos topes).
-	MargenLagMinimo = 0.05,
-	MargenLagMaximo = 0.15,
-	-- Premio según los aciertos: turbo extra (studs/s) y segundos.
-	-- Con 3 es el súper turbo completo (estela arcoíris).
-	Premios = table.freeze({
-		table.freeze({ Extra = 15, Duracion = 1.5 }),
-		table.freeze({ Extra = 30, Duracion = 2.2 }),
-		table.freeze({ Extra = 55, Duracion = 3.2 }),
-	}),
-	-- Probabilidad de que una IA acierte cada prueba, según su dificultad.
-	IA = table.freeze({
-		Facil = table.freeze({ 0.6, 0.3, 0.08 }),
-		Normal = table.freeze({ 0.8, 0.55, 0.25 }),
-		Dificil = table.freeze({ 0.95, 0.8, 0.5 }),
-	}),
-	-- Violeta y dorado: no se confunde con el anillo verde del galope ni con
-	-- el arcoíris del súper turbo.
-	Color = Color3.fromRGB(170, 90, 255),
-	ColorZona = Color3.fromRGB(255, 205, 60),
+	Extra = 45,
+	Duracion = 3,
+	-- ── La lata (original, sin marcas reales; máximo 8 piezas) ──
+	-- Cilindro negro mate con una banda amarilla en diagonal y un rayo
+	-- blanco, borde y tapa plateados, y la anilla.
+	Alto = 1.2,
+	Ancho = 0.7,
+	ColorCuerpo = Color3.fromRGB(25, 25, 28),
+	ColorBanda = Color3.fromRGB(255, 205, 40),
+	ColorRayo = Color3.fromRGB(255, 255, 255),
+	ColorMetal = Color3.fromRGB(200, 204, 212),
+	GiroBanda = 25,
+	-- La secuencia: aparece en la mano, se destapa (con gotitas: "¡tss!"),
+	-- vuela hacia atrás girando y rebota una vez.
+	Destapar = 0.25,
+	Gotitas = 14,
+	ColorGotitas = Color3.fromRGB(255, 230, 120),
+	VueloAtras = 9,
+	VueloArriba = 7,
+	DuracionVuelo = 0.7,
+	VueltasVuelo = 3,
+	AlturaRebote = 1.6,
+	DuracionRebote = 0.35,
+	-- Mientras dura el turbo: dos líneas amarillas de las ruedas y un cono
+	-- de viento blanco adelante.
+	ColorLineas = Color3.fromRGB(255, 215, 40),
+	DuracionLinea = 0.35,
+	VientoPorSegundo = 45,
+	Color = Color3.fromRGB(255, 205, 40),
 }
 
 -- Varilla de aluminio: trampas que se dejan en el piso, atravesadas en el

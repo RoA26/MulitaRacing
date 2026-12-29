@@ -10,7 +10,7 @@
 --   - los objetos del escenario que se rompen;
 --   - lo que pasa después de algunos poderes (peñón roto, varilla chocada,
 --     golpes del batazo, martillo, tapa, caldero roto);
---   - la voz de MaxSpeed en cada acierto (cuando esté grabada);
+--   - la voz de MaxSpeed al destapar la lata (cuando esté grabada);
 --   - la cuenta regresiva, el "¡YA!" y la meta;
 --   - la música de cada pista, que se deforma durante tu súper turbo y se
 --     acelera en tu última vuelta.
@@ -36,6 +36,7 @@ local ConfiguracionCarrera = require(ReplicatedStorage.Compartido.ConfiguracionC
 local ConfiguracionEventos = require(ReplicatedStorage.Compartido.ConfiguracionEventos)
 local ConfiguracionSensacion = require(ReplicatedStorage.Compartido.ConfiguracionSensacion)
 local ConfiguracionMulita = require(ReplicatedStorage.Compartido.ConfiguracionMulita)
+local ConfiguracionPoderes = require(ReplicatedStorage.Compartido.ConfiguracionPoderes)
 local ConfiguracionSonido = require(ReplicatedStorage.Compartido.ConfiguracionSonido)
 local Nombres = require(ReplicatedStorage.Compartido.Nombres)
 local Reloj = require(ReplicatedStorage.Compartido.Reloj)
@@ -47,7 +48,6 @@ local EstadoPartida = ReplicatedStorage:WaitForChild("EstadoPartida")
 local Remotos = ReplicatedStorage:WaitForChild("Remotos")
 local ResultadoGalope = Remotos:WaitForChild("ResultadoGalope") :: RemoteEvent
 local AvisoEfecto = Remotos:WaitForChild("AvisoEfecto") :: RemoteEvent
-local AvisoTriple = Remotos:WaitForChild("AvisoTriple") :: RemoteEvent
 
 -- ── Cables ───────────────────────────────────────────────────────────────────
 local carpeta = Instance.new("Folder")
@@ -128,12 +128,10 @@ local golpes: { [string]: AudioPlayer } = {}
 for nombre, datos in ConfiguracionSonido.Golpes do
 	golpes[nombre] = reproductor("Golpe" .. nombre, datos, perillaEfectos)
 end
--- La voz de MaxSpeed: solo los aciertos que ya tienen audio (0 = vacío).
-local voces: { [number]: AudioPlayer? } = {}
-for indice, audio in ConfiguracionSonido.VozMaxSpeed do
-	if audio ~= 0 then
-		voces[indice] = reproductor("VozMaxSpeed" .. indice, { Audio = audio, Volumen = ConfiguracionSonido.VolumenVoz, Velocidad = 1 }, perillaEfectos)
-	end
+-- La voz de MaxSpeed, si ya está grabada (0 = vacía: no se crea nada).
+local vozMaxSpeed: AudioPlayer? = nil
+if ConfiguracionSonido.VozMaxSpeed ~= 0 then
+	vozMaxSpeed = reproductor("VozMaxSpeed", { Audio = ConfiguracionSonido.VozMaxSpeed, Volumen = ConfiguracionSonido.VolumenVoz, Velocidad = 1 }, perillaEfectos)
 end
 
 -- "factor" baja el volumen (por ejemplo, por la distancia). 1 = normal.
@@ -202,6 +200,12 @@ AvisoEfecto.OnClientEvent:Connect(function(tipo: any, mulita: any, poder: any)
 		if datos ~= nil then
 			sonar(poderes[poder], datos.Volumen, factor)
 		end
+		-- Tu MaxSpeed: la voz, justo al destapar la lata.
+		if poder == "MaxSpeed" and mia and vozMaxSpeed ~= nil then
+			task.delay(ConfiguracionPoderes.MaxSpeed.Destapar, function()
+				sonar(vozMaxSpeed, ConfiguracionSonido.VolumenVoz, 1)
+			end)
+		end
 	elseif tipo == "Golpe" then
 		sonar(efectos.Golpe, ConfiguracionSonido.Efectos.Golpe.Volumen, factor)
 		-- Si te pegaron a ti, además un golpe grave y fuerte.
@@ -220,21 +224,6 @@ AvisoEfecto.OnClientEvent:Connect(function(tipo: any, mulita: any, poder: any)
 	elseif tipo == "Rompible" then
 		-- Aquí "mulita" es el objeto que se rompió (un fardo, una vasija…).
 		sonar(efectos.Rompible, ConfiguracionSonido.Efectos.Rompible.Volumen, factor)
-	end
-end)
-
--- ── Voz de MaxSpeed ──────────────────────────────────────────────────────────
--- Un audio por acierto (el primero, el segundo, el tercero), si ya existe.
-local aciertosMaxSpeed = 0
-AvisoTriple.OnClientEvent:Connect(function(tipo: any, indice: any, que: any)
-	if tipo == "Empieza" then
-		aciertosMaxSpeed = 0
-	elseif tipo == "Respuesta" and que == "acierto" and typeof(indice) == "number" then
-		aciertosMaxSpeed += 1
-		local voz = voces[aciertosMaxSpeed]
-		if voz ~= nil then
-			sonar(voz, ConfiguracionSonido.VolumenVoz, 1)
-		end
 	end
 end)
 

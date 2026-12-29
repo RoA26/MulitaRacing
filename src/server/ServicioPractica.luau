@@ -13,8 +13,9 @@
 --     práctica, que se gasta con el botón del poder sin hacer nada más.
 --   - "Duelo": un GO BEYOND solo para él, con las mismas reglas que el de
 --     verdad (ReglasDuelo y ConfiguracionDuelo), sin premio.
---   - "Triple": un triple acierto de verdad (ControlTripleAcierto). Su
---     turbo solo sirve para correr por el corral.
+--   - "Cambiar": le da dos poderes de práctica (el activo y la reserva)
+--     para que pruebe el botón de cambiar (Q). Al cambiarlos avisa al
+--     cliente; no se usan.
 --   - "Terminar": sale de la práctica y anota que ya la vio (también si la
 --     saltó), para no ofrecerla otra vez. Se puede repetir desde Opciones.
 -- Cada pedido se revisa: solo vale dentro de la práctica, uno a la vez.
@@ -32,7 +33,6 @@ local ConfiguracionPractica = require(ReplicatedStorage.Compartido.Configuracion
 local Reloj = require(ReplicatedStorage.Compartido.Reloj)
 local ConstruirPista = require(script.Parent.ConstruirPista)
 local ControlGalope = require(script.Parent.ControlGalope)
-local ControlTripleAcierto = require(script.Parent.ControlTripleAcierto)
 local LimiteMensajes = require(script.Parent.LimiteMensajes)
 local Pilotos = require(script.Parent.Pilotos)
 local ReglasDuelo = require(script.Parent.ReglasDuelo)
@@ -48,6 +48,7 @@ local Practica = Remotos:WaitForChild("Practica") :: RemoteEvent
 local AvisoDuelo = Remotos:WaitForChild("AvisoDuelo") :: RemoteEvent
 local TeclaDuelo = Remotos:WaitForChild("TeclaDuelo") :: RemoteEvent
 local UsarPoder = Remotos:WaitForChild("UsarPoder") :: RemoteEvent
+local CambiarPoder = Remotos:WaitForChild("CambiarPoder") :: RemoteEvent
 
 local ServicioPractica = {}
 
@@ -55,6 +56,8 @@ type Estado = {
 	caja: Part?,
 	-- Tiene el poder de práctica en la mulita.
 	conPoder: boolean,
+	-- Tiene los dos poderes del paso de cambiar.
+	dosPoderes: boolean,
 	duelo: ReglasDuelo.Duelo<Piloto>?,
 	mandadas: number,
 	marcadas: number,
@@ -80,12 +83,14 @@ local function quitarCaja(estado: Estado)
 end
 
 local function quitarPoder(jugador: Player, estado: Estado)
-	if estado.conPoder then
+	if estado.conPoder or estado.dosPoderes then
 		estado.conPoder = false
+		estado.dosPoderes = false
 		local piloto = Pilotos.deJugador(jugador)
 		local mulita = if piloto ~= nil then ServicioMulitas.obtener(piloto) else nil
 		if mulita ~= nil then
 			mulita:SetAttribute("Poder", nil)
+			mulita:SetAttribute("PoderReserva", nil)
 		end
 	end
 end
@@ -115,7 +120,7 @@ local function empezar(jugador: Player, piloto: Piloto)
 	if estados[jugador] ~= nil or jugador:GetAttribute("Corriendo") == true or jugador:GetAttribute("Lugar") ~= "Lobby" then
 		return
 	end
-	estados[jugador] = { caja = nil, conPoder = false, duelo = nil, mandadas = 0, marcadas = 0 }
+	estados[jugador] = { caja = nil, conPoder = false, dosPoderes = false, duelo = nil, mandadas = 0, marcadas = 0 }
 	jugador:SetAttribute("EnPractica", true)
 	ControlGalope.llenarEstamina(piloto)
 end
@@ -146,7 +151,7 @@ local function ponerCaja(estado: Estado, mulita: BasePart)
 end
 
 local function empezarDuelo(jugador: Player, piloto: Piloto, estado: Estado)
-	if estado.duelo ~= nil or ControlTripleAcierto.activo(piloto) then
+	if estado.duelo ~= nil then
 		return
 	end
 	local ahora = Reloj.ahora()
@@ -189,8 +194,11 @@ local function alPedido(jugador: Player, que: any)
 		ponerCaja(estado, mulita)
 	elseif que == "Duelo" then
 		empezarDuelo(jugador, piloto, estado)
-	elseif que == "Triple" and estado.duelo == nil and not ControlTripleAcierto.activo(piloto) then
-		ControlTripleAcierto.empezar(piloto)
+	elseif que == "Cambiar" and mulita ~= nil and estado.duelo == nil then
+		quitarPoder(jugador, estado)
+		estado.dosPoderes = true
+		mulita:SetAttribute("Poder", C.PoderesCambio[1])
+		mulita:SetAttribute("PoderReserva", C.PoderesCambio[2])
 	end
 end
 
@@ -274,15 +282,30 @@ end
 
 -- El botón del poder con el poder de práctica: se gasta y avisa al cliente.
 -- (ControlPoderes también recibe el toque, pero fuera de la carrera no hace
--- nada; durante el triple acierto el toque es de ControlTripleAcierto.)
+-- nada.)
 local function alUsarPoder(jugador: Player)
 	local estado = estados[jugador]
-	local piloto = Pilotos.deJugador(jugador)
-	if estado == nil or not estado.conPoder or piloto == nil or ControlTripleAcierto.activo(piloto) then
+	if estado == nil or not estado.conPoder then
 		return
 	end
 	quitarPoder(jugador, estado)
 	Practica:FireClient(jugador, "PoderUsado")
+end
+
+-- Q con los dos poderes de práctica: se cambian de lugar y avisa al
+-- cliente. (ControlPoderes también lo recibe, pero fuera de la carrera no
+-- hace nada.)
+local function alCambiarPoder(jugador: Player)
+	local estado = estados[jugador]
+	local piloto = Pilotos.deJugador(jugador)
+	local mulita = if piloto ~= nil then ServicioMulitas.obtener(piloto) else nil
+	if estado == nil or not estado.dosPoderes or mulita == nil then
+		return
+	end
+	local activo, reserva = mulita:GetAttribute("Poder"), mulita:GetAttribute("PoderReserva")
+	mulita:SetAttribute("Poder", reserva)
+	mulita:SetAttribute("PoderReserva", activo)
+	Practica:FireClient(jugador, "PoderCambiado")
 end
 
 function ServicioPractica.iniciar(mundo: ConstruirPista.Mundo)
@@ -304,6 +327,7 @@ function ServicioPractica.iniciar(mundo: ConstruirPista.Mundo)
 	LimiteMensajes.conectar(Practica, alPedido)
 	LimiteMensajes.conectar(TeclaDuelo, alTecla)
 	LimiteMensajes.conectar(UsarPoder, alUsarPoder)
+	LimiteMensajes.conectar(CambiarPoder, alCambiarPoder)
 	RunService.Heartbeat:Connect(alPasarCuadro)
 	Players.PlayerRemoving:Connect(salir)
 end

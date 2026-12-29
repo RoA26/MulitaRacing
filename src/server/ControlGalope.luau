@@ -322,7 +322,7 @@ function ControlGalope.darTurbo(piloto: Piloto, duracion: number, extra: number)
 	end
 	estado.turboTerminaEn = math.max(estado.turboTerminaEn, t + duracion)
 	estado.velocidadExtra = extra
-	RegistroVelocidad.anotar(piloto, string.format("turbo del duelo: +%.0f por %.1f s", extra, duracion))
+	RegistroVelocidad.anotar(piloto, string.format("turbo (duelo o MaxSpeed): +%.0f por %.1f s", extra, duracion))
 end
 
 -- Un súper turbo (premio de MaxSpeed con los 3 aciertos y del evento de

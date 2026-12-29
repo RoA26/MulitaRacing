@@ -2,7 +2,7 @@
 -- ConfiguracionPractica
 -- La práctica corta para quien entra por primera vez, en el corral del lobby.
 -- Enseña haciéndolo: manejar (pasar por 3 arcos), un galope perfecto, una
--- caja de poder, el duelo GO BEYOND y una lata de MaxSpeed. Se puede saltar en
+-- caja de poder, el duelo GO BEYOND y cambiar de poder con Q. Se puede saltar en
 -- cualquier momento y repetir desde Opciones. No da monedas, ni misiones, ni
 -- nada que sirva en la carrera: solo enseña.
 
@@ -30,6 +30,9 @@ local ConfiguracionPractica = {
 	-- El poder que da (solo para ver cómo se usa: en la práctica no hace
 	-- nada más).
 	PoderCaja = "Globo",
+	-- Los dos del último paso (el activo y la reserva), para cambiarlos con
+	-- Q. Tampoco hacen nada.
+	PoderesCambio = table.freeze({ "Rebuzno", "Varilla" }),
 
 	-- Segundos que se ve el "¡Bien!" entre un paso y el siguiente, y el
 	-- mensaje final.

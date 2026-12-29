@@ -31,7 +31,7 @@ local ConfiguracionPista = require(ReplicatedStorage.Compartido.ConfiguracionPis
 local RutaPista = require(ReplicatedStorage.Compartido.RutaPista)
 local ConstruirPista = require(script.Parent.ConstruirPista)
 local ControlDuelo = require(script.Parent.ControlDuelo)
-local ControlTripleAcierto = require(script.Parent.ControlTripleAcierto)
+local ControlGalope = require(script.Parent.ControlGalope)
 local LimiteMensajes = require(script.Parent.LimiteMensajes)
 local EventosProgreso = require(script.Parent.EventosProgreso)
 local Pilotos = require(script.Parent.Pilotos)
@@ -1093,7 +1093,11 @@ function ControlPoderes.usar(piloto: Piloto): boolean
 	elseif poder == "Batazo" and fin ~= nil and objetivoBatazo ~= nil then
 		batazo(piloto, mulita, objetivoBatazo, fin)
 	elseif poder == "MaxSpeed" then
-		ControlTripleAcierto.empezar(piloto)
+		-- Turbo ya, al apretar (la lata que se ve es solo adorno). MaxSpeedHasta
+		-- les dice a todos que dibujen las líneas y el cono de viento.
+		local M = ConfiguracionPoderes.MaxSpeed
+		ControlGalope.darTurbo(piloto, M.Duracion, M.Extra)
+		mulita:SetAttribute("MaxSpeedHasta", Reloj.ahora() + M.Duracion)
 	elseif poder == "Varilla" then
 		varilla(piloto, mulita)
 	elseif poder == "Martillo" and fin ~= nil then
@@ -1199,6 +1203,7 @@ local function alCambiarFase()
 			mulita:SetAttribute("PoderReserva", nil)
 			mulita:SetAttribute("CargasReserva", nil)
 			mulita:SetAttribute("SuenoHasta", nil)
+			mulita:SetAttribute("MaxSpeedHasta", nil)
 			mulita:SetAttribute("ProtegidaHasta", nil)
 			mulita:SetAttribute("ProteccionGolpeHasta", nil)
 			mulita:SetAttribute("Caldero", nil)
@@ -1294,9 +1299,8 @@ function ControlPoderes.iniciar(mundo: ConstruirPista.Mundo)
 		ultimaCargaDe[piloto] = nil
 		amenazas[piloto] = nil
 	end)
-	-- El mismo botón sirve para MaxSpeed (mientras lo juegas, cada toque es
-	-- una respuesta, con la hora en que dice que apretó) y para esquivar el
-	-- batazo (mientras el muñeco te golpea).
+	-- El mismo botón sirve para esquivar el batazo (mientras te persigue,
+	-- con la hora en que dice que apretó) y para usar el poder activo.
 	LimiteMensajes.conectar(UsarPoder, function(jugador: Player, hora: any)
 		local piloto = Pilotos.deJugador(jugador)
 		if piloto == nil then
@@ -1304,8 +1308,6 @@ function ControlPoderes.iniciar(mundo: ConstruirPista.Mundo)
 		end
 		if intentarEsquivar(piloto, hora) then
 			return
-		elseif ControlTripleAcierto.activo(piloto) then
-			ControlTripleAcierto.presionar(piloto, hora)
 		else
 			ControlPoderes.usar(piloto)
 		end

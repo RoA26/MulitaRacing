@@ -6,10 +6,10 @@
 --   2. Un galope perfecto (y que cada galope carga el pique).
 --   3. Una caja de poder, y usar el poder.
 --   4. GO BEYOND: el duelo de flechas de mitad de carrera.
---   5. Una lata de MaxSpeed (tres pruebas de tiempo).
+--   5. Cambiar de poder con Q (con dos poderes: el activo y la reserva).
 -- Empieza sola la primera vez (si tus datos dicen que nunca la viste), se
 -- puede saltar con el botón del panel y repetir desde Opciones. El servidor
--- (ServicioPractica) da la caja, el duelo y el MaxSpeed, y anota que ya
+-- (ServicioPractica) da la caja, el duelo y los dos poderes, y anota que ya
 -- la hiciste; no da ningún premio.
 -- Los textos dicen el botón según con qué juegas (Dispositivo).
 
@@ -37,7 +37,6 @@ local Practica = Remotos:WaitForChild("Practica") :: RemoteEvent
 local AccionSala = Remotos:WaitForChild("AccionSala") :: RemoteEvent
 local ResultadoGalope = Remotos:WaitForChild("ResultadoGalope") :: RemoteEvent
 local AvisoDuelo = Remotos:WaitForChild("AvisoDuelo") :: RemoteEvent
-local AvisoTriple = Remotos:WaitForChild("AvisoTriple") :: RemoteEvent
 
 local mulita: BasePart? = nil
 MiMulita.alAparecer(function(nueva: BasePart)
@@ -148,9 +147,9 @@ local function pintarArcos(siguiente: number)
 end
 
 -- ── Pasos ────────────────────────────────────────────────────────────────────
-type Paso = "Manejar" | "Galope" | "Caja" | "UsarPoder" | "Duelo" | "Triple" | "Final"
+type Paso = "Manejar" | "Galope" | "Caja" | "UsarPoder" | "Duelo" | "Cambiar" | "Final"
 
-local ORDEN: { Paso } = { "Manejar", "Galope", "Caja", "Duelo", "Triple", "Final" }
+local ORDEN: { Paso } = { "Manejar", "Galope", "Caja", "Duelo", "Cambiar", "Final" }
 
 -- Los textos de cada paso según con qué se juega. {b}: botón del poder;
 -- {f}: cómo se responden las flechas.
@@ -180,10 +179,10 @@ local TEXTOS: { [Paso]: { teclado: string, mando: string, tactil: string } } = {
 		mando = "GO BEYOND, a mitad de carrera: {f} hacia donde apunta cada flecha",
 		tactil = "GO BEYOND, a mitad de carrera: {f} hacia donde apunta cada flecha",
 	},
-	Triple = {
-		teclado = "MaxSpeed: {b} cuando la aguja pase por lo dorado, 3 veces",
-		mando = "MaxSpeed: {b} cuando la aguja pase por lo dorado, 3 veces",
-		tactil = "MaxSpeed: {b} cuando la aguja pase por lo dorado, 3 veces",
+	Cambiar = {
+		teclado = "Llevas dos poderes: {q} los cambia de lugar. ¡Pruébalo!",
+		mando = "Llevas dos poderes: {q} los cambia de lugar. ¡Pruébalo!",
+		tactil = "Llevas dos poderes: toca {q} y cambian de lugar",
 	},
 	Final = {
 		teclado = "¡Listo! Ya sabes jugar. La próxima carrera es de verdad",
@@ -191,7 +190,7 @@ local TEXTOS: { [Paso]: { teclado: string, mando: string, tactil: string } } = {
 		tactil = "¡Listo! Ya sabes jugar. La próxima carrera es de verdad",
 	},
 }
-local NUMERO: { [Paso]: number } = { Manejar = 1, Galope = 2, Caja = 3, UsarPoder = 3, Duelo = 4, Triple = 5, Final = 5 }
+local NUMERO: { [Paso]: number } = { Manejar = 1, Galope = 2, Caja = 3, UsarPoder = 3, Duelo = 4, Cambiar = 5, Final = 5 }
 
 local activa = false
 local paso: Paso = "Manejar"
@@ -236,8 +235,8 @@ local function irA(nuevo: Paso)
 		Practica:FireServer("Caja")
 	elseif nuevo == "Duelo" then
 		Practica:FireServer("Duelo")
-	elseif nuevo == "Triple" then
-		Practica:FireServer("Triple")
+	elseif nuevo == "Cambiar" then
+		Practica:FireServer("Cambiar")
 	elseif nuevo == "Final" then
 		siguienteEn = os.clock() + C.DuracionFinal
 	end
@@ -315,17 +314,13 @@ end)
 Practica.OnClientEvent:Connect(function(que: any)
 	if activa and que == "PoderUsado" and paso == "UsarPoder" then
 		cumplido()
+	elseif activa and que == "PoderCambiado" and paso == "Cambiar" and siguienteEn == nil then
+		cumplido()
 	end
 end)
 
 AvisoDuelo.OnClientEvent:Connect(function(que: any)
 	if activa and paso == "Duelo" and que == "Resultado" and siguienteEn == nil then
-		cumplido()
-	end
-end)
-
-AvisoTriple.OnClientEvent:Connect(function(que: any)
-	if activa and paso == "Triple" and que == "Fin" and siguienteEn == nil then
 		cumplido()
 	end
 end)
@@ -390,6 +385,7 @@ RunService.Heartbeat:Connect(function()
 	local tipo = Dispositivo.actual()
 	local base = TEXTOS[paso][tipo]
 	base = string.gsub(base, "{b}", ConfiguracionAyudas.BotonPoder[tipo])
+	base = string.gsub(base, "{q}", ConfiguracionAyudas.BotonCambiar[tipo])
 	base = string.gsub(base, "{f}", PreferenciasManejo.textoRespuesta(tipo))
 	if paso == "Manejar" and #arcos > 0 then
 		base ..= string.format(" (%d/%d)", math.min(arcoSiguiente - 1, #arcos), #arcos)

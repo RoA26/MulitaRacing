@@ -277,8 +277,8 @@ local ValidacionVelocidad = {
 }
 
 -- ── Súper turbo ─────────────────────────────────────────────────────────────
--- El turbo enorme que dan MaxSpeed con los 3 aciertos y el premio de los
--- duelos (ControlGalope.darSuperTurbo).
+-- El turbo enorme del premio de GO BEYOND (ControlGalope.darSuperTurbo).
+-- MaxSpeed da un turbo más chico (ConfiguracionPoderes.MaxSpeed).
 local SuperTurbo = {
 	VelocidadExtra = 60,
 	Duracion = 4,

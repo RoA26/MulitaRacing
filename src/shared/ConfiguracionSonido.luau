@@ -105,10 +105,10 @@ local ConfiguracionSonido = {
 	-- Los que el servidor avisa con un lugar (Vector3) en vez de una pieza.
 	EnUnLugar = table.freeze({ MeteoritoAviso = true, Meteorito = true, TapaRebote = true }),
 
-	-- La voz de MaxSpeed: un audio por cada acierto (el 1.º, el 2.º y el 3.º).
-	-- Están vacíos (0) hasta que se grabe la voz: con 0 no suena nada. Para
+	-- La voz de MaxSpeed: suena al destapar la lata (solo para quien la
+	-- toma). Vacía (0) hasta que se grabe: con 0 no suena nada. Para
 	-- ponerla, sube el audio a Roblox y escribe aquí su número.
-	VozMaxSpeed = table.freeze({ 0, 0, 0 }),
+	VozMaxSpeed = 0,
 	VolumenVoz = 1,
 
 	-- ── Sonidos chistosos ──

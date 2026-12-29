@@ -210,7 +210,8 @@ if activos then
 	-- Cuando se levanta el dedo, el botón vuelve a su color.
 	local jugador = Players.LocalPlayer
 	RunService.RenderStepped:Connect(function()
-		local corriendo = jugador:GetAttribute("Corriendo") == true
+		-- En la práctica también: ahí se prueban PODER y CAMBIAR.
+		local corriendo = jugador:GetAttribute("Corriendo") == true or jugador:GetAttribute("EnPractica") == true
 		for nombre, boton in botones do
 			local lado = DISPOSICION[nombre]
 			local escondidoPorDuelo = enDuelo and not lado.izquierda

@@ -2118,3 +2118,9 @@ Q los intercambia (la varilla con sus 3 cargas), la ayuda "DosPoderes",
 3 E gastan la varilla y el globo pasa solo a activo, la caja siguiente va
 a la reserva. Las IA con "Batazo,Globo" terminan usando los dos. Sin
 probar en Studio: el botón CAMBIAR del celular y la B del mando.
+
+**Paso 2** — decisiones (155). En Studio, Pradera: el turbo sale al apretar
+(TurboVelocidadExtra 45, de 45 a 69 en un segundo); la lata queda en la mano
+(a 0,5 studs) durante 0,25 s y después vuela 40 studs hacia atrás; se ven las
+líneas amarillas de las ruedas. Sin probar: el paso de la práctica con Q y
+el cono de viento visto desde la cámara de carrera.

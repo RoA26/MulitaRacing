@@ -19,7 +19,6 @@ local ControlAtajoFinal = require(Servidor.ControlAtajoFinal)
 local ControlDuelo = require(Servidor.ControlDuelo)
 local ControlMeteorito = require(Servidor.ControlMeteorito)
 local ControlRebufo = require(Servidor.ControlRebufo)
-local ControlTripleAcierto = require(Servidor.ControlTripleAcierto)
 local ServicioTiempos = require(Servidor.ServicioTiempos)
 local EleccionMulitas = require(Servidor.EleccionMulitas)
 local ConductorMulita = require(Servidor.ConductorMulita)
@@ -56,7 +55,6 @@ ControlAtajoFinal.iniciar(mundo)
 ControlDuelo.iniciar()
 ControlMeteorito.iniciar()
 ControlRebufo.iniciar()
-ControlTripleAcierto.iniciar()
 ServicioTiempos.iniciar()
 ServicioCopa.iniciar()
 ServicioPractica.iniciar(mundo)
@@ -65,7 +63,7 @@ ServicioPractica.iniciar(mundo)
 -- por ahí se descarta.
 local LimiteMensajes = require(Servidor.LimiteMensajes)
 local Remotos = game:GetService("ReplicatedStorage"):WaitForChild("Remotos")
-for _, nombre in { "ResultadoGalope", "ResultadosCarrera", "ResultadosCopa", "ResultadoTienda", "AvisoEfecto", "AvisoDuelo", "AvisoProgreso", "AvisoTriple" } do
+for _, nombre in { "ResultadoGalope", "ResultadosCarrera", "ResultadosCopa", "ResultadoTienda", "AvisoEfecto", "AvisoDuelo", "AvisoProgreso" } do
 	LimiteMensajes.ignorar(Remotos:WaitForChild(nombre) :: RemoteEvent)
 end
 
