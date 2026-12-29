@@ -29,6 +29,10 @@ local Nombres = {
 	GruposChoque = table.freeze({
 		PuertaAtajo = "PuertaAtajo",
 		UltimaVuelta = "UltimaVuelta",
+		-- Piezas que solo se ven (el conductor): no chocan con nada. Hace
+		-- falta porque el Humanoid del avatar vuelve a prender CanCollide en
+		-- el torso aunque lo apaguemos.
+		Adornos = "Adornos",
 	}),
 }
 

@@ -40,7 +40,8 @@ local function ponerGrupo(mulita: BasePart, grupo: string)
 	end
 	mulita.CollisionGroup = grupo
 	for _, pieza in mulita:GetDescendants() do
-		if pieza:IsA("BasePart") then
+		-- Los adornos (el conductor) siguen sin chocar con nada.
+		if pieza:IsA("BasePart") and pieza.CollisionGroup ~= Nombres.GruposChoque.Adornos then
 			pieza.CollisionGroup = grupo
 		end
 	end

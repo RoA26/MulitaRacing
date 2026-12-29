@@ -1297,3 +1297,30 @@ entero gira cuando se lo mueve con `PivotTo`.
 
 **ScrollingFrame**: un marco que se desplaza cuando lo de adentro no entra
 (`CanvasSize`); `CanvasPosition` dice cuánto está desplazado.
+
+## Vigesimoséptima tanda
+
+**La normal de un rayo**: `Workspace:Raycast` devuelve `Normal`, la flecha
+perpendicular a la cara que tocó. Si el rayo cae justo en el borde de un
+bloque, puede tocar la cara de costado (casi parada) en vez de la de
+arriba. Por eso conviene revisar `Normal.Y` antes de creerle: 1 es piso
+plano, 0 es pared.
+
+**AlignOrientation.Responsiveness**: qué tan rápido el orientador lleva la
+pieza a la orientación pedida. Se puede cambiar mientras corre el juego:
+alto en el suelo (responde al instante) y bajo en el aire (se endereza
+suave).
+
+**Lo que el cliente cambia no viaja al servidor**: si el cliente cambia una
+propiedad de algo que creó el servidor (el `CFrame` del orientador), el
+servidor sigue viendo el valor viejo. Importa cuando el servidor toma la
+física (`SetNetworkOwner(nil)`): usa SU copia.
+
+**Grupos de choque (CollisionGroup)**: con `PhysicsService` se crean grupos y
+se dice cuáles chocan entre sí. Una pieza en un grupo que no choca con nada
+no choca aunque tenga `CanCollide = true`. Sirve cuando otro (aquí, el
+Humanoid del avatar) vuelve a prender `CanCollide`.
+
+**CanQuery solo vale con CanCollide apagado**: una pieza que choca la ven
+los rayos aunque tenga `CanQuery = false`. Las barreras invisibles de los
+muros chocan, así que los rayos sí las ven.

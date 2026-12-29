@@ -345,6 +345,34 @@ local Aparicion = {
 	LargoMaximoRayoVacio = 1000,
 }
 
+-- ── Vuelcos ─────────────────────────────────────────────────────────────────
+-- Para que la carromula nunca dé la vuelta ni quede parada de trompa (ver
+-- ReglasVuelco y ManejoArcade).
+local Vuelco = {
+	-- El rayo que busca el suelo solo cuenta como suelo lo que sea al menos así
+	-- de "plano" (normal.Y; 0,6 ≈ 53°). Las caras casi paradas que a veces toca
+	-- en el borde de una rampa (el extremo de un bloque inclinado) no son
+	-- suelo: antes la mulita copiaba esa inclinación y quedaba de trompa. El
+	-- peralte más empinado (~33°) da 0,84 y las rampas ~0,97: siguen contando.
+	NormalMinimaSuelo = 0.6,
+	-- En el aire se endereza sola: mira hacia su rumbo y solo cabecea un poco
+	-- según el salto (trompa arriba al subir, abajo al caer), hasta estos
+	-- grados.
+	InclinacionMaximaAire = 15,
+	-- Qué tan rápido se endereza en el aire (como RespuestaOrientacion, pero
+	-- más bajo para que sea suave y no un latigazo).
+	RespuestaAire = 10,
+	-- Red de seguridad (servidor): "volcada" = su arriba apunta menos que esto
+	-- hacia el cielo (0,6 ≈ 53° de inclinación). Quieta y derecha (largada,
+	-- frenando) nunca cuenta.
+	ArribaMinimo = 0.6,
+	-- Segundos volcada antes de enderezarla.
+	TiempoVolcada = 1.5,
+	-- Al enderezarla, cuánto queda por encima del suelo (studs, además de la
+	-- mitad de su alto), para no nacer metida en el piso.
+	AlturaAlEnderezar = 0.5,
+}
+
 -- ── Interfaz del galope ─────────────────────────────────────────────────────
 -- Tamaños en píxeles de pantalla.
 local Interfaz = {
@@ -511,6 +539,7 @@ local ConfiguracionMulita = {
 	Apariencia = table.freeze(Apariencia),
 	Fisica = table.freeze(Fisica),
 	Aparicion = table.freeze(Aparicion),
+	Vuelco = table.freeze(Vuelco),
 }
 
 return table.freeze(ConfiguracionMulita)

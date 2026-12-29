@@ -15,6 +15,7 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local ConfiguracionCarreta = require(ReplicatedStorage.Compartido.ConfiguracionCarreta)
+local Nombres = require(ReplicatedStorage.Compartido.Nombres)
 local ArmarCarreta = require(script.Parent.ArmarCarreta)
 local Pilotos = require(script.Parent.Pilotos)
 local ServicioMulitas = require(script.Parent.ServicioMulitas)
@@ -38,6 +39,10 @@ local function soloAspecto(p: BasePart)
 	p.CanCollide = false
 	p.CanQuery = false
 	p.CanTouch = false
+	-- El Humanoid de un avatar vuelve a prender CanCollide en el torso (visto
+	-- en Studio: UpperTorso y LowerTorso chocaban detrás de la caja). El grupo
+	-- Adornos no choca con nada, lo prenda quien lo prenda.
+	p.CollisionGroup = Nombres.GruposChoque.Adornos
 	-- La caja de la mulita debe seguir siendo la pieza principal del conjunto.
 	p.RootPriority = -127
 end

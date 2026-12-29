@@ -22,10 +22,12 @@ local ConfiguracionMulita = require(ReplicatedStorage.Compartido.ConfiguracionMu
 local ConfiguracionPoderes = require(ReplicatedStorage.Compartido.ConfiguracionPoderes)
 local Mulitas = require(ReplicatedStorage.Compartido.Mulitas)
 local Reloj = require(ReplicatedStorage.Compartido.Reloj)
+local ReglasVuelco = require(ReplicatedStorage.Compartido.ReglasVuelco)
 local VientosPista = require(ReplicatedStorage.Compartido.VientosPista)
 
 local Manejo = ConfiguracionMulita.Manejo
 local Galope = ConfiguracionMulita.Galope
+local Vuelco = ConfiguracionMulita.Vuelco
 local EstadoPartida = ReplicatedStorage:WaitForChild("EstadoPartida")
 
 local ManejoArcade = {}
@@ -82,6 +84,39 @@ function ManejoArcade.direccionDeRumbo(angulo: number): Vector3
 	return Vector3.new(-math.sin(angulo), 0, -math.cos(angulo))
 end
 
+-- Le dice al orientador hacia dónde poner la mulita:
+--   - con suelo ("normal"): mira hacia su rumbo y se acuesta sobre el suelo
+--     (en una rampa o un peralte se inclina con él), y responde rápido;
+--   - en el aire (nil): mira hacia su rumbo, derecha, y solo cabecea un poco
+--     según el salto. Responde más lento, para enderezarse suave. Antes, en
+--     el aire, conservaba la última orientación, aunque fuera de trompa.
+-- fromMatrix arma una rotación a partir de la flecha "derecha" y la flecha
+-- "arriba"; CFrame.Angles(0, rumbo, 0) mira hacia direccionDeRumbo(rumbo).
+local function orientar(estado: Estado, mulita: BasePart, orientador: AlignOrientation, normal: Vector3?)
+	local respuesta = ConfiguracionMulita.Fisica.RespuestaOrientacion
+	if normal ~= nil then
+		local adelante = ManejoArcade.direccionDeRumbo(estado.rumbo)
+		local mirar = (adelante - normal * adelante:Dot(normal)).Unit
+		local derecha = mirar:Cross(normal)
+		orientador.CFrame = CFrame.fromMatrix(Vector3.zero, derecha, normal)
+	else
+		local velocidad = mulita.AssemblyLinearVelocity
+		local horizontal = Vector3.new(velocidad.X, 0, velocidad.Z)
+		-- Marcha atrás, "hacia donde va" es la cola: el cabeceo va al revés.
+		local haciaAdelante = horizontal:Dot(ManejoArcade.direccionDeRumbo(estado.rumbo))
+		local cabeceo = ReglasVuelco.inclinacionAire(velocidad.Y, math.abs(haciaAdelante), Vuelco)
+		if haciaAdelante < 0 then
+			cabeceo = -cabeceo
+		end
+		orientador.CFrame = CFrame.Angles(0, estado.rumbo, 0) * CFrame.Angles(cabeceo, 0, 0)
+		respuesta = Vuelco.RespuestaAire
+	end
+	-- Solo se escribe si cambia (escribir una propiedad cada cuadro cuesta).
+	if orientador.Responsiveness ~= respuesta then
+		orientador.Responsiveness = respuesta
+	end
+end
+
 -- Un cuadro de manejo. "parametrosRayo" debe ignorar a la propia mulita (si no,
 -- el rayo que busca el suelo chocaría con ella misma).
 -- Se llama justo ANTES de que Roblox calcule la física del cuadro.
@@ -112,10 +147,26 @@ function ManejoArcade.paso(
 	-- viento no hace nada.
 	VientosPista.empujar(mulita, dt)
 
+	-- ¿Toca el suelo? Lanzamos un rayo hacia abajo desde el centro de la mulita.
+	-- (En el peralte más empinado, ~33°, el suelo queda solo 0,4 studs más
+	-- lejos del centro: DistanciaSuelo alcanza.) Solo cuenta como suelo una
+	-- cara bastante plana: las casi paradas (el extremo de un bloque en el
+	-- borde de una rampa) la dejaban de trompa (ver ReglasVuelco).
+	local largoRayo = mulita.Size.Y / 2 + Manejo.DistanciaSuelo
+	local golpe = Workspace:Raycast(mulita.Position, Vector3.new(0, -largoRayo, 0), parametrosRayo)
+	local normalSuelo: Vector3? = nil
+	if golpe ~= nil and ReglasVuelco.sueloValido(golpe.Normal.Y, Vuelco) then
+		normalSuelo = golpe.Normal
+	end
+	-- El extra del peralte se va perdiendo de a poco (también en el aire).
+	estado.impulsoPeralte = math.max(estado.impulsoPeralte - Manejo.PeralteDecaimiento * dt, 0)
+
 	-- Empujada o lanzada por un poder: por un momento no responde al manejo
-	-- (lo decide el servidor, ver ServicioMulitas.aplicarImpulso).
+	-- (lo decide el servidor, ver ServicioMulitas.aplicarImpulso). Igual se
+	-- endereza: sobre el suelo, con su inclinación; en el aire, derecha.
 	local sinControlHasta = mulita:GetAttribute("SinControlHasta")
 	if typeof(sinControlHasta) == "number" and Reloj.ahora() < sinControlHasta then
+		orientar(estado, mulita, orientador, normalSuelo)
 		return
 	end
 
@@ -151,20 +202,15 @@ function ManejoArcade.paso(
 		velocidadMaxima = Manejo.VelocidadMaxima * ConfiguracionDuelo.FactorLento
 	end
 
-	-- ¿Toca el suelo? Lanzamos un rayo hacia abajo desde el centro de la mulita.
-	-- (En el peralte más empinado, ~33°, el suelo queda solo 0,4 studs más
-	-- lejos del centro: DistanciaSuelo alcanza.)
-	local largoRayo = mulita.Size.Y / 2 + Manejo.DistanciaSuelo
-	local golpe = Workspace:Raycast(mulita.Position, Vector3.new(0, -largoRayo, 0), parametrosRayo)
-	-- El extra del peralte se va perdiendo de a poco (también en el aire).
-	estado.impulsoPeralte = math.max(estado.impulsoPeralte - Manejo.PeralteDecaimiento * dt, 0)
-	if golpe == nil then
-		-- En el aire no hay de dónde empujar: dejamos que la física la haga caer.
+	if normalSuelo == nil then
+		-- En el aire no hay de dónde empujar: dejamos que la física la haga
+		-- caer, y solo la enderezamos de a poco.
+		orientar(estado, mulita, orientador, nil)
 		return
 	end
 	-- La "normal" es la flecha perpendicular al suelo: en plano apunta hacia
 	-- arriba; en una rampa se inclina hacia el lado de la bajada.
-	local normal = golpe.Normal
+	local normal = normalSuelo
 
 	-- Velocidad actual, solo la parte horizontal. La leemos de la física (y no
 	-- de una variable nuestra) para que los choques sí la afecten.
@@ -290,12 +336,7 @@ function ManejoArcade.paso(
 	end
 	mulita.AssemblyLinearVelocity = Vector3.new(nuevaHorizontal.X, verticalY, nuevaHorizontal.Z)
 
-	-- Orientamos la mulita: mira hacia "adelante" y se acuesta sobre el suelo
-	-- (en una rampa se inclina con ella). fromMatrix arma una rotación a partir de
-	-- la flecha "derecha" y la flecha "arriba".
-	local mirar = (adelante - normal * adelante:Dot(normal)).Unit
-	local derecha = mirar:Cross(normal)
-	orientador.CFrame = CFrame.fromMatrix(Vector3.zero, derecha, normal)
+	orientar(estado, mulita, orientador, normal)
 end
 
 return ManejoArcade

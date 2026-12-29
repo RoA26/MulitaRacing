@@ -1991,3 +1991,30 @@ digo que no bajó; no que subió.
 - Ver el velocímetro en primera persona y mirando atrás.
 - El encuadre del avatar en las franjas (`CamaraAvatar`) quedó en un punto
   medio: conviene mirarlo a ojo y ajustarlo.
+
+## Vigesimoséptima tanda — vuelcos de la carromula
+
+Causa, arreglo y decisiones en `docs/decisiones.md` (144). Capturas:
+`docs/capturas/vuelco-antes-glaciar.jpg` (la postura trabada que se
+reprodujo: de trompa a 60° en la bajada del Glaciar, velocidad 0; para la
+foto se dejó anclada) y `docs/capturas/vuelco-despues-glaciar-aire.jpg`
+(el mismo salto por la cima con el arreglo, en el aire: derecha, cabecea
+un poco).
+
+**Probado en Studio** (laboratorio con el mismo ManejoArcade y mulitas IA):
+- Antes: en el salto del Cielo la mulita copió la cara parada del borde y
+  voló a 76°; de trompa a 60° en la bajada del Glaciar quedó trabada.
+- Después: los mismos casos quedan derechos; desde 60° y 80° de trompa se
+  endereza en menos de 0,5 s y sigue andando; un salto por la cima del
+  Glaciar cae derecho (inclinación mínima 0,99).
+- 30 lanzamientos al azar (altura, inclinación, giro y velocidad) en cada
+  una de las 6 pistas: 0 volcadas.
+- Red de seguridad: una IA tumbada a 100° (con el orientador apagado para
+  que no se enderece sola) se enderezó a los 1,5 s en el mismo X y Z.
+- El torso del avatar queda en el grupo "Adornos" (no choca con "Default").
+- 7 IA con poderes de ataque cada 5 s en el Glaciar: ninguna pasó de 0,9.
+
+**Sin probar**: manejando yo con el teclado por los saltos (se probó con el
+mismo código compartido, no con un jugador de verdad); el golpe de un poder
+a un jugador en el aire después del arreglo (antes daba media vuelta; el
+arreglo es poner derecho el orientador del servidor); con lag real.

@@ -1292,3 +1292,45 @@ y cambiarla si no convence.
     - **Cosas que pedirían imágenes** (anotadas, no hechas): la silueta del
       borde quebrado de la mancha y de las franjas sería más fina con una
       imagen; los pelos que caen en "¡DEJÓ EL PELERO!" son rayitas.
+
+144. **Vuelcos de la carromula** (tanda 27):
+    - **Causa** (reproducida en Studio): el rayo que busca el suelo
+      aceptaba cualquier cara que tocara. En el borde de algunas rampas toca,
+      a veces por un solo cuadro, la cara del extremo de un bloque inclinado,
+      casi parada (medidas: cima de la bajada del Glaciar y del Cañón, una
+      línea finísima; los dos saltos del Cielo, una franja de 0,5 studs; la
+      rampa del atajo del Óvalo, 0,4). La mulita copiaba esa inclinación como
+      si fuera el suelo (en el Glaciar, hacia atrás: de trompa) y, si justo
+      despegaba, la conservaba todo el vuelo, porque en el aire nadie tocaba
+      su orientación. Ya inclinada unos 60° en la bajada, el rayo de 3,5 studs
+      no alcanzaba el suelo: creía seguir en el aire para siempre y no se
+      enderezaba nunca (velocidad 0). No había red de seguridad: solo la de
+      caer al vacío.
+    - **Dos causas más, encontradas de paso**: (1) en un golpe, el servidor
+      toma la física del jugador con SU copia del orientador, que no se
+      entera de lo que hace el cliente: quedaba en la orientación de la
+      última reaparición y la mulita daba media vuelta en el aire; (2) el
+      Humanoid del avatar del jugador vuelve a prender CanCollide en
+      UpperTorso y LowerTorso, que asoman detrás de la caja y chocaban.
+    - **Arreglo en el manejo compartido** (jugadores e IA, ManejoArcade):
+      solo cuenta como suelo una cara con normal.Y ≥ 0,6 (53°; el peralte más
+      empinado da 0,84). En el aire (y empujada por un poder sin suelo) se
+      endereza sola: mira hacia su rumbo y solo cabecea hasta 15° según suba
+      o caiga, con una respuesta más suave (10 en vez de 60). Con suelo se
+      alinea con él como siempre, también en rampas y peraltes.
+    - **En un golpe**, el servidor pone su orientador derecho, mirando hacia
+      donde mira la mulita en ese momento.
+    - **El conductor va en el grupo de choque "Adornos"**, que no choca con
+      nada: así da igual que el Humanoid prenda CanCollide. El atajo de la
+      última vuelta no le cambia el grupo.
+    - **Red de seguridad en el servidor**: volcada = su arriba apunta menos
+      de 0,6 hacia el cielo. Si sigue así más de 1,5 s, se endereza **en el
+      mismo X y Z** (no avanza ni retrocede, así no gana ventaja ni pierde
+      mucho), sobre el suelo de debajo y mirando hacia donde mira su último
+      checkpoint. Si debajo no hay suelo que sirva (un hueco o encima de un
+      muro), reaparece en su último checkpoint, como al caerse. "Trabada" se
+      tomó como "volcada y sin poder salir": quieta y derecha (la largada,
+      frenando) nunca cuenta, ni mientras la empuja un poder
+      (SinControlHasta), ni anclada, ni rodando en la salida lanzada.
+    - **No se cambió la pista**: las caras paradas siguen ahí, pero ya no
+      cuentan como suelo. Taparlas cambiaría el trazado.

@@ -19,6 +19,7 @@ local ConfiguracionSonido = require(ReplicatedStorage.Compartido.ConfiguracionSo
 local Mulitas = require(ReplicatedStorage.Compartido.Mulitas)
 local Reloj = require(ReplicatedStorage.Compartido.Reloj)
 local ReglasQuejidos = require(ReplicatedStorage.Compartido.ReglasQuejidos)
+local ReglasVuelco = require(ReplicatedStorage.Compartido.ReglasVuelco)
 local VientosPista = require(ReplicatedStorage.Compartido.VientosPista)
 local LimiteMensajes = require(script.Parent.LimiteMensajes)
 local Autorizaciones = require(script.Parent.Autorizaciones)
@@ -33,6 +34,7 @@ type Piloto = Pilotos.Piloto
 local Apariencia = ConfiguracionMulita.Apariencia
 local Fisica = ConfiguracionMulita.Fisica
 local Aparicion = ConfiguracionMulita.Aparicion
+local Vuelco = ConfiguracionMulita.Vuelco
 
 local PedirReaparecer = ReplicatedStorage:WaitForChild("Remotos"):WaitForChild("PedirReaparecer") :: RemoteEvent
 
@@ -61,6 +63,8 @@ local turnoImpulso: { [Piloto]: number? } = {}
 
 -- Segundos seguidos que cada mulita lleva sobre el vacío (sin pista debajo).
 local tiempoSobreVacio: { [Piloto]: number? } = {}
+-- Segundos seguidos que cada mulita lleva volcada (ver enderezarSiVolcada).
+local tiempoVolcada: { [Piloto]: number? } = {}
 -- Quién va en el último tramo de la carrera (lo avisa Partida). Sirve para
 -- elegir el sonido chistoso de un golpe; no cambia nada del juego.
 local enTramoFinal: { [Piloto]: boolean? } = {}
@@ -241,6 +245,18 @@ function ServicioMulitas.aplicarImpulso(piloto: Piloto, velocidad: Vector3, dura
 		mulita:SetAttribute("ProteccionGolpeHasta", hasta + ConfiguracionPoderes.Equilibrio.ProteccionTrasGolpe)
 	end
 	if piloto.jugador ~= nil then
+		-- Mientras dure el empujón, la física la calcula el servidor, con SU
+		-- copia del orientador. Esa copia no se entera de lo que hace el
+		-- cliente (lo que cambia el cliente no viaja al servidor): quedaba en
+		-- la orientación de la última reaparición, y en Studio la mulita
+		-- golpeada daba media vuelta en el aire. La ponemos derecha, mirando
+		-- hacia donde mira ahora.
+		local orientador = mulita:FindFirstChild("Orientador")
+		local mirada = mulita.CFrame.LookVector * Vector3.new(1, 0, 1)
+		if orientador ~= nil and orientador:IsA("AlignOrientation") and mirada.Magnitude > 0.1 then
+			orientador.CFrame = CFrame.lookAt(Vector3.zero, mirada)
+			orientador.Responsiveness = ConfiguracionMulita.Vuelco.RespuestaAire
+		end
 		mulita:SetNetworkOwner(nil)
 	end
 	mulita.AssemblyLinearVelocity += velocidad
@@ -318,10 +334,63 @@ end
 --   - quien lleva demasiado tiempo sobre el vacío, también. Una caída de verdad
 --     llega a la altura de caída en medio segundo; quedarse más es que alguien
 --     anuló la gravedad (trampa) para cruzar por el aire y cortar camino.
+-- ── Red de seguridad contra vuelcos ─────────────────────────────────────────
+-- Normalmente la mulita se endereza sola (ver ManejoArcade y ReglasVuelco).
+-- Si igual queda volcada más de TiempoVolcada, el servidor la endereza: en el
+-- mismo lugar (mismo X y Z, así no avanza ni retrocede: no gana ventaja), sobre
+-- el suelo que tenga debajo, derecha y mirando hacia donde sigue la pista
+-- (hacia donde mira su último checkpoint). Si debajo no hay suelo que sirva
+-- (un hueco, un muro), reaparece en su último checkpoint, como al caerse.
+-- No cuenta mientras está anclada (largada, teletransporte), empujada por un
+-- poder (SinControlHasta) ni rodando en la salida lanzada; y quieta y
+-- derecha (frenando, esperando) nunca está "volcada".
+local parametrosEnderezar = RaycastParams.new()
+parametrosEnderezar.FilterType = Enum.RaycastFilterType.Exclude
+
+local function enderezar(piloto: Piloto, mulita: BasePart)
+	RegistroVelocidad.anotar(piloto, "enderezada tras volcar", "lugar")
+	local carpetaMulitas = carpeta
+	parametrosEnderezar.FilterDescendantsInstances = if carpetaMulitas ~= nil then { carpetaMulitas } else { mulita }
+	local arriba = mulita.Position + Vector3.new(0, mulita.Size.Z, 0)
+	local golpe = Workspace:Raycast(arriba, Vector3.new(0, -(mulita.Size.Z * 3), 0), parametrosEnderezar)
+	-- Los muros se llaman "Muro…" (ConstruirPista): encima de uno no es pista.
+	local esMuro = golpe ~= nil and string.sub(golpe.Instance.Name, 1, 4) == "Muro"
+	if golpe == nil or esMuro or not ReglasVuelco.sueloValido(golpe.Normal.Y, Vuelco) then
+		ServicioMulitas.reaparecer(piloto)
+		return
+	end
+	local mirada = puntoDeReaparicion(piloto).LookVector
+	local normal = golpe.Normal
+	local adelante = mirada - normal * mirada:Dot(normal)
+	if adelante.Magnitude < 0.1 then
+		adelante = Vector3.new(0, 0, -1)
+	end
+	local centro = golpe.Position + normal * (mulita.Size.Y / 2 + Vuelco.AlturaAlEnderezar)
+	ServicioMulitas.colocar(piloto, CFrame.lookAt(centro, centro + adelante.Unit, normal))
+end
+
+local function enderezarSiVolcada(piloto: Piloto, mulita: BasePart, dt: number)
+	local sinControl = mulita:GetAttribute("SinControlHasta")
+	local exenta = mulita:GetAttribute("Rodando") == true
+		or (typeof(sinControl) == "number" and Reloj.ahora() < sinControl)
+	local tiempo, ya = ReglasVuelco.contarVolcada(tiempoVolcada[piloto] or 0, mulita.CFrame.UpVector.Y, dt, exenta, Vuelco)
+	tiempoVolcada[piloto] = if tiempo > 0 then tiempo else nil
+	if ya then
+		warn(string.format("%s: volcada más de %.1f s. Se endereza.", piloto.nombre, Vuelco.TiempoVolcada))
+		enderezar(piloto, mulita)
+	end
+end
+
 local function revisarCaidas(dt: number)
 	for piloto, mulita in mulitaDe do
 		if mulita == nil or mulita.Anchored then
 			tiempoSobreVacio[piloto] = nil
+			tiempoVolcada[piloto] = nil
+			continue
+		end
+		enderezarSiVolcada(piloto, mulita, dt)
+		if mulita.Anchored then
+			-- Recién enderezada (colocar la ancla un instante).
 			continue
 		end
 		if mulita.Position.Y < alturaCaida then
@@ -464,6 +533,7 @@ local function alQuitarPiloto(piloto: Piloto)
 	congelados[piloto] = nil
 	proximaReaparicionManual[piloto] = nil
 	tiempoSobreVacio[piloto] = nil
+	tiempoVolcada[piloto] = nil
 	turnoColocar[piloto] = nil
 	turnoImpulso[piloto] = nil
 	enTramoFinal[piloto] = nil

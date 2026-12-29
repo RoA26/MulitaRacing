@@ -361,8 +361,10 @@ local function construirUnaPista(tema: Tema, padre: Instance): DatosPista
 		muro.Material = materialMuro
 
 		-- Barrera invisible sobre el muro: lo choca la mulita (para que un
-		-- salto no la saque de la pista), pero no la detectan los rayos
-		-- (CanQuery = false), así no tapa la cámara ni confunde al manejo.
+		-- salto no la saque de la pista). Ojo: CanQuery = false no alcanza
+		-- para que los rayos no la vean, porque Roblox solo lo respeta en
+		-- piezas que no chocan (visto en Studio). El manejo ignora sus caras
+		-- paradas porque no cuentan como suelo (ver ReglasVuelco).
 		local altoBarrera = Pista.AlturaBarrera - Pista.AlturaMuro
 		local ubicacionBarrera = CFrame.lookAt((a + b) / 2, b)
 			* CFrame.new(0, (Pista.AlturaMuro + Pista.AlturaBarrera) / 2, 0)
@@ -797,6 +799,13 @@ function ConstruirPista.construir(): Mundo
 		end
 	end
 	PhysicsService:CollisionGroupSetCollidable(Nombres.GruposChoque.PuertaAtajo, Nombres.GruposChoque.UltimaVuelta, false)
+	-- Los adornos no chocan con nada: ni con el mundo ("Default"), ni con
+	-- los otros grupos, ni entre ellos.
+	local adornos = Nombres.GruposChoque.Adornos
+	PhysicsService:CollisionGroupSetCollidable(adornos, "Default", false)
+	for _, grupo in Nombres.GruposChoque do
+		PhysicsService:CollisionGroupSetCollidable(adornos, grupo, false)
+	end
 
 	local carpeta = Instance.new("Folder")
 	carpeta.Name = "Pistas"
