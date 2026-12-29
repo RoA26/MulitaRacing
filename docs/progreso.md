@@ -2106,3 +2106,7 @@ mantiene la mula en la pista. Capturas en `docs/capturas/39/`.
 EL PELERO!", el medidor rojo, las chispas en los cascos, la crin girada y
 vuelta a su lugar, y la marca "¡PIQUE!" sobre la IA. FPS: 52,7 sin pique y
 51,0 con 8 piques a la vez. Sin probar en pantalla: los efectos reducidos.
+
+**Cierre** — decisiones (153). Piques por IA en 3 pistas: 0-2 en Pradera y
+Glaciar, 1-5 en Cielo. La carga queda como estaba. Falta comparar el tiempo
+del ganador antes y después.

@@ -1503,3 +1503,22 @@ y cambiarla si no convence.
       se apagan de a uno.
     - FPS en Pradera: 52,7 sin pique y 51,0 con las 8 mulas con pique a la
       vez, el peor caso (5 s cada medida).
+
+153. **Cuántos piques por carrera** (prompt del pique, cierre). Medido en
+     Studio, en carreras completas con 7 IA:
+    - Pradera (fase de 107 s): 2, 2, 2, 2, 1, 0, 0.
+    - Glaciar (71 s): 2, 1, 1, 1, 0, 0, 0.
+    - Cielo (179 s): 5, 4, 3, 2, 1, 1, 1.
+    - Las que galopan bien meten 2 en las pistas cortas y medianas y 4-5 en
+      Cielo, que dura casi el doble. No se cambia la carga: con una carga
+      más cara, en Glaciar las buenas quedarían en 1 y las demás en 0. En
+      Cielo, 5 piques de 12 s son un tercio de la carrera. Si con personas
+      se siente demasiado, lo primero a probar es PorDebil 12 → 8 (así
+      premia más el galope perfecto) antes que subir Maxima.
+    - Tiempo entre galopes de las IA: sin pique 13,1 s en Glaciar y 10,0
+      s en Cielo; con pique 6,2 s y 7,6 s. Baja menos de la mitad porque
+      la IA solo galopa en rectas.
+    - El tiempo del ganador no se pudo comparar: la cuenta leía un dato
+      que ya no estaba al terminar la carrera. Solo queda la duración de
+      la fase, que no es el tiempo del ganador. Antes: Glaciar 1:08,14 y
+      Pradera 1:15,10.
