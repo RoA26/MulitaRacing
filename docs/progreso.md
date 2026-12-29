@@ -2068,3 +2068,10 @@ Studio:
   MISIONES ni OPCIONES (arreglado). Tocar ¡ME APUNTO! y OCULTAR funciona.
 - Sin probar: mando (solo el código), la tabla de la copa a la vista (la
   cuenta entre carreras dura 3 s), efectos reducidos.
+
+**Paso 5, conductores IA R15** — decisiones (149). Capturas
+`docs/capturas/32/personajes-ia-espalda.jpg` y `ia-r15-en-carrera.jpg`.
+Probado en Studio: las 7 IA de la carrera salen con su personaje (atributo
+Avatar), sentadas; los 8 se ven distintos de espaldas. FPS iguales con y sin
+personajes (A/B). Sin probar: un personaje que falle al armarse (el código
+deja el de piezas) y el servidor sin internet.

@@ -1418,3 +1418,23 @@ y cambiarla si no convence.
     - En el menú principal se esconde VOLVER (IR A LA PISTA hace lo mismo) y
       las opciones pueden bajar hasta 44 puntos: en un iPhone 7 apaisado no
       entraban MISIONES ni OPCIONES.
+
+149. **Conductores IA como personajes R15** (tanda 28, paso 5):
+    - Cada IA tiene su personaje fijo (ConfiguracionPersonajesIA), elegido
+      por su nombre corto ("Pocha (IA)" → Pocha). Se arman los 8 una vez,
+      de a uno y de fondo al arrancar el servidor, con
+      `CreateHumanoidModelFromDescriptionAsync`, y cada carrera los copia.
+      Si uno no se armó (o todavía no está), esa IA lleva el de piezas.
+    - El avatar del jugador también pasó a la llamada Async (la vieja está
+      obsoleta). Los dos se preparan con la misma función.
+    - Solo artículos de la cuenta Roblox (creador Id 1), comprobados uno por
+      uno con GetProductInfoAsync. Roblox tiene solo 14 camisas clásicas y
+      casi todas son azules o negras de espaldas: Rulo (morada) y Chispa
+      (roja) llevan remera lisa (torso de color, sin camisa del catálogo)
+      para que no se confundan con Pampa y Bataraz.
+    - **FPS**: no se quitaron accesorios ni se pusieron bloques por calidad
+      o distancia. Medido con A/B en la misma carrera (cámara siguiendo al
+      pelotón, 3 tandas de 5 s): con personajes 48,6 / 50,6 / 50,4, sin
+      conductores 48,0 / 49,0 / 50,8, o sea la misma media. Una medición
+      suelta antes/después dio 52 → 49, pero la diferencia entre
+      corridas de Studio es así de grande; el A/B es lo que vale.

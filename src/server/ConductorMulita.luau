@@ -4,8 +4,11 @@
 --   - jugadores: SU avatar de Roblox (ropa, accesorios, cara), escalado a un
 --     mismo alto para que cualquier avatar (chico, grande, ancho) quepa en el
 --     asiento y no tape la vista;
---   - IA (o si el avatar no carga): un conductor simple hecho de piezas, con
---     sombrero.
+--   - IA: un personaje R15 propio de cada una (ConfiguracionPersonajesIA),
+--     armado una sola vez de fondo al arrancar el servidor y copiado en cada
+--     carrera;
+--   - mientras algo carga, o si falla: un conductor simple hecho de piezas,
+--     con sombrero.
 -- El conductor no pesa, no choca y los rayos no lo ven: la física sigue
 -- siendo la de la caja de la mulita. La pose sentada la pone cada computadora
 -- (ver ConductoresSentados), porque las poses de las articulaciones no viajan
@@ -15,6 +18,7 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local ConfiguracionCarreta = require(ReplicatedStorage.Compartido.ConfiguracionCarreta)
+local ConfiguracionPersonajesIA = require(ReplicatedStorage.Compartido.ConfiguracionPersonajesIA)
 local Nombres = require(ReplicatedStorage.Compartido.Nombres)
 local ArmarCarreta = require(script.Parent.ArmarCarreta)
 local Pilotos = require(script.Parent.Pilotos)
@@ -31,6 +35,8 @@ local ConductorMulita = {}
 local avataresListos: { [number]: Model? } = {}
 -- Pedidos en curso, para no pedir dos veces el mismo avatar a la vez.
 local pidiendo: { [number]: boolean } = {}
+-- Los personajes de la IA ya armados, por nombre (se copian en cada carrera).
+local personajesListos: { [string]: Model } = {}
 
 -- Deja una pieza sin peso, sin choque y sin que la vean los rayos.
 local function soloAspecto(p: BasePart)
@@ -47,21 +53,12 @@ local function soloAspecto(p: BasePart)
 	p.RootPriority = -127
 end
 
--- ── Avatar del jugador ───────────────────────────────────────────────────────
+-- ── Avatares (jugadores e IA) ────────────────────────────────────────────────
 
--- Arma el avatar del jugador a partir de su descripción (ropa, cuerpo,
--- accesorios). Devuelve nil si Roblox no lo pudo dar (sin internet, jugador
--- de prueba de Studio…).
-local function armarAvatar(userId: number): Model?
-	local ok, modelo = pcall(function()
-		local descripcion = Players:GetHumanoidDescriptionFromUserIdAsync(userId)
-		return Players:CreateHumanoidModelFromDescription(descripcion, Enum.HumanoidRigType.R15)
-	end)
-	if not ok or modelo == nil then
-		warn("No se pudo cargar el avatar para el conductor: " .. tostring(modelo))
-		return nil
-	end
-	local avatar = modelo :: Model
+-- Deja listo para sentarse un modelo R15 recién armado: sin que el Humanoid
+-- haga nada, escalado al alto de todos, sin peso ni choque. Devuelve nil (y
+-- lo borra) si le falta alguna pieza que hace falta para sentarlo.
+local function prepararAvatar(avatar: Model): Model?
 	local humanoide = avatar:FindFirstChildOfClass("Humanoid")
 	local raiz = avatar:FindFirstChild("HumanoidRootPart")
 	local cabeza = avatar:FindFirstChild("Head")
@@ -108,6 +105,45 @@ local function armarAvatar(userId: number): Model?
 	avatar:SetAttribute("Avatar", true)
 	avatar.Name = "Conductor"
 	return avatar
+end
+
+-- Arma un modelo R15 a partir de una descripción (ropa, cuerpo, accesorios)
+-- y lo prepara. Devuelve nil si Roblox no lo pudo dar (sin internet, una
+-- pieza que no existe…). "quien" solo sirve para el aviso.
+local function armarDesdeDescripcion(obtenerDescripcion: () -> HumanoidDescription, quien: string): Model?
+	local ok, modelo = pcall(function()
+		return Players:CreateHumanoidModelFromDescriptionAsync(obtenerDescripcion(), Enum.HumanoidRigType.R15)
+	end)
+	if not ok or modelo == nil then
+		warn("No se pudo armar el conductor de " .. quien .. ": " .. tostring(modelo))
+		return nil
+	end
+	return prepararAvatar(modelo :: Model)
+end
+
+-- El avatar de un jugador (jugador de prueba de Studio: no tiene).
+local function armarAvatar(userId: number): Model?
+	return armarDesdeDescripcion(function()
+		return Players:GetHumanoidDescriptionFromUserIdAsync(userId)
+	end, "UserId " .. userId)
+end
+
+-- El personaje de una IA, con su ropa de ConfiguracionPersonajesIA.
+local function armarPersonaje(nombre: string, datos: ConfiguracionPersonajesIA.Personaje): Model?
+	return armarDesdeDescripcion(function()
+		local d = Instance.new("HumanoidDescription")
+		d.Shirt = datos.Camisa
+		d.Pants = datos.Pantalon
+		d.HairAccessory = if datos.Pelo > 0 then tostring(datos.Pelo) else ""
+		d.HatAccessory = if datos.Sombrero > 0 then tostring(datos.Sombrero) else ""
+		d.HeadColor = datos.Piel
+		d.TorsoColor = if datos.Camisa > 0 then datos.Piel else datos.ColorRemera
+		d.LeftArmColor = datos.Piel
+		d.RightArmColor = datos.Piel
+		d.LeftLegColor = datos.Piel
+		d.RightLegColor = datos.Piel
+		return d
+	end, nombre)
 end
 
 -- ── Conductor simple (IA) ────────────────────────────────────────────────────
@@ -183,7 +219,15 @@ end
 local function alCrearMulita(piloto: Piloto, mulita: BasePart)
 	local jugador = piloto.jugador
 	if jugador == nil then
-		-- "IA_3" → 3: cada IA tiene siempre la misma camisa.
+		-- El nombre del piloto es "Pocha (IA)": el personaje es "Pocha".
+		local nombreCorto = string.gsub(piloto.nombre, " %(IA%)$", "")
+		local personaje: Model? = personajesListos[nombreCorto]
+		if personaje ~= nil then
+			poner(mulita, personaje:Clone())
+			return
+		end
+		-- Todavía no está (o no se pudo armar): el de piezas. "IA_3" → 3:
+		-- cada IA tiene siempre la misma camisa.
 		local numero = tonumber(string.match(piloto.id, "%d+")) or 1
 		poner(mulita, conductorSimple(numero))
 		return
@@ -217,6 +261,17 @@ end
 
 function ConductorMulita.iniciar()
 	ServicioMulitas.alCrearMulita(alCrearMulita)
+	-- Los personajes de la IA se arman una vez, de a uno y de fondo: así la
+	-- primera carrera no espera, y cada carrera solo los copia.
+	task.spawn(function()
+		for nombre, datos in ConfiguracionPersonajesIA.Personajes do
+			local modelo = armarPersonaje(nombre, datos)
+			if modelo ~= nil then
+				personajesListos[nombre] = modelo
+			end
+			task.wait(ConfiguracionPersonajesIA.EsperaEntrePersonajes)
+		end
+	end)
 	Players.PlayerRemoving:Connect(function(jugador: Player)
 		local listo = avataresListos[jugador.UserId]
 		if listo ~= nil then

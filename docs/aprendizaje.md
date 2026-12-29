@@ -1352,3 +1352,10 @@ muros chocan, así que los rayos sí las ven.
 - **StudioTestService**: desde Studio, `ExecuteMultiplayerTestAsync(2)` abre
   una prueba con un servidor y dos jugadores (Player1 y Player2), cada uno
   en su ventana. `EndTest` la cierra.
+- **HumanoidDescription**: una "receta" de avatar (camisa, pantalón, pelo,
+  sombreros, colores del cuerpo). `Players:CreateHumanoidModelFromDescriptionAsync`
+  la convierte en un modelo R15 listo. Así se arman personajes que no son
+  de ningún jugador.
+- **Prueba A/B de rendimiento**: medir con y sin lo nuevo en la misma
+  partida, alternando varias veces. Dos partidas distintas en Studio pueden
+  diferir en 3 o 4 cuadros por segundo sin que nada haya cambiado.
