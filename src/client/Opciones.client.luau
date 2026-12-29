@@ -13,6 +13,8 @@
 --   - Cámara: cuánto se mueve (normal → suave → quieta);
 --   - Manejo: WASD (la de siempre) o Flechas: en un duelo, esas teclas
 --     manejan y las otras responden (PreferenciasManejo; se guarda);
+--   - Velocímetro: Herradura (el de siempre) o Tajada; cambia al momento
+--     (PreferenciasVelocimetro; se guarda);
 --   - Cuadros por segundo: un contador chico al lado del botón, apagado al
 --     empezar (sirve para ver si el juego va fluido en un celular);
 --   - Práctica: repetir la práctica de la primera vez (PracticaCliente), en
@@ -31,6 +33,7 @@ local PreferenciasEfectos = require(script.Parent.PreferenciasEfectos)
 local PreferenciasManejo = require(script.Parent.PreferenciasManejo)
 local PreferenciasSonido = require(script.Parent.PreferenciasSonido)
 local PedidoPractica = require(script.Parent.PedidoPractica)
+local PreferenciasVelocimetro = require(script.Parent.PreferenciasVelocimetro)
 local PreferenciasVista = require(script.Parent.PreferenciasVista)
 
 local Estilo = ConfiguracionInterfaz.Opciones
@@ -91,6 +94,7 @@ local filaCalidad = fila("Calidad", CalidadGrafica.siguiente)
 local filaVista = fila("Vista", PreferenciasVista.alternarVista)
 local filaMovimiento = fila("MovimientoCamara", PreferenciasVista.siguienteMovimiento)
 local filaManejo = fila("Manejo", PreferenciasManejo.alternar)
+local filaVelocimetro = fila("Velocimetro", PreferenciasVelocimetro.alternar)
 
 -- Contador de cuadros por segundo: a la izquierda del botón Opciones.
 local contador = crearBoton(
@@ -159,6 +163,7 @@ function actualizar()
 		then "Cámara: quieta (efectos)"
 		else "Cámara: " .. string.lower(PreferenciasVista.movimiento())
 	filaManejo.Text = "Manejo: " .. PreferenciasManejo.opcion()
+	filaVelocimetro.Text = "Velocímetro: " .. PreferenciasVelocimetro.opcion()
 end
 actualizar()
 PreferenciasEfectos.alCambiar(function()
@@ -168,6 +173,7 @@ PreferenciasSonido.alCambiar(actualizar)
 CalidadGrafica.alCambiar(actualizar)
 PreferenciasVista.alCambiar(actualizar)
 PreferenciasManejo.alCambiar(actualizar)
+PreferenciasVelocimetro.alCambiar(actualizar)
 
 principal.Activated:Connect(function()
 	local abrir = not filas[1].Visible

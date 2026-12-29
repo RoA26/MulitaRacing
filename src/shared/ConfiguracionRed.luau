@@ -29,6 +29,7 @@ local ConfiguracionRed = {
 		MarcarAyuda = table.freeze({ Rafaga = 4, PorSegundo = 1 }),
 		-- Opción "Manejo": se cambia tocando un botón, unas pocas veces.
 		ElegirManejo = table.freeze({ Rafaga = 4, PorSegundo = 2 }),
+		ElegirVelocimetro = table.freeze({ Rafaga = 4, PorSegundo = 2 }),
 		-- Práctica: un pedido por paso (empezar, caja, duelo, triple, terminar).
 		Practica = table.freeze({ Rafaga = 4, PorSegundo = 1 }),
 	}),

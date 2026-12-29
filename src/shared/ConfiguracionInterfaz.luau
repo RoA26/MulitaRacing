@@ -39,26 +39,70 @@ local ConfiguracionInterfaz = {
 	}),
 
 	-- Velocímetro: un anillo de rayitas en el suelo, alrededor de tu mulita
-	-- (en el mundo, no en la pantalla), y un cartel chico abajo al centro con
-	-- el número y la barra de estamina. Así, en un celular, lo de abajo al
-	-- centro ocupa poco y no tapa la pista.
+	-- (en el mundo, no en la pantalla), y abajo a la derecha el velocímetro
+	-- de recortes, con dos estilos a elegir en Opciones (Herradura o Tajada),
+	-- la barra de estamina y el poder guardado.
 	Velocimetro = table.freeze({
-		-- Cartel: distancia del borde de abajo de la pantalla a su centro.
+		-- Dónde iba el cartel viejo (abajo al centro). Ya no se dibuja, pero
+		-- el anillo del galope (GalopeCliente) se ubica con estos números y
+		-- queda donde estaba.
 		CentroDesdeAbajo = 52,
-		AnchoFondo = 150,
 		AltoFondo = 76,
-		TransparenciaFondo = 0.4,
-		-- Número de velocidad, en la mitad de arriba del cartel.
-		TamanoTextoVelocidad = 30,
-		AltoTextoVelocidad = 34,
-		DesplazamientoTexto = -14,
-		-- La barra de estamina, en la mitad de abajo.
-		DesplazamientoBarra = 20,
-		ColorFondo = Color3.fromRGB(20, 20, 20),
+
+		-- ── El conjunto de abajo a la derecha (en puntos de diseño) ──
+		-- Mide AnchoConjunto × AltoConjunto; si eso pasa de AnchoMaximo de
+		-- la pantalla (una tableta angosta), se achica entero.
+		AnchoConjunto = 330,
+		AltoConjunto = 200,
+		Margen = 24,
+		AnchoMaximo = 0.28,
+		-- La barra de estamina (torcida) y cuándo se pone roja.
+		AnchoEstamina = 190,
+		AltoEstamina = 16,
+		GiroEstamina = -4,
+		EstaminaBaja = 0.3,
+		-- La insignia del poder guardado, a la izquierda.
+		AnchoPoder = 130,
+		AltoPoder = 58,
+		GiroPoder = 4,
+		-- Con turbo, la cifra crece así y sale la estrella roja detrás.
+		EscalaTurbo = 1.15,
+
+		-- Colores de las rayitas del anillo del suelo: apagadas; hasta la
+		-- velocidad máxima normal, verde; lo que da el turbo, naranja.
 		ColorApagado = Color3.fromRGB(70, 70, 70),
-		-- Hasta la velocidad máxima normal, verde; lo que da el turbo, naranja.
 		ColorNormal = Color3.fromRGB(90, 200, 90),
 		ColorTurbo = Color3.fromRGB(255, 150, 40),
+
+		-- ── Herradura: abierta hacia abajo, 16 segmentos ──
+		Herradura = table.freeze({
+			Diametro = 170,
+			Grosor = 22,
+			-- Cuánto del círculo ocupa (el resto, abajo, queda abierto).
+			Angulo = 260,
+			-- 8 blancos, 4 rojos, 4 amarillos.
+			Blancos = 8,
+			Rojos = 4,
+			Amarillos = 4,
+			AnchoSegmento = 9,
+			LargoSegmento = 16,
+			TamanoCifra = 54,
+		}),
+
+		-- ── Tajada: un recorte torcido con la cifra y 14 barras encima ──
+		Tajada = table.freeze({
+			Ancho = 190,
+			Alto = 92,
+			Giro = -6,
+			-- 7 blancas, 3 rojas, 4 amarillas, cada una más alta.
+			Blancas = 7,
+			Rojas = 3,
+			Amarillas = 4,
+			AnchoBarra = 10,
+			AltoBarraMinimo = 10,
+			AltoBarraMaximo = 46,
+			TamanoCifra = 70,
+		}),
 
 		-- El anillo alrededor de la mulita (medidas en studs). Es una herradura
 		-- abierta hacia adelante: así nunca dibuja sobre el camino que viene.

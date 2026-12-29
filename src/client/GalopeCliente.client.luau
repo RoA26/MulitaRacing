@@ -1,7 +1,6 @@
 --!strict
 -- GalopeCliente
 -- La parte del galope que vive en la pantalla del jugador:
---   - la barra de estamina,
 --   - el anillo que se cierra sobre el círculo,
 --   - la barra espaciadora, que envía los pedidos al servidor.
 -- La tecla y el anillo van en el mismo script porque el anillo empieza a
@@ -64,29 +63,9 @@ pantalla.ResetOnSpawn = false
 -- Encima del velocímetro, para que la barra se vea sobre su fondo.
 pantalla.DisplayOrder = ConfiguracionInterfaz.Capas.Galope
 
--- Barra de estamina: un fondo oscuro y un relleno que se achica al gastar.
--- Va dentro del velocímetro (ver Velocimetro), un poco abajo de su centro.
+-- La barra de estamina ya no está aquí: va con el velocímetro, abajo a la
+-- derecha (ver Velocimetro). El anillo queda donde estaba, abajo al centro.
 local Velocimetro = ConfiguracionInterfaz.Velocimetro
-local fondoBarra = Instance.new("Frame")
-fondoBarra.Name = "FondoBarra"
--- AnchorPoint (0,5; 0,5) = el punto de agarre es el centro de la barra.
-fondoBarra.AnchorPoint = Vector2.new(0.5, 0.5)
--- UDim2.new(escalaX, píxelesX, escalaY, píxelesY): mitad de la pantalla en X;
--- en Y, abajo del todo menos la altura del centro del velocímetro.
-fondoBarra.Position = UDim2.new(0.5, 0, 1, -Velocimetro.CentroDesdeAbajo + Velocimetro.DesplazamientoBarra)
-fondoBarra.Size = UDim2.fromOffset(Interfaz.AnchoBarra, Interfaz.AltoBarra)
-fondoBarra.BackgroundColor3 = Interfaz.ColorFondoBarra
-fondoBarra.BorderSizePixel = 0
-fondoBarra.Parent = pantalla
-redondear(fondoBarra, UDim.new(0.5, 0))
-
-local relleno = Instance.new("Frame")
-relleno.Name = "Relleno"
-relleno.Size = UDim2.fromScale(1, 1)
-relleno.BackgroundColor3 = Interfaz.ColorEstamina
-relleno.BorderSizePixel = 0
-relleno.Parent = fondoBarra
-redondear(relleno, UDim.new(0.5, 0))
 
 -- El centro del círculo, medido desde abajo: encima del velocímetro.
 local circuloDesdeAbajo = Velocimetro.CentroDesdeAbajo
@@ -254,17 +233,6 @@ end)
 -- ── Dibujar cada cuadro ─────────────────────────────────────────────────────
 -- RenderStepped se dispara justo antes de dibujar cada imagen en pantalla.
 RunService.RenderStepped:Connect(function()
-	-- Barra de estamina.
-	local m = mulita
-	local estamina = if m ~= nil then m:GetAttribute("Estamina") else nil
-	if typeof(estamina) == "number" then
-		relleno.Size = UDim2.fromScale(estamina / Estamina.Maxima, 1)
-		-- Gris si no alcanza para galopar: así se entiende por qué no sale.
-		relleno.BackgroundColor3 = if estamina >= Estamina.CostoGalope
-			then Interfaz.ColorEstamina
-			else Interfaz.ColorEstaminaInsuficiente
-	end
-
 	-- Anillo.
 	local inicio = inicioAnillo
 	if inicio == nil then

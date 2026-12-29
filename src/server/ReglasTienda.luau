@@ -30,6 +30,8 @@ export type Datos = {
 	-- La opción "Manejo" ("Flechas"; nil = la de siempre, WASD). Ver
 	-- ReglasManejo.
 	Manejo: string?,
+	-- La opción "Velocímetro" ("Tajada"; nil = el de siempre, Herradura).
+	Velocimetro: string?,
 }
 
 export type ConfigPremios = {
@@ -107,6 +109,7 @@ local function copiar(datos: Datos): Datos
 		Misiones = datos.Misiones,
 		Ayudas = datos.Ayudas,
 		Manejo = datos.Manejo,
+		Velocimetro = datos.Velocimetro,
 	}
 end
 
@@ -143,6 +146,29 @@ function ReglasTienda.elegirManejo(datos: Datos, opcion: any): Datos?
 	end
 	local nuevos = copiar(datos)
 	nuevos.Manejo = nueva
+	return nuevos
+end
+
+-- La opción "Velocímetro" guardada, limpia: solo "Tajada" se guarda. El de
+-- siempre, Herradura, queda como nil: así los jugadores que ya tenían datos
+-- guardados (sin este campo) empiezan con Herradura.
+function ReglasTienda.normalizarVelocimetro(crudo: any): string?
+	return if crudo == "Tajada" then "Tajada" else nil
+end
+
+-- Elige la opción "Velocímetro". Devuelve los datos nuevos, o nil si no
+-- hace falta cambiar nada (lo mismo que ya tenía, o algo que no es una
+-- opción).
+function ReglasTienda.elegirVelocimetro(datos: Datos, opcion: any): Datos?
+	if opcion ~= "Herradura" and opcion ~= "Tajada" then
+		return nil
+	end
+	local nueva = ReglasTienda.normalizarVelocimetro(opcion)
+	if nueva == datos.Velocimetro then
+		return nil
+	end
+	local nuevos = copiar(datos)
+	nuevos.Velocimetro = nueva
 	return nuevos
 end
 

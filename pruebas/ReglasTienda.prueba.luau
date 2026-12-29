@@ -199,4 +199,20 @@ local deVuelta = ReglasTienda.elegirManejo(conFlechas :: any, "WASD")
 prueba.comprobar(deVuelta ~= nil and deVuelta.Manejo == nil, "vuelve a WASD")
 prueba.igual(ReglasTienda.sumar(conFlechas :: any, 5, C).Manejo, "Flechas", "la opción pasa a la copia al sumar monedas")
 
+-- ── Opción "Velocímetro" ──
+-- Los datos viejos no tienen el campo: empiezan con Herradura (nil).
+prueba.igual(base.Velocimetro, nil, "datos sin el campo: Herradura")
+prueba.igual(ReglasTienda.normalizarVelocimetro(nil), nil, "sin guardar: Herradura")
+prueba.igual(ReglasTienda.normalizarVelocimetro("Tajada"), "Tajada", "Tajada se guarda")
+prueba.igual(ReglasTienda.normalizarVelocimetro("Herradura"), nil, "Herradura es la de siempre: no ocupa lugar")
+prueba.igual(ReglasTienda.normalizarVelocimetro(42), nil, "algo roto: Herradura")
+local conTajada = ReglasTienda.elegirVelocimetro(base, "Tajada")
+prueba.igual(conTajada and conTajada.Velocimetro, "Tajada", "elige Tajada")
+prueba.igual(base.Velocimetro, nil, "no cambia los datos originales")
+prueba.igual(ReglasTienda.elegirVelocimetro(conTajada :: any, "Tajada"), nil, "la misma: nada que cambiar")
+prueba.igual(ReglasTienda.elegirVelocimetro(base, "Reloj"), nil, "una opción que no existe se ignora")
+local deVueltaH = ReglasTienda.elegirVelocimetro(conTajada :: any, "Herradura")
+prueba.comprobar(deVueltaH ~= nil and deVueltaH.Velocimetro == nil, "vuelve a Herradura")
+prueba.igual(ReglasTienda.sumar(conTajada :: any, 5, C).Velocimetro, "Tajada", "la opción pasa a la copia al sumar monedas")
+
 prueba.terminar()

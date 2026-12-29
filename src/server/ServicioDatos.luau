@@ -45,6 +45,7 @@ local ResultadoTienda = Remotos:WaitForChild("ResultadoTienda") :: RemoteEvent
 local AvisoProgreso = Remotos:WaitForChild("AvisoProgreso") :: RemoteEvent
 local MarcarAyuda = Remotos:WaitForChild("MarcarAyuda") :: RemoteEvent
 local ElegirManejo = Remotos:WaitForChild("ElegirManejo") :: RemoteEvent
+local ElegirVelocimetro = Remotos:WaitForChild("ElegirVelocimetro") :: RemoteEvent
 
 local ServicioDatos = {}
 
@@ -172,6 +173,8 @@ local function publicar(jugador: Player, registro: Registro)
 	jugador:SetAttribute("Ayudas", table.concat(vistas, ","))
 	-- La opción "Manejo" (la pantalla la lee en PreferenciasManejo).
 	jugador:SetAttribute("Manejo", datos.Manejo or "WASD")
+	-- La opción "Velocímetro" (la pantalla la lee en PreferenciasVelocimetro).
+	jugador:SetAttribute("Velocimetro", datos.Velocimetro or "Herradura")
 end
 
 -- Cambia los datos del jugador (ya validados) y los marca para guardar.
@@ -216,6 +219,7 @@ local function cargar(jugador: Player)
 	datos.Misiones = ReglasProgreso.normalizarMisiones(guardado.Misiones, hoy(), Progreso)
 	datos.Ayudas = ReglasTienda.normalizarAyudas(guardado.Ayudas, ConfiguracionAyudas.Claves)
 	datos.Manejo = ReglasTienda.normalizarManejo(guardado.Manejo)
+	datos.Velocimetro = ReglasTienda.normalizarVelocimetro(guardado.Velocimetro)
 	local registro: Registro = {
 		datos = datos,
 		cargado = bien,
@@ -320,6 +324,19 @@ function ServicioDatos.elegirManejo(jugador: Player, opcion: any)
 		return
 	end
 	local nuevos = ReglasTienda.elegirManejo(registro.datos, opcion)
+	if nuevos ~= nil then
+		cambiar(jugador, registro, nuevos)
+	end
+end
+
+-- Guarda la opción "Velocímetro" que eligió en Opciones (solo "Herradura"
+-- o "Tajada"; lo demás se ignora).
+function ServicioDatos.elegirVelocimetro(jugador: Player, opcion: any)
+	local registro = registros[jugador]
+	if registro == nil then
+		return
+	end
+	local nuevos = ReglasTienda.elegirVelocimetro(registro.datos, opcion)
 	if nuevos ~= nil then
 		cambiar(jugador, registro, nuevos)
 	end
@@ -496,6 +513,7 @@ function ServicioDatos.iniciar()
 	LimiteMensajes.conectar(EquiparSkin, alEquipar)
 	LimiteMensajes.conectar(MarcarAyuda, ServicioDatos.marcarAyuda)
 	LimiteMensajes.conectar(ElegirManejo, ServicioDatos.elegirManejo)
+	LimiteMensajes.conectar(ElegirVelocimetro, ServicioDatos.elegirVelocimetro)
 end
 
 return ServicioDatos

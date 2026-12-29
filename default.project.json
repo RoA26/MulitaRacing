@@ -98,6 +98,9 @@
         "ElegirManejo": {
           "$className": "RemoteEvent"
         },
+        "ElegirVelocimetro": {
+          "$className": "RemoteEvent"
+        },
         "Practica": {
           "$className": "RemoteEvent"
         }

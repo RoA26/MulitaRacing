@@ -1937,3 +1937,12 @@ Studio de 1736×764): 46 en carrera y 40 durante un pique.
   pelos que caen si acertó las 8. Para los que no compiten: tarjeta en el
   borde derecho con raya roja y sonido corto (`ColaTarjetas`, con pruebas),
   y una marca "¡PIQUE!" sobre la cabeza de los que compiten.
+- **Velocímetro con dos estilos** (abajo a la derecha): Herradura (por
+  defecto: 16 segmentos, aguja amarilla, cifra al centro) y Tajada (recorte
+  torcido con 14 barras, rojo en turbo). Estrella roja y cifra más grande
+  con turbo, barra de estamina amarilla (roja bajo el 30 %) e insignia del
+  poder guardado. Fila nueva en Opciones; se guarda en los datos (los que
+  ya tenían datos empiezan con Herradura). Solo se ve mientras corres (en
+  el lobby esa esquina es del panel de la sala). El anillo del galope y el
+  anillo del suelo quedan igual. Probado en Studio: los dos estilos, el
+  turbo y la insignia (capturas de la interfaz; el 3D no se dibujaba).
