@@ -211,6 +211,8 @@ local function actualizarCamara(dt: number)
 
 	-- Temblor de un golpe o un choque (0 si no hay, o con efectos reducidos).
 	local temblor = SacudidaCamara.desplazamiento() * factor
+	-- Y el empujón del pique: hacia donde mira la mulita.
+	temblor += plana * SacudidaCamara.empujon() * factor
 
 	if primera then
 		local saltar = saltarAlLugar

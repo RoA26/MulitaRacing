@@ -40,6 +40,31 @@ function SacudidaCamara.fuerzaActual(ahora: number): number
 	return fuerza * (1 - pasado / duracion)
 end
 
+-- ── Empujón ──
+-- Un envión corto hacia adelante (al meter el pique): la cámara se acerca
+-- "studs" a la mulita y vuelve, con forma de loma (seno) para que no salte.
+local empujonFuerza = 0
+local empujonDesde = 0
+local empujonDura = 0
+
+function SacudidaCamara.empujar(studs: number, duracion: number)
+	if PreferenciasEfectos.reducidos() then
+		return
+	end
+	empujonFuerza = studs
+	empujonDesde = os.clock()
+	empujonDura = math.max(duracion, 0.01)
+end
+
+-- Cuántos studs hacia adelante en este cuadro (0 si no hay empujón).
+function SacudidaCamara.empujon(): number
+	local t = (os.clock() - empujonDesde) / empujonDura
+	if t >= 1 or PreferenciasEfectos.reducidos() then
+		return 0
+	end
+	return empujonFuerza * math.sin(t * math.pi)
+end
+
 -- Cuánto correr la cámara en este cuadro (en studs, en el espacio del mundo).
 function SacudidaCamara.desplazamiento(): Vector3
 	local ahora = os.clock()

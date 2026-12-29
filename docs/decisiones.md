@@ -1482,3 +1482,24 @@ y cambiarla si no convence.
     - Práctica: el paso del duelo es un GO BEYOND de uno, sin premio (dice
       cuántas acertaste). Misiones "Mete el pique" (1) y "Mete el pique 5
       veces" (5), con los Id viejos Duelos1 y Duelos3.
+
+152. **Lo que se ve del pique** (prompt del pique, paso 4):
+    - PiqueCliente lo dibuja todo leyendo los atributos de la mulita. La
+      activación se reconoce porque cambia PiqueHasta. Se guarda por el
+      nombre de la mulita, así una mulita que se vuelve a crear con el
+      pique activo no repite el cartel. El rebuzno sale de SonidosCarrera
+      (el sonido "Pique" que ya existía) y el medidor, de Velocimetro.
+    - El cartel está a 0,24 de la altura, debajo de la banda de GO BEYOND,
+      para que no se tapen si coinciden. Las letras caen en la primera
+      mitad de los 1,2 s.
+    - Envión de cámara: se acerca 2,5 studs y vuelve en 0,35 s (sale de
+      SacudidaCamara). Con efectos reducidos no hay envión, sacudida ni
+      pelos, y las chispas bajan de 60 a 8 por segundo. Lo reducido no se
+      probó en Studio; es solo la lógica.
+    - La crin se echa 35° para atrás y flamea ±6°, con la Weld local
+      (ver aprendizaje). El mechón de la frente también.
+    - Medidor: 4 recortes torcidos a la izquierda de la barra amarilla.
+      Blancos de a uno cada 25 de carga; rojos mientras dura el pique, y
+      se apagan de a uno.
+    - FPS en Pradera: 52,7 sin pique y 51,0 con las 8 mulas con pique a la
+      vez, el peor caso (5 s cada medida).

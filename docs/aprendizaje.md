@@ -1359,3 +1359,17 @@ muros chocan, así que los rayos sí las ven.
 - **Prueba A/B de rendimiento**: medir con y sin lo nuevo en la misma
   partida, alternando varias veces. Dos partidas distintas en Studio pueden
   diferir en 3 o 4 cuadros por segundo sin que nada haya cambiado.
+
+**ParticleEmitter con forma de caja**: con `Shape = Box` y `ShapeStyle = Volume`
+el emisor suelta partículas desde cualquier punto de la pieza que lo tiene,
+no desde el centro. Así un solo emisor cubre las 4 patas de la mula: basta
+con una pieza invisible del ancho y el largo de las patas, a la altura de los
+cascos.
+
+**Cambiar una WeldConstraint por una Weld solo en tu pantalla**: una
+WeldConstraint deja las piezas fijas como estaban; una `Weld` tiene `C0`, que
+se puede cambiar en cada cuadro para girar la pieza. Para echar la crin
+para atrás, el cliente apaga la fija (`Enabled = false`), pone una Weld con
+el mismo lugar y la gira. Al terminar, borra la Weld y prende la fija otra
+vez. Lo que cambia el cliente no se copia a nadie: los demás tienen su
+propia crin y la giran ellos.

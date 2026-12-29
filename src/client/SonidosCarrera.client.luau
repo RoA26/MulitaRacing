@@ -289,6 +289,18 @@ MiMulita.alAparecer(function(nueva: BasePart)
 	mulita = nueva
 end)
 
+-- El pique propio: al activarse, el rebuzno agudo (una vez por activación,
+-- aunque la mulita se vuelva a crear con el pique activo).
+local ultimoPique = 0
+local function revisarPique()
+	local m = mulita
+	local hasta = if m ~= nil then m:GetAttribute("PiqueHasta") else nil
+	if typeof(hasta) == "number" and hasta ~= ultimoPique and Reloj.ahora() < hasta then
+		ultimoPique = hasta
+		tocarEfecto("Pique")
+	end
+end
+
 local function actualizarCascos()
 	local m = mulita
 	local rapidez = 0
@@ -407,6 +419,7 @@ end
 RunService.RenderStepped:Connect(function(dt: number)
 	revisarCuenta()
 	actualizarCascos()
+	revisarPique()
 	actualizarSuperTurbo(dt)
 	actualizarTramoFinal(dt)
 end)

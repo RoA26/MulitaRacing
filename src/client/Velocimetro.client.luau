@@ -261,6 +261,20 @@ relleno.BorderSizePixel = 0
 relleno.ZIndex = 3
 relleno.Parent = fondoEstamina.cara
 
+-- ── El pique: 4 segmentos torcidos a la izquierda de la estamina ──
+-- Cada segmento es un recorte (EstiloRecortes) inclinado, como rayas de
+-- cinta pegadas. Se pintan en pintarPique.
+local segmentosPique: { EstiloRecortes.Recorte } = {}
+for i = 1, Estilo.SegmentosPique do
+	local s = EstiloRecortes.recorte("Pique" .. i, Colores.Negro, UDim2.fromOffset(Estilo.AnchoSegmentoPique, Estilo.AltoSegmentoPique), conjunto)
+	s.soporte.AnchorPoint = Vector2.new(1, 1)
+	-- De izquierda a derecha: el último queda pegado a la barra amarilla.
+	local desdeDerecha = 4 + Estilo.AnchoEstamina + 10 + (Estilo.SegmentosPique - i) * (Estilo.AnchoSegmentoPique + Estilo.SeparacionPique)
+	s.soporte.Position = UDim2.new(1, -desdeDerecha, 1, -2)
+	s.soporte.Rotation = Estilo.GiroSegmentoPique
+	table.insert(segmentosPique, s)
+end
+
 -- ── El poder guardado: una insignia a la izquierda ──
 local insigniaPoder = EstiloRecortes.recorte("Poder", Colores.Negro, UDim2.fromOffset(Estilo.AnchoPoder, Estilo.AltoPoder), conjunto)
 insigniaPoder.soporte.AnchorPoint = Vector2.new(0, 1)
@@ -364,6 +378,35 @@ local function pintarEstamina(m: BasePart?)
 	ultimaEstamina = redondeada
 	relleno.Size = UDim2.fromScale(fraccion, 1)
 	relleno.BackgroundColor3 = if fraccion < Estilo.EstaminaBaja then Colores.Rojo else Colores.Amarillo
+end
+
+-- Medidor del pique: cuántos segmentos encendidos y de qué color. Lo que
+-- se lee lo decide el servidor (PiqueCarga y PiqueHasta en la mulita).
+local ultimoPique = ""
+local function pintarPique(m: BasePart?)
+	local n = Estilo.SegmentosPique
+	local carga = if m ~= nil then m:GetAttribute("PiqueCarga") else nil
+	local hasta = if m ~= nil then m:GetAttribute("PiqueHasta") else nil
+	local encendidos = 0
+	local activo = false
+	if typeof(hasta) == "number" and Reloj.ahora() < hasta then
+		-- Activo: se vacía de a un segmento (redondeado para arriba: el
+		-- último se apaga justo cuando termina).
+		activo = true
+		local queda = (hasta - Reloj.ahora()) / ConfiguracionMulita.Pique.Duracion
+		encendidos = math.clamp(math.ceil(queda * n), 0, n)
+	elseif typeof(carga) == "number" then
+		encendidos = math.clamp(math.floor(carga / ConfiguracionMulita.Pique.Maxima * n), 0, n)
+	end
+	local clave = (if activo then "R" else "B") .. encendidos
+	if clave == ultimoPique then
+		return
+	end
+	ultimoPique = clave
+	for i, s in segmentosPique do
+		local prendido = i <= encendidos
+		s.cara.BackgroundColor3 = if not prendido then Colores.Negro elseif activo then Colores.Rojo else Colores.Blanco
+	end
 end
 
 local function pintarPoder(m: BasePart?)
@@ -504,6 +547,7 @@ RunService.RenderStepped:Connect(function(dt: number)
 	local jugador = Players.LocalPlayer
 	conjunto.Visible = jugador:GetAttribute("Corriendo") == true or jugador:GetAttribute("EnPractica") == true
 	pintarEstamina(m)
+	pintarPique(m)
 	pintarPoder(m)
 	if m == nil or m.Parent == nil then
 		pieza.Parent = nil

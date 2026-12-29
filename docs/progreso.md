@@ -2101,3 +2101,8 @@ metieron 2, 2, 2, 2, 1, 0 y 0 piques.
 **Paso 3** — decisiones (151). Sin el poder viejo. GO BEYOND probado en
 Glaciar: franjas en la banda, título debajo, se corre a 44-47 y la ayuda
 mantiene la mula en la pista. Capturas en `docs/capturas/39/`.
+
+**Paso 4** — decisiones (152). Probado en Studio, Pradera: el cartel "¡DEJÓ
+EL PELERO!", el medidor rojo, las chispas en los cascos, la crin girada y
+vuelta a su lugar, y la marca "¡PIQUE!" sobre la IA. FPS: 52,7 sin pique y
+51,0 con 8 piques a la vez. Sin probar en pantalla: los efectos reducidos.

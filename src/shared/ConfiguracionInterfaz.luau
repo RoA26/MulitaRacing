@@ -63,6 +63,14 @@ local ConfiguracionInterfaz = {
 		AltoEstamina = 16,
 		GiroEstamina = -4,
 		EstaminaBaja = 0.3,
+		-- El medidor del pique: 4 segmentos torcidos a la izquierda de la
+		-- barra de estamina. Blancos mientras se carga (uno cada 25); rojos
+		-- mientras está activo, y se van apagando hasta que termina.
+		SegmentosPique = 4,
+		AnchoSegmentoPique = 20,
+		AltoSegmentoPique = 18,
+		SeparacionPique = 4,
+		GiroSegmentoPique = 12,
 		-- La insignia del poder guardado, a la izquierda.
 		AnchoPoder = 130,
 		AltoPoder = 58,
@@ -386,6 +394,38 @@ local ConfiguracionInterfaz = {
 		Alto = 1.6,
 		Altura = 7,
 		DistanciaMaxima = 260,
+	}),
+
+	-- Lo que se ve cuando alguien mete el pique (lo dibuja PiqueCliente).
+	Pique = table.freeze({
+		-- ── En tu pantalla, al activarse ──
+		-- El cartel recortado, en el tercio de arriba (debajo de la banda
+		-- de GO BEYOND, si justo hay uno).
+		TextoCartel = "¡METIÓ EL PIQUE!",
+		TextoPelero = "¡DEJÓ EL PELERO!",
+		DuracionCartel = 1.2,
+		AltoCartel = 72,
+		AlturaCartel = 0.24,
+		-- El envión de la cámara: se acerca esto (studs) y vuelve.
+		Empujon = 2.5,
+		DuracionEmpujon = 0.35,
+		-- "¡DEJÓ EL PELERO!": pelos que salen volando del cartel.
+		Pelos = 18,
+		ColorPelo = Color3.fromRGB(120, 85, 55),
+		-- ── En el mundo, mientras dura (lo ven todos) ──
+		-- Chispas rojas de los cascos: un solo emisor por mula. Con efectos
+		-- reducidos, muchas menos. Se apagan de a poco los últimos segundos.
+		ColorChispa = Color3.fromRGB(255, 45, 30),
+		ChispasPorSegundo = 60,
+		ChispasReducidas = 8,
+		ApagarUltimos = 2,
+		-- La crin echada para atrás, como con viento (grados) y cuánto
+		-- flamea (grados, veces por segundo).
+		CrinAtras = 35,
+		FlameoCrin = 6,
+		RitmoFlameo = 9,
+		-- El "¡PIQUE!" chico sobre la mula de otro (no sobre la tuya).
+		DuracionMarca = 1.2,
 	}),
 
 	-- Efectos del súper turbo (solo en la pantalla de quien lo tiene).
