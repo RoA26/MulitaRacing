@@ -63,9 +63,16 @@ function ReglasPoderes.elegir(
 	aleatorio: () -> number,
 	llevado: string?,
 	fuertes: { string }?,
-	factorFuertes: number?
+	factorFuertes: number?,
+	excluidos: { [string]: boolean }?
 ): string
 	local grupo = ReglasPoderes.pesosAjustados((pesos :: any)[ReglasPoderes.grupo(posicion, total)] :: Pesos, llevado, fuertes or {}, factorFuertes or 1)
+	-- Los que no pueden salir ahora (el Doom, si ya salió uno en la carrera).
+	if excluidos ~= nil then
+		for nombre in excluidos do
+			grupo[nombre] = 0
+		end
+	end
 	local suma = 0
 	for _, nombre in lista do
 		suma += grupo[nombre] or 0
@@ -93,6 +100,36 @@ function ReglasPoderes.objetivoBatazo(posicion: number): number?
 		return nil
 	end
 	return posicion - 1
+end
+
+-- ¿Puede salir un Doom de una caja? Solo uno por carrera: no si ya se usó
+-- uno, ni si alguien lo lleva guardado (en cualquiera de sus casillas).
+function ReglasPoderes.doomDisponible(usado: boolean, casillasDeTodos: { Casillas }): boolean
+	if usado then
+		return false
+	end
+	for _, c in casillasDeTodos do
+		if c.activo == "Doom" or c.reserva == "Doom" then
+			return false
+		end
+	end
+	return true
+end
+
+-- Doom: ¿le pega a este rival? "lateral" es su distancia de costado a la
+-- línea central al caer el láser y "fijo" la del círculo fijado. Con lag,
+-- la duda favorece a quien esquiva: se le pega solo si está claramente
+-- adentro (radio menos el margen).
+function ReglasPoderes.doomPega(lateral: number, fijo: number, radio: number, margenLag: number): boolean
+	return math.abs(lateral - fijo) < radio - margenLag
+end
+
+-- Doom: dónde queda el círculo fijado. Si el rival iba pegado al muro, se
+-- corre hacia adentro para que siempre haya por dónde salir: entre el borde
+-- del círculo y el muro queda al menos "salida" studs.
+function ReglasPoderes.doomFijar(lateral: number, anchoPista: number, radio: number, salida: number): number
+	local limite = math.max(anchoPista / 2 - radio - salida, 0)
+	return math.clamp(lateral, -limite, limite)
 end
 
 -- A quién va Johnatan: al que va justo adelante; si vas primero, al que va

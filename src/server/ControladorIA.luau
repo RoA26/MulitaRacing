@@ -310,20 +310,34 @@ end
 
 -- Un peñón va hacia una IA: a veces (según su dificultad) se corre de costado,
 -- hacia el lado contrario de donde viene.
-ControlPoderes.alAmenazarPenon(function(objetivo: Piloto, desde: Vector3)
+-- Esquivar algo que viene (peñón, Vacío) o salirse del círculo del Doom:
+-- con las chances de su dificultad, se corre hacia el costado contrario a
+-- "desde" por un rato (lo que dura el esquive del peñón).
+local function intentarEsquivar(objetivo: Piloto, desde: Vector3, chancesPorDificultad: { [string]: number })
 	local estado = estados[objetivo]
 	local mulita = ServicioMulitas.obtener(objetivo)
 	if estado == nil or mulita == nil or #centro() < 2 then
 		return
 	end
-	local E = ConfiguracionPoderes.Penon.EsquivaIA
-	local chances = (E :: any)[objetivo.dificultad or "Normal"] or E.Normal
+	local chances = chancesPorDificultad[objetivo.dificultad or "Normal"] or chancesPorDificultad.Normal or 0
 	if aleatorio() >= chances then
 		return
 	end
 	local tramo = punto(estado.indice) - punto(estado.indice - 1)
 	estado.esquivarLado = ReglasIA.ladoEsquive(mulita.Position.X, mulita.Position.Z, desde.X, desde.Z, tramo.X, tramo.Z)
-	estado.esquivarHasta = Reloj.ahora() + E.Duracion
+	estado.esquivarHasta = Reloj.ahora() + ConfiguracionPoderes.Penon.EsquivaIA.Duracion
+end
+
+ControlPoderes.alAmenazarPenon(function(objetivo: Piloto, desde: Vector3)
+	intentarEsquivar(objetivo, desde, ConfiguracionPoderes.Penon.EsquivaIA :: any)
+end)
+ControlPoderes.alAmenazarVacio(function(objetivo: Piloto, desde: Vector3)
+	intentarEsquivar(objetivo, desde, ConfiguracionPoderes.Vacio.EsquivaIA :: any)
+end)
+-- Doom: "desde" es el centro de la pista a su altura: se corre hacia el
+-- muro más cercano.
+ControlPoderes.alFijarDoom(function(objetivo: Piloto, desde: Vector3)
+	intentarEsquivar(objetivo, desde, ConfiguracionPoderes.Doom.EsquivaIA :: any)
 end)
 
 -- Los nombres de las IA en un orden al azar. Partida pide uno nuevo en cada

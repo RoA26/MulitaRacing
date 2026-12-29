@@ -70,6 +70,11 @@ local ConfiguracionSonido = {
 		Caldero = sonido(9116524438, 0.8, 0.8),
 		-- Vive200: el corcho que salta (el silbido del globo, muy rápido).
 		Vive200 = sonido(9126284289, 0.8, 2),
+		-- Vacío: el rebuzno "al revés" (no hay audio oficial dado vuelta: el
+		-- rebuzno muy grave y lento, como si se lo tragara el hueco).
+		Vacio = sonido(9118862163, 1, 0.55),
+		-- Doom: la sirena grave del aviso (un retumbo largo y lento).
+		Doom = sonido(9118608146, 1.2, 0.35),
 	} :: { [string]: Sonido }),
 
 	-- Lo que pasa después de usar algunos poderes (los avisa el servidor).
@@ -87,6 +92,10 @@ local ConfiguracionSonido = {
 		-- Cada segundo de la cuenta: un trueno (el tono lo sube cada
 		-- número, ver ConfiguracionPoderes.Johnatan.TonosTrueno).
 		JohnatanTrueno = sonido(9118608146, 1),
+		-- El zumbido del Vacío, a los que tiene delante.
+		VacioAviso = sonido(9113248001, 0.9, 0.5),
+		-- Cada láser del Doom al caer.
+		DoomLaser = sonido(9118588165, 1.1, 1.4),
 		-- La tapa al pegarle a alguien.
 		Tapa = sonido(9119072660, 0.9),
 		-- Cada rebote de la tapa (en un muro o en un rival): el mismo metal,
@@ -108,7 +117,7 @@ local ConfiguracionSonido = {
 	VarillaSilencio = 260,
 	Lejanos = table.freeze({ Varilla = true, MeteoritoAviso = true, Meteorito = true, JohnatanRayo = true }),
 	-- Los que el servidor avisa con un lugar (Vector3) en vez de una pieza.
-	EnUnLugar = table.freeze({ MeteoritoAviso = true, Meteorito = true, TapaRebote = true, JohnatanRayo = true }),
+	EnUnLugar = table.freeze({ MeteoritoAviso = true, Meteorito = true, TapaRebote = true, JohnatanRayo = true, DoomLaser = true }),
 
 	-- La voz de MaxSpeed: suena al destapar la lata (solo para quien la
 	-- toma). Vacía (0) hasta que se grabe: con 0 no suena nada. Para

@@ -1410,3 +1410,14 @@ deja pasar el sonido sin tocarlo.
 un eje de la cámara es más largo que 1, la imagen se estira hacia ese
 lado. Es un truco, no algo oficial: hay que calcularlo siempre sobre la
 cámara limpia de ese cuadro.
+
+**Highlight**: dibuja el contorno y el relleno de un objeto con un color, y
+se ve incluso detrás de otras cosas. Sirve para la silueta de quien recibe
+un golpe. Hay un máximo de unos 31 a la vez.
+
+**Material ForceField**: brilla en los bordes y es transparente en el
+medio, como una burbuja. Va bien para "la piel" de algo que tiene que dejar
+ver lo de adentro.
+
+**ParticleEmitter.LockedToPart**: las partículas se mueven con la pieza.
+Si la pieza gira, las partículas que suben dibujan una espiral.

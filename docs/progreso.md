@@ -2188,3 +2188,32 @@ Fuertes, el caldero de adelante sube a 17. Fuertes: 1.º 24 %, 4.º 56 %,
   siente el instante detenido?, ¿marea?) y escaparse de Johnatan.
 - Studio se cerró solo una vez al empezar Play; se volvió a abrir el
   lugar y siguió todo bien.
+
+## Tanda 32 — Vacío y Doom (cola_08)
+- **Vacío** (decisiones 161): un hueco morado que sigue la pista por el
+  carril en que lo lanzas. Atraviesa a todos, le pega una vez a cada
+  rival y borra varillas, peñones, tapas y bates, liberando sus cupos.
+- **Doom**: láseres sobre todos. Aviso de 2 s, el círculo sigue al rival
+  1,2 s y después se fija en su carril. Uno por carrera, nunca durante
+  GO BEYOND ni en los 5 s siguientes.
+- Pesos: Vacío 1/5/8 y Doom 0/1/4, los dos en Fuertes (fuertes: 1.º 24 %,
+  4.º 58 %, 8.º 78 %).
+- Nombres en un solo lugar (NombresPoderes).
+- Pruebas: carril fijado contra carril al caer (recta, curva, borde, lag),
+  un Doom por carrera y cajas sin Doom. También RutaPista ida y vuelta.
+- En Studio:
+  - Vacío en Pradera: avisó, le pegó una vez a la IA que estaba en su
+    carril y avisó a otra más adelante.
+  - Carrera en el Óvalo con Vacío y Doom en todas las IA: 8 golpes de
+    Vacío, 49 láseres y 5 "¡POR UN PELO!" en un solo Doom, sin errores.
+  - FPS con 7 láseres: 50,3 contra 51,3 sin ellos (−1).
+  - Dos correcciones mirando capturas: el centro negro del Vacío y el
+    círculo de neón que de noche tapaba la pantalla.
+- **Sin probar**:
+  - que el Vacío borre una trampa en Studio (sí en el código y en la
+    lógica de cupos, pero no lo vi);
+  - la curva más cerrada con el Vacío;
+  - las partículas negras del láser (no se distinguieron en la captura);
+  - calidad Baja y efectos reducidos.
+- **Para probar en persona**: ¿alcanza el tiempo para salir del círculo
+  fijo con teclado? ¿Se entiende de dónde viene el Vacío?

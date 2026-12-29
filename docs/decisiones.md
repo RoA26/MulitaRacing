@@ -1657,3 +1657,40 @@ y cambiarla si no convence.
      recibe ahora 26 % de defensa, 22 % de fuertes y 16 % de varilla (antes
      26 %, 19 % y 17 %). La prueba de equilibrio (20000 cajas) da fuertes
      1.º 24 %, 4.º 56 % y 8.º 75 %, y sigue pasando.
+
+161. **Vacío y Doom**
+     - Seguir la pista: se agregaron a RutaPista `proyectar` (cuánto avanzó
+       por la línea central y a qué distancia de costado) y `punto` (lo
+       contrario). El Vacío avanza por la línea con el mismo costado; el
+       Doom compara costados. Si el Vacío se lanza desde un atajo, ese
+       costado se recorta al ancho de la pista (vuelve a la pista).
+     - Vacío: avisa solo a los que están en su carril (a menos de su radio
+       más 4 studs de costado). A los que ya están fuera, "¡quítate!" los
+       confundiría. Las IA lo esquivan con el mismo sistema del peñón.
+     - Borrar ataques: el peñón, el bate y la tapa se anotan en una lista
+       con "dónde estoy" y "termíname". Al borrarlos se llama a su propio
+       fin, que libera el cupo de ataque grande. La varilla se quita de su
+       lista. El mazo de Johnatan no se borra (el prompt no lo nombra).
+     - El hueco son 4 piezas (centro negro mate, piel ForceField, halo
+       morado translúcido y aro dibujado en una SurfaceGui), 2 emisores y una
+       estela. Con la piel de Neon parecía una bola morada (captura
+       vacio-golpe-antes); con ForceField sola, el morado casi no se veía.
+       El rebuzno "al revés" es el rebuzno grave y lento (no hay audio dado
+       vuelta).
+     - Doom:
+       - Salida = 1 stud: el círculo fijo queda a lo más a 12 del centro.
+         Con más, ir pegado al muro salvaba sin moverse.
+       - Margen por lag: 0,75 studs (solo pega si está claramente adentro).
+       - El círculo es un dibujo sobre una placa, no una pieza de Neon: de
+         noche, en el Óvalo, el Neon teñía toda la pantalla (captura
+         doom-circulo-neon-antes). Fijo: más relleno, borde más grueso y
+         late (así no depende solo del color).
+       - La IA recibe el centro de la pista y se corre hacia el muro más
+         cercano.
+       - La sirena se oye entera en todas las pantallas.
+       - Las partículas negras no pueden tener contorno: se ponen verdes
+         al final de su vida.
+       - El GO BEYOND anota cuándo terminó (ControlDuelo.segundosDesdeFin).
+     - Nombres: NombresPoderes rellena {nombre} y {NOMBRE} (en mayúsculas,
+       con tildes) desde ConfiguracionPoderes. Lo usan las ayudas, los
+       carteles de Johnatan, la etiqueta de Vive200 y el velocímetro.

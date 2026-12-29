@@ -26,6 +26,7 @@ local ConfiguracionPoderes = require(ReplicatedStorage.Compartido.ConfiguracionP
 local Mulitas = require(ReplicatedStorage.Compartido.Mulitas)
 local Nombres = require(ReplicatedStorage.Compartido.Nombres)
 local Reloj = require(ReplicatedStorage.Compartido.Reloj)
+local NombresPoderes = require(ReplicatedStorage.Compartido.NombresPoderes)
 local EscalaInterfaz = require(script.Parent.EscalaInterfaz)
 local MiMulita = require(script.Parent.MiMulita)
 local MomentoGalope = require(script.Parent.MomentoGalope)
@@ -340,7 +341,7 @@ RunService.RenderStepped:Connect(function()
 		activo, nivel = conVive200(m)
 	end
 	nivelTexto.Visible = activo
-	nivelTexto.Text = if nivel > 0 then "×" .. nivel else "VIVE200"
+	nivelTexto.Text = if nivel > 0 then "×" .. nivel else NombresPoderes.mayusculas(V.Nombre)
 
 	-- Los colores de la tensión y las líneas del estirón.
 	local v = MomentoGalope.valores()

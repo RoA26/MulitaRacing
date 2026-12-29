@@ -59,6 +59,8 @@ local proximoDuelo = 0
 -- El evento de esta carrera: en qué fracción ocurre y si ya pasó.
 local momentoEvento = 0.5
 local eventoHecho = false
+-- Cuándo terminó el último duelo (os.clock).
+local finDuelo = -math.huge
 
 local function enCarrera(): boolean
 	return EstadoPartida:GetAttribute("Fase") == Nombres.Fases.Carrera
@@ -77,6 +79,12 @@ end
 -- ¿Hay un duelo en curso? (ControlPoderes no deja empezar un MaxSpeed.)
 function ControlDuelo.enCurso(): boolean
 	return duelo ~= nil
+end
+
+-- Segundos desde que terminó el último duelo (enorme si no hubo ninguno).
+-- El Doom no se puede usar justo después de un GO BEYOND.
+function ControlDuelo.segundosDesdeFin(): number
+	return os.clock() - finDuelo
 end
 
 -- Marca (o desmarca) a un participante. "tapadoHasta": hasta qué hora su
@@ -195,6 +203,7 @@ local function cerrar(d: ReglasDuelo.Duelo<Piloto>)
 	end
 	AvisoDuelo:FireAllClients("Resultado", resultado)
 	duelo = nil
+	finDuelo = os.clock()
 	table.clear(respuestasIA)
 	proximoDuelo = Reloj.ahora() + C.EsperaEntreDuelos
 end
@@ -305,6 +314,7 @@ local function alCambiarFase()
 		AvisoDuelo:FireAllClients("Cancelado")
 	end
 	duelo = nil
+	finDuelo = os.clock()
 	table.clear(respuestasIA)
 	proximoDuelo = 0
 	momentoEvento = ReglasDuelo.momentoEvento(C.Evento.DesdeFraccion, C.Evento.HastaFraccion, aleatorio)

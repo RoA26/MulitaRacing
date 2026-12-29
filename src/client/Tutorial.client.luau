@@ -24,6 +24,7 @@ local ElementosInterfaz = require(script.Parent.ElementosInterfaz)
 local EscalaInterfaz = require(script.Parent.EscalaInterfaz)
 local MiMulita = require(script.Parent.MiMulita)
 local PreferenciasManejo = require(script.Parent.PreferenciasManejo)
+local NombresPoderes = require(game:GetService("ReplicatedStorage").Compartido.NombresPoderes)
 
 local Estilo = ConfiguracionInterfaz.Tutorial
 local jugador = Players.LocalPlayer
@@ -146,6 +147,7 @@ local function textoDe(nombre: string, tipo: Dispositivo): string
 	texto = string.gsub(texto, "{b}", ConfiguracionAyudas.BotonPoder[tipo])
 	texto = string.gsub(texto, "{q}", ConfiguracionAyudas.BotonCambiar[tipo])
 	texto = string.gsub(texto, "{f}", PreferenciasManejo.textoRespuesta(tipo))
+	texto = NombresPoderes.rellenar(texto, clave)
 	return texto
 end
 

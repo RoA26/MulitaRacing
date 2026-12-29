@@ -39,7 +39,7 @@ local ConfiguracionImpacto = {
 	-- Se encabrita: levanta las patas de adelante.
 	Encabritado = 20,
 	DuracionEncabritado = 0.45,
-	PoderesQueGolpean = table.freeze({ Rebuzno = true, Penon = true, Batazo = true, Johnatan = true, Tapa = true }),
+	PoderesQueGolpean = table.freeze({ Rebuzno = true, Penon = true, Batazo = true, Johnatan = true, Tapa = true, Vacio = true, Doom = true }),
 
 	-- ── Ser golpeada ──
 	-- Se tambalea de costado: grados al principio, oscilaciones por segundo y

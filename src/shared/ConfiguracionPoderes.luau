@@ -41,20 +41,20 @@ local Pesos = {
 	-- El batazo sale poco adelante (el primero no tiene a quién perseguir).
 	Adelante = table.freeze({
 		Rebuzno = 20, Penon = 8, Pulgas = 2, Globo = 15, Bostezo = 5, Gorra = 12,
-		Batazo = 2, MaxSpeed = 4, Varilla = 18, Johnatan = 3, Tapa = 3, Caldero = 17, Vive200 = 4,
+		Batazo = 2, MaxSpeed = 4, Varilla = 18, Johnatan = 3, Tapa = 3, Caldero = 17, Vive200 = 4, Vacio = 1, Doom = 0,
 	}),
 	Medio = table.freeze({
 		Rebuzno = 12, Penon = 14, Pulgas = 8, Globo = 10, Bostezo = 8, Gorra = 6,
-		Batazo = 10, MaxSpeed = 10, Varilla = 10, Johnatan = 8, Tapa = 10, Caldero = 8, Vive200 = 10,
+		Batazo = 10, MaxSpeed = 10, Varilla = 10, Johnatan = 8, Tapa = 10, Caldero = 8, Vive200 = 10, Vacio = 5, Doom = 1,
 	}),
 	Atras = table.freeze({
 		Rebuzno = 5, Penon = 12, Pulgas = 14, Globo = 6, Bostezo = 8, Gorra = 4,
-		Batazo = 14, MaxSpeed = 12, Varilla = 3, Johnatan = 12, Tapa = 14, Caldero = 4, Vive200 = 14,
+		Batazo = 14, MaxSpeed = 12, Varilla = 3, Johnatan = 12, Tapa = 14, Caldero = 4, Vive200 = 14, Vacio = 8, Doom = 4,
 	}),
 }
 
 -- Los poderes fuertes (para el equilibrio y la prueba).
-local Fuertes = table.freeze({ "Penon", "Batazo", "Johnatan", "Tapa", "Pulgas", "MaxSpeed", "Vive200" })
+local Fuertes = table.freeze({ "Penon", "Batazo", "Johnatan", "Tapa", "Pulgas", "MaxSpeed", "Vive200", "Vacio", "Doom" })
 
 -- Equilibrio entre golpes.
 local Equilibrio = {
@@ -401,10 +401,10 @@ local Johnatan = {
 	-- en la pantalla del marcado.
 	AltoNumero = 160,
 	AlturaNumero = 0.36,
-	TextoMarcado = "¡JOHNATAN TE ENCONTRÓ! ¡GALOPA!",
+	TextoMarcado = "¡{NOMBRE} TE ENCONTRÓ! ¡GALOPA!",
 	AltoTextoMarcado = 46,
 	AlturaTextoMarcado = 0.2,
-	TextoEscapo = "¡SE LE ESCAPÓ A JOHNATAN!",
+	TextoEscapo = "¡SE LE ESCAPÓ A {NOMBRE}!",
 	TextoGolpe = "¡CRAC!",
 	DuracionCartel = 1.4,
 	-- Un trueno por segundo, cada uno más agudo (tono del 3, del 2 y del 1).
@@ -511,6 +511,101 @@ local Vive200 = {
 	}),
 }
 
+-- Vacío: un hueco morado que avanza por la pista y borra lo que encuentra.
+-- Sigue la curva siempre a la misma distancia del centro desde la que lo
+-- lanzaste (así se apunta) y atraviesa a todos: a cada rival le pega una
+-- vez. También borra varillas, peñones, tapas y bates.
+local Vacio = {
+	Nombre = "Vacío",
+	-- Segundos que carga delante de la mula antes de salir.
+	Carga = 0.6,
+	-- Diámetro (studs): la pista mide 40, se esquiva cambiando de lado.
+	Tamano = 12,
+	-- Vuela a Velocidad studs/s o a VentajaVelocidad más que tú (lo que
+	-- sea mayor) y dura Vida segundos (o hasta un muro o un hueco).
+	Velocidad = 110,
+	VentajaVelocidad = 40,
+	Vida = 3.5,
+	-- El golpe: flota y gira (Arriba bajo) y pierde el 70 % de su velocidad.
+	Arriba = 25,
+	Frenado = 0.7,
+	SinControl = 0.8,
+	-- A los rivales que tiene delante, a menos de esto (studs por la pista),
+	-- les avisa una vez.
+	DistanciaAviso = 90,
+	TextoAviso = "¡{NOMBRE}! ¡QUÍTATE DEL MEDIO!",
+	-- La IA esquiva (con el mismo sistema del peñón).
+	EsquivaIA = table.freeze({ Facil = 0.25, Normal = 0.5, Dificil = 0.7 }),
+	-- ── Cómo se ve (4 piezas, 2 emisores y una estela) ──
+	-- El centro negro y el halo morado, como parte del tamaño.
+	Centro = 0.6,
+	Halo = 1.12,
+	ColorCentro = Color3.fromRGB(8, 6, 10),
+	ColorPiel = Color3.fromRGB(122, 43, 255), -- #7A2BFF
+	ColorAro = Color3.fromRGB(250, 248, 255),
+	-- El latido de la piel: veces por segundo y cuánto crece.
+	Latidos = 3,
+	Latido = 0.08,
+	-- El aro fino: inclinación (grados) y vueltas por segundo.
+	InclinacionAro = 25,
+	GiroAro = 1.2,
+	-- Los pedacitos que caen hacia adentro, por segundo.
+	Pedacitos = 30,
+	-- La raya morada oscura que deja (segundos).
+	ColorRaya = Color3.fromRGB(60, 20, 120),
+	DuracionRaya = 1,
+	-- La silueta morada de quien golpea (segundos).
+	DuracionSilueta = 0.4,
+}
+
+-- Doom: láseres verdes caen del cielo sobre TODOS los rivales. Muy raro
+-- (uno por carrera como mucho) y se puede esquivar: el círculo de cada uno
+-- lo sigue un rato, después se fija en su carril y hay que salirse.
+local Doom = {
+	Nombre = "Doom",
+	-- Segundos de aviso en total, de los cuales el círculo sigue al rival
+	-- Seguir; después queda fijo (Aviso - Seguir para salirse).
+	Aviso = 2,
+	Seguir = 1.2,
+	-- Radio del círculo (studs) y margen por el lag: se pega solo si está
+	-- claramente adentro.
+	Radio = 7,
+	MargenLag = 0.75,
+	-- Entre el borde del círculo fijado y el muro queda al menos esto. Con
+	-- 1 (pista de 40, radio 7), el círculo queda a lo más a 12 del centro:
+	-- una mula de 3 de ancho pegada al muro (centro a 18,5) queda justo
+	-- fuera; una más adentro tiene que correrse hacia el muro. Con más, ir
+	-- pegado al muro salvaba siempre sin moverse.
+	Salida = 1,
+	-- El golpe: más suave que Johnatan, porque cae sobre todos.
+	Arriba = 25,
+	Frenado = 0.55,
+	SinControl = 0.6,
+	TextoEsquivo = "¡POR UN PELO!",
+	-- No se puede usar en los segundos que siguen a GO BEYOND.
+	TrasGoBeyond = 5,
+	EsquivaIA = table.freeze({ Facil = 0.25, Normal = 0.5, Dificil = 0.7 }),
+	-- ── Cómo se ve ──
+	Color = Color3.fromRGB(57, 255, 20), -- #39FF14
+	ColorCentro = Color3.fromRGB(235, 255, 230),
+	-- El cielo un poco verde durante el aviso (solo con efectos normales).
+	TinteCielo = Color3.fromRGB(190, 255, 190),
+	-- El haz: ancho (studs), en cuánto baja, cuánto se queda y en cuánto se
+	-- cierra (segundos), y desde qué altura.
+	AnchoHaz = 3,
+	BajaHaz = 0.1,
+	QuedaHaz = 0.35,
+	CierraHaz = 0.15,
+	AlturaHaz = 120,
+	-- El resplandor llega solo a esto (studs).
+	RangoLuz = 20,
+	-- El aro quemado con brasas en el piso (segundos).
+	DuracionQuemado = 2,
+	-- Las letras "DOOM" arriba.
+	AltoTitulo = 90,
+	AlturaTitulo = 0.14,
+}
+
 -- Tapa de olla: se lanza como un platillo hacia el de adelante. Vuela de
 -- verdad: dobla de a poco hacia su objetivo, rebota en los muros y, al pegarle
 -- a un rival, salta hacia el siguiente más cercano, hasta 3 golpes. Cada
@@ -565,7 +660,7 @@ local ConfiguracionPoderes = {
 	-- Orden en que se muestran (y se prueban).
 	Lista = table.freeze({
 		"Rebuzno", "Penon", "Pulgas", "Globo", "Bostezo", "Gorra",
-		"Batazo", "MaxSpeed", "Varilla", "Johnatan", "Tapa", "Caldero", "Vive200",
+		"Batazo", "MaxSpeed", "Varilla", "Johnatan", "Tapa", "Caldero", "Vive200", "Vacio", "Doom",
 	}),
 	Fuertes = Fuertes,
 	Equilibrio = table.freeze(Equilibrio),
@@ -583,6 +678,8 @@ local ConfiguracionPoderes = {
 	Johnatan = table.freeze(Johnatan),
 	Tapa = table.freeze(Tapa),
 	Vive200 = table.freeze(Vive200),
+	Vacio = table.freeze(Vacio),
+	Doom = table.freeze(Doom),
 	Caldero = table.freeze(Caldero),
 }
 

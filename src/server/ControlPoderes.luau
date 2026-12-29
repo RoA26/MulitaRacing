@@ -25,6 +25,7 @@ local Workspace = game:GetService("Workspace")
 
 local ConfiguracionPoderes = require(ReplicatedStorage.Compartido.ConfiguracionPoderes)
 local Nombres = require(ReplicatedStorage.Compartido.Nombres)
+local NombresPoderes = require(ReplicatedStorage.Compartido.NombresPoderes)
 local Mulitas = require(ReplicatedStorage.Compartido.Mulitas)
 local ConfiguracionMulita = require(ReplicatedStorage.Compartido.ConfiguracionMulita)
 local Reloj = require(ReplicatedStorage.Compartido.Reloj)
@@ -177,6 +178,20 @@ local function empezarAtaque(): (() -> ())?
 	end
 end
 
+-- Los ataques que el Vacío puede borrar (peñones, bates y tapas en vuelo):
+-- dónde están ahora y cómo terminarlos. Al terminar de cualquier forma, cada
+-- uno se saca de la lista; al borrarlo, su "borrar" llama a su propio fin()
+-- y así no queda ocupando uno de los cupos de ataques grandes.
+type Borrable = { donde: () -> Vector3?, borrar: () -> () }
+local borrables: { [Borrable]: boolean } = {}
+local function anotarBorrable(donde: () -> Vector3?, borrar: () -> ()): () -> ()
+	local b: Borrable = { donde = donde, borrar = borrar }
+	borrables[b] = true
+	return function()
+		borrables[b] = nil
+	end
+end
+
 -- Un golpe que manda a volar (peñón, batazo, varilla, rayo de Johnatan, tapa).
 -- Devuelve si pegó (false si la mulita no está o el golpe se bloqueó).
 type ConfigGolpe = { Arriba: number, Frenado: number, SinControl: number }
@@ -301,8 +316,13 @@ local function penon(piloto: Piloto, mulita: BasePart, lista: { SeguimientoCarre
 	local inicio = os.clock()
 	local giro = CFrame.identity
 	local conexion: RBXScriptConnection
+	local sacarDeLista: () -> () = function() end
 	local function romper(conPedazos: boolean)
+		if not conexion.Connected then
+			return
+		end
 		conexion:Disconnect()
+		sacarDeLista()
 		fin()
 		if conPedazos then
 			-- La nube de polvo la suelta cada pantalla con el aviso PenonRoto
@@ -317,6 +337,11 @@ local function penon(piloto: Piloto, mulita: BasePart, lista: { SeguimientoCarre
 			pieza:Destroy()
 		end)
 	end
+	sacarDeLista = anotarBorrable(function()
+		return pieza.Position
+	end, function()
+		romper(true)
+	end)
 	conexion = RunService.Heartbeat:Connect(function(dt: number)
 		local t = os.clock() - inicio
 		if not enCarrera() or t > P.Vida then
@@ -674,8 +699,13 @@ local function batazo(piloto: Piloto, mulita: BasePart, objetivo: Piloto, fin: (
 			end)
 		end)
 	end
+	local sacarDeLista: () -> () = function() end
 	local function terminar(espera: number)
+		if not conexion.Connected then
+			return
+		end
 		conexion:Disconnect()
+		sacarDeLista()
 		if amenazas[objetivo] == amenaza then
 			amenazas[objetivo] = nil
 		end
@@ -703,6 +733,11 @@ local function batazo(piloto: Piloto, mulita: BasePart, objetivo: Piloto, fin: (
 		desaparecer(B.DuracionClavado)
 	end
 	actualizarRayoProyectil()
+	sacarDeLista = anotarBorrable(function()
+		return if modelo.Parent ~= nil then modelo:GetPivot().Position else nil
+	end, function()
+		terminar(0)
+	end)
 	conexion = RunService.Heartbeat:Connect(function(dt: number)
 		local suMulita = mulitaGolpeable(objetivo)
 		local ahora = Reloj.ahora()
@@ -712,6 +747,7 @@ local function batazo(piloto: Piloto, mulita: BasePart, objetivo: Piloto, fin: (
 			-- Esquivado: sigue derecho y se clava.
 			if os.clock() - deLargoDesde >= B.DuracionDeLargo then
 				conexion:Disconnect()
+				sacarDeLista()
 				fin()
 				clavar(pos)
 				return
@@ -1050,7 +1086,7 @@ local function johnatan(piloto: Piloto, mulita: BasePart, objetivo: Piloto, fin:
 			local atras = Vector3.new(mira.X, 0, mira.Z)
 			atras = if atras.Magnitude > 0.01 then atras.Unit else Vector3.new(0, 0, 1)
 			lugar -= atras * J.DetrasAlEscapar
-			cartelEn(suMulita, J.TextoEscapo, Color3.fromRGB(120, 255, 140), J.DuracionCartel)
+			cartelEn(suMulita, NombresPoderes.rellenar(J.TextoEscapo, "Johnatan"), Color3.fromRGB(120, 255, 140), J.DuracionCartel)
 			RegistroVelocidad.anotar(objetivo, "se le escapó a Johnatan")
 		elseif mandarAVolar(objetivo, J) then
 			cartelEn(suMulita, J.TextoGolpe, J.ColorCirculo, J.DuracionCartel)
@@ -1166,8 +1202,13 @@ local function tapa(piloto: Piloto, mulita: BasePart, primero: Piloto, fin: () -
 	local giro = 0
 	local inicio = os.clock()
 	local conexion: RBXScriptConnection
+	local sacarDeLista: () -> () = function() end
 	local function terminar()
+		if not conexion.Connected then
+			return
+		end
 		conexion:Disconnect()
+		sacarDeLista()
 		fin()
 		TweenService:Create(pieza, TweenInfo.new(0.3), { Transparency = 1 }):Play()
 		task.delay(0.6, function()
@@ -1196,6 +1237,9 @@ local function tapa(piloto: Piloto, mulita: BasePart, primero: Piloto, fin: () -
 		local indice = ReglasPoderes.masCercanoAdelante(pos.X, pos.Z, direccion.X, direccion.Z, puntos, T.AlcanceRebote, -1)
 		return if indice ~= nil then candidatos[indice] else nil
 	end
+	sacarDeLista = anotarBorrable(function()
+		return pieza.Position
+	end, terminar)
 	conexion = RunService.Heartbeat:Connect(function(dt: number)
 		if not enCarrera() or os.clock() - inicio > T.Vida then
 			terminar()
@@ -1273,6 +1317,362 @@ end
 -- ── Caldero ──
 -- El servidor solo marca que lo tienes; cada pantalla lo dibuja
 -- (EfectosPoderes). Lo rompe el primer golpe (ServicioMulitas.bloqueaGolpe).
+-- ── Vacío ──
+-- Las piezas del hueco (4 piezas, 2 emisores y una estela): el centro negro
+-- mate, la piel morada que late y el aro fino (un cuadrado invisible con un
+-- círculo de borde blanco dibujado en una SurfaceGui: con piezas, un aro
+-- necesitaría muchas). Todo anclado y sin choque: lo mueve el servidor.
+type PiezasVacio = { centro: Part, piel: Part, halo: Part, aro: Part, pedacitos: ParticleEmitter, estrellas: ParticleEmitter }
+local function crearVacio(V: typeof(ConfiguracionPoderes.Vacio)): PiezasVacio
+	local centro = piezaAdorno("Vacio", V.ColorCentro, Enum.PartType.Ball, V.Tamano * V.Centro)
+	-- Mate y sin brillo: es un hueco, no una luz.
+	centro.Material = Enum.Material.SmoothPlastic
+	centro.Reflectance = 0
+	centro.CastShadow = false
+	centro.Anchored = true
+	local piel = piezaAdorno("PielVacio", V.ColorPiel, Enum.PartType.Ball, V.Tamano)
+	-- ForceField brilla en el borde y es transparente al medio: así se ve
+	-- el centro negro (con Neon, la piel tapaba el hueco y parecía una
+	-- bola morada).
+	piel.Material = Enum.Material.ForceField
+	piel.CastShadow = false
+	piel.Anchored = true
+	piel.Parent = centro
+	-- Y un halo morado muy transparente que le da color sin tapar el centro.
+	local halo = piezaAdorno("HaloVacio", V.ColorPiel, Enum.PartType.Ball, V.Tamano * V.Halo)
+	halo.Transparency = 0.82
+	halo.CastShadow = false
+	halo.Anchored = true
+	halo.Parent = centro
+	local aro = piezaAdorno("AroVacio", V.ColorAro, Enum.PartType.Block, 1)
+	aro.Size = Vector3.new(V.Tamano * 1.35, V.Tamano * 1.35, 0.05)
+	aro.Transparency = 1
+	aro.Anchored = true
+	aro.Parent = centro
+	for _, cara in { Enum.NormalId.Front, Enum.NormalId.Back } do
+		local gui = Instance.new("SurfaceGui")
+		gui.Face = cara
+		gui.LightInfluence = 0
+		gui.CanvasSize = Vector2.new(200, 200)
+		gui.Parent = aro
+		local circulo = Instance.new("Frame")
+		circulo.Size = UDim2.fromScale(1, 1)
+		circulo.BackgroundTransparency = 1
+		circulo.Parent = gui
+		local redondo = Instance.new("UICorner")
+		redondo.CornerRadius = UDim.new(0.5, 0)
+		redondo.Parent = circulo
+		local borde = Instance.new("UIStroke")
+		borde.Color = V.ColorAro
+		borde.Thickness = 4
+		borde.Parent = circulo
+	end
+	-- Pedacitos de la pista (piedras y pasto) y estrellas que caen hacia
+	-- adentro: nacen en la piel y viajan al centro (ShapeInOut = Inward).
+	local function emisor(nombre: string, colores: ColorSequence, textura: string?): ParticleEmitter
+		local e = Instance.new("ParticleEmitter")
+		e.Name = nombre
+		e.Shape = Enum.ParticleEmitterShape.Sphere
+		e.ShapeStyle = Enum.ParticleEmitterShapeStyle.Surface
+		e.ShapeInOut = Enum.ParticleEmitterShapeInOut.Inward
+		e.Color = colores
+		e.Rate = V.Pedacitos / 2
+		e.Lifetime = NumberRange.new(0.5, 0.7)
+		e.Speed = NumberRange.new(8, 11)
+		e.Size = NumberSequence.new(0.6, 0.1)
+		e.Rotation = NumberRange.new(0, 360)
+		e.RotSpeed = NumberRange.new(-200, 200)
+		e.Transparency = NumberSequence.new(0, 0.6)
+		e.LightEmission = 0
+		if textura ~= nil then
+			e.Texture = textura
+		end
+		e.Parent = piel
+		return e
+	end
+	local pedacitos = emisor("Pedacitos", ColorSequence.new({
+		ColorSequenceKeypoint.new(0, Color3.fromRGB(110, 170, 70)),
+		ColorSequenceKeypoint.new(0.5, Color3.fromRGB(130, 120, 110)),
+		ColorSequenceKeypoint.new(1, Color3.fromRGB(70, 60, 60)),
+	}), nil)
+	local estrellas = emisor("Estrellas", ColorSequence.new(Color3.fromRGB(255, 240, 170)), "rbxasset://textures/particles/sparkles_main.dds")
+	-- La raya morada oscura que deja en el piso: una estela entre dos puntos
+	-- a los costados, abajo.
+	local a0 = Instance.new("Attachment")
+	a0.Position = Vector3.new(-V.Tamano * 0.3, -V.Tamano * 0.45, 0)
+	a0.Parent = centro
+	local a1 = Instance.new("Attachment")
+	a1.Position = Vector3.new(V.Tamano * 0.3, -V.Tamano * 0.45, 0)
+	a1.Parent = centro
+	local raya = Instance.new("Trail")
+	raya.Attachment0 = a0
+	raya.Attachment1 = a1
+	raya.Color = ColorSequence.new(V.ColorRaya)
+	raya.Transparency = NumberSequence.new(0.2, 1)
+	raya.Lifetime = V.DuracionRaya
+	raya.LightEmission = 0
+	raya.FaceCamera = false
+	raya.Parent = centro
+	return { centro = centro, piel = piel, halo = halo, aro = aro, pedacitos = pedacitos, estrellas = estrellas }
+end
+
+-- Quién quiere enterarse de que el Vacío va hacia un piloto (para que la IA
+-- lo esquive a veces, con sus chances: ver ControladorIA).
+local alAmenazarVacio: { (objetivo: Piloto, desde: Vector3) -> () } = {}
+function ControlPoderes.alAmenazarVacio(funcion: (objetivo: Piloto, desde: Vector3) -> ())
+	table.insert(alAmenazarVacio, funcion)
+end
+
+-- El Vacío: carga delante de la mula y sale por la pista, a la misma
+-- distancia del centro desde la que se lanzó (RutaPista.proyectar/punto: así
+-- sigue las curvas). Atraviesa a todos: a cada rival le pega una vez; borra
+-- varillas, peñones, tapas y bates; termina por tiempo, en un muro o en un
+-- hueco.
+local function vacio(piloto: Piloto, mulita: BasePart, lista: { SeguimientoCarrera.Corredor }, fin: () -> ())
+	local V = ConfiguracionPoderes.Vacio
+	local xs, zs = rutaActual()
+	if #xs < 2 then
+		fin()
+		return
+	end
+	local largo = RutaPista.largo(xs, zs)
+	local radio = V.Tamano / 2
+	local anchoPista: number = (ConfiguracionPista :: any).Ancho or 40
+	-- El carril: donde estaba la mula, sin meterse en el muro.
+	local s, lateral = RutaPista.proyectar(xs, zs, mulita.Position.X, mulita.Position.Z)
+	local limite = math.max(anchoPista / 2 - radio, 0)
+	lateral = math.clamp(lateral, -limite, limite)
+	local mirada = mulita.CFrame.LookVector
+	local plana = Vector3.new(mirada.X, 0, mirada.Z)
+	local propia = if plana.Magnitude > 0.01 then Vector3.new(mulita.AssemblyLinearVelocity.X, 0, mulita.AssemblyLinearVelocity.Z):Dot(plana.Unit) else 0
+	local velocidad = math.max(V.Velocidad, propia + V.VentajaVelocidad)
+	local pisoY = mulita.Position.Y - mulita.Size.Y / 2
+	local caida = 0
+
+	local p = crearVacio(V)
+	p.centro.Size = Vector3.zero
+	p.piel.Size = Vector3.zero
+	p.halo.Size = Vector3.zero
+	p.centro.Position = mulita.Position + plana * 6
+	p.centro.Parent = carpetaEfectos
+	actualizarRayoProyectil()
+
+	local golpeados: { [Piloto]: boolean } = { [piloto] = true }
+	local avisados: { [Piloto]: boolean } = { [piloto] = true }
+	local inicio = os.clock()
+	local conexion: RBXScriptConnection
+	local function terminar()
+		if not conexion.Connected then
+			return
+		end
+		conexion:Disconnect()
+		fin()
+		p.pedacitos.Enabled = false
+		p.estrellas.Enabled = false
+		local cerrar = TweenInfo.new(0.25)
+		TweenService:Create(p.centro, cerrar, { Size = Vector3.zero }):Play()
+		TweenService:Create(p.piel, cerrar, { Size = Vector3.zero, Transparency = 1 }):Play()
+		TweenService:Create(p.halo, cerrar, { Size = Vector3.zero, Transparency = 1 }):Play()
+		task.delay(V.DuracionRaya + 0.3, function()
+			p.centro:Destroy()
+		end)
+	end
+	conexion = RunService.Heartbeat:Connect(function(dt: number)
+		local t = os.clock() - inicio
+		if not enCarrera() or t > V.Carga + V.Vida then
+			terminar()
+			return
+		end
+		local centro: Vector3
+		local escala: number
+		if t < V.Carga then
+			-- Carga delante de la mula: la sigue y crece.
+			local ms, _ = RutaPista.proyectar(xs, zs, mulita.Position.X, mulita.Position.Z)
+			s = ms + mulita.Size.Z / 2 + radio + 2
+			escala = t / V.Carga
+		else
+			s += velocidad * dt
+			escala = 1
+		end
+		local x, z, ux, uz = RutaPista.punto(xs, zs, s, lateral)
+		-- ¿Un muro adelante? (lo que encuentra no es casi horizontal)
+		local direccion = Vector3.new(ux, 0, uz)
+		local desde = Vector3.new(x, pisoY + radio, z)
+		if t >= V.Carga then
+			local frente = Workspace:Raycast(desde - direccion * (velocidad * dt), direccion * (velocidad * dt + radio * 0.5), rayoProyectil)
+			if frente ~= nil and frente.Normal.Y < 0.6 then
+				terminar()
+				return
+			end
+		end
+		-- El piso debajo; si no hay (un hueco), cae y termina.
+		local abajo = Workspace:Raycast(Vector3.new(x, pisoY + 12, z), Vector3.new(0, -24, 0), rayoProyectil)
+		if abajo ~= nil then
+			pisoY = abajo.Position.Y
+			caida = 0
+		else
+			caida += 120 * dt
+			pisoY -= caida * dt
+			if caida > 50 then
+				terminar()
+				return
+			end
+		end
+		centro = Vector3.new(x, pisoY + radio + 0.5, z)
+		local latido = 1 + math.sin(t * math.pi * 2 * V.Latidos) * V.Latido
+		p.centro.Size = Vector3.one * V.Tamano * V.Centro * escala
+		p.piel.Size = Vector3.one * V.Tamano * latido * escala
+		p.halo.Size = Vector3.one * V.Tamano * V.Halo * latido * escala
+		local orientacion = CFrame.lookAt(centro, centro + direccion)
+		p.centro.CFrame = orientacion
+		p.piel.CFrame = orientacion
+		p.halo.CFrame = orientacion
+		p.aro.Size = Vector3.new(V.Tamano * 1.35 * escala, V.Tamano * 1.35 * escala, 0.05)
+		p.aro.CFrame = orientacion * CFrame.Angles(math.rad(90 - V.InclinacionAro), 0, 0) * CFrame.Angles(0, 0, t * V.GiroAro * 2 * math.pi)
+		if t < V.Carga then
+			return
+		end
+
+		-- A quién pega (una vez a cada rival) y a quién avisa.
+		for _, corredor in lista do
+			local otro = corredor.piloto
+			local suMulita = if not golpeados[otro] then mulitaGolpeable(otro) else nil
+			if suMulita == nil then
+				continue
+			end
+			if (suMulita.Position - centro).Magnitude <= radio + math.max(suMulita.Size.X, suMulita.Size.Z) / 2 then
+				golpeados[otro] = true
+				if mandarAVolar(otro, V) then
+					AvisoEfecto:FireAllClients("VacioGolpe", suMulita)
+				end
+				continue
+			end
+			if not avisados[otro] then
+				local os2, ol = RutaPista.proyectar(xs, zs, suMulita.Position.X, suMulita.Position.Z)
+				local delante = (os2 - s) % largo
+				-- Solo a los que están en su carril (podría tocarlos): a los
+				-- que ya están fuera, "quítate" los confundiría.
+				if delante <= V.DistanciaAviso and math.abs(ol - lateral) < radio + 4 then
+					avisados[otro] = true
+					AvisoEfecto:FireAllClients("VacioAviso", suMulita)
+					for _, funcion in alAmenazarVacio do
+						task.spawn(funcion, otro, centro)
+					end
+				end
+			end
+		end
+		-- Borra lo que toca: varillas y ataques en vuelo.
+		for indice = #trampas, 1, -1 do
+			local trampa = trampas[indice]
+			if ReglasPoderes.distanciaASegmento(centro.X, centro.Z, trampa.ax, trampa.az, trampa.bx, trampa.bz) <= radio then
+				quitarTrampa(indice)
+			end
+		end
+		for b in borrables do
+			local donde = b.donde()
+			if donde ~= nil and (donde - centro).Magnitude <= radio + 2 then
+				b.borrar()
+			end
+		end
+	end)
+end
+
+-- ── Doom ──
+-- Uno por carrera como mucho: ya salió (usado) o alguien lo lleva guardado.
+local doomUsado = false
+local doomCayendo = false
+
+-- Quién quiere enterarse de que el círculo del Doom quedó fijo sobre un
+-- piloto (la IA intenta salirse).
+local alFijarDoom: { (objetivo: Piloto, desde: Vector3) -> () } = {}
+function ControlPoderes.alFijarDoom(funcion: (objetivo: Piloto, desde: Vector3) -> ())
+	table.insert(alFijarDoom, funcion)
+end
+
+-- El Doom: aviso de Aviso segundos; el círculo de cada rival lo sigue Seguir
+-- segundos y después queda fijo en su carril (a la distancia del centro de
+-- ese momento, corrida hacia adentro si estaba pegado al muro). Al caer, se
+-- compara el carril de ahora con el fijado (en distancia a la línea central,
+-- para que valga en curvas).
+local function doom(piloto: Piloto, lista: { SeguimientoCarrera.Corredor }, fin: () -> ())
+	local D = ConfiguracionPoderes.Doom
+	local xs, zs = rutaActual()
+	if #xs < 2 then
+		fin()
+		return
+	end
+	doomCayendo = true
+	local anchoPista: number = (ConfiguracionPista :: any).Ancho or 40
+	local ahora = Reloj.ahora()
+	local objetivos: { Piloto } = {}
+	for _, corredor in lista do
+		local otro = corredor.piloto
+		local suMulita = if otro ~= piloto then mulitaGolpeable(otro) else nil
+		if suMulita ~= nil then
+			table.insert(objetivos, otro)
+			-- Lo que ve cada pantalla: el círculo sigue hasta DoomFija y cae
+			-- en DoomCae; DoomLateral llega al fijarse.
+			suMulita:SetAttribute("DoomFija", ahora + D.Seguir)
+			suMulita:SetAttribute("DoomCae", ahora + D.Aviso)
+			suMulita:SetAttribute("DoomLateral", nil)
+		end
+	end
+	AvisoEfecto:FireAllClients("DoomAviso", ServicioMulitas.obtener(piloto), ahora + D.Aviso)
+
+	local fijos: { [Piloto]: number } = {}
+	task.delay(D.Seguir, function()
+		if not enCarrera() then
+			return
+		end
+		for _, otro in objetivos do
+			local suMulita = ServicioMulitas.obtener(otro)
+			if suMulita == nil then
+				continue
+			end
+			local sAhora, lateral = RutaPista.proyectar(xs, zs, suMulita.Position.X, suMulita.Position.Z)
+			local fijo = ReglasPoderes.doomFijar(lateral, anchoPista, D.Radio, D.Salida)
+			fijos[otro] = fijo
+			suMulita:SetAttribute("DoomLateral", fijo)
+			-- A la IA se le pasa el centro de la pista: se corre hacia el muro
+			-- más cercano, que es por donde siempre queda salida.
+			local cx, cz = RutaPista.punto(xs, zs, sAhora, 0)
+			for _, funcion in alFijarDoom do
+				task.spawn(funcion, otro, Vector3.new(cx, suMulita.Position.Y, cz))
+			end
+		end
+	end)
+	task.delay(D.Aviso, function()
+		doomCayendo = false
+		fin()
+		for _, otro in objetivos do
+			local suMulita = ServicioMulitas.obtener(otro)
+			local fijo = fijos[otro]
+			if suMulita == nil then
+				continue
+			end
+			suMulita:SetAttribute("DoomFija", nil)
+			suMulita:SetAttribute("DoomCae", nil)
+			suMulita:SetAttribute("DoomLateral", nil)
+			if fijo == nil or not enCarrera() or suMulita.Anchored then
+				continue
+			end
+			local s, lateral = RutaPista.proyectar(xs, zs, suMulita.Position.X, suMulita.Position.Z)
+			local x, z = RutaPista.punto(xs, zs, s, fijo)
+			local suelo = suMulita.Position.Y - suMulita.Size.Y / 2
+			local abajo = Workspace:Raycast(Vector3.new(x, suelo + 10, z), Vector3.new(0, -30, 0), rayoProyectil)
+			local punto = Vector3.new(x, if abajo ~= nil then abajo.Position.Y else suelo, z)
+			AvisoEfecto:FireAllClients("DoomLaser", suMulita, punto)
+			if ReglasPoderes.doomPega(lateral, fijo, D.Radio, D.MargenLag) then
+				if mandarAVolar(otro, D) then
+					RegistroVelocidad.anotar(otro, "le cayó el láser del Doom")
+				end
+			else
+				cartelEn(suMulita, D.TextoEsquivo, D.Color, 1.5)
+			end
+		end
+	end)
+end
+
 local function caldero(mulita: BasePart)
 	mulita:SetAttribute("Caldero", true)
 end
@@ -1336,6 +1736,14 @@ function ControlPoderes.usar(piloto: Piloto): boolean
 	if (poder == "MaxSpeed" or poder == "Vive200") and (ControlDuelo.enCurso() or mulita:GetAttribute("EnDuelo") == true) then
 		return false
 	end
+	-- El Doom no cae durante GO BEYOND, en los segundos siguientes ni con
+	-- otro Doom cayendo: queda guardado.
+	if poder == "Doom" then
+		local D = ConfiguracionPoderes.Doom
+		if doomCayendo or ControlDuelo.enCurso() or mulita:GetAttribute("EnDuelo") == true or ControlDuelo.segundosDesdeFin() < D.TrasGoBeyond then
+			return false
+		end
+	end
 	-- El batazo necesita a alguien adelante y al alcance; si no, queda guardado.
 	local objetivoBatazo: Piloto? = nil
 	if poder == "Batazo" then
@@ -1380,7 +1788,7 @@ function ControlPoderes.usar(piloto: Piloto): boolean
 	end
 	-- Equilibrio: los ataques grandes tienen un máximo a la vez.
 	local fin: (() -> ())? = nil
-	if poder == "Penon" or poder == "Batazo" or poder == "Johnatan" or poder == "Tapa" then
+	if poder == "Penon" or poder == "Batazo" or poder == "Johnatan" or poder == "Tapa" or poder == "Vacio" or poder == "Doom" then
 		fin = empezarAtaque()
 		if fin == nil then
 			return false
@@ -1441,6 +1849,11 @@ function ControlPoderes.usar(piloto: Piloto): boolean
 		tapa(piloto, mulita, objetivosTapa[1], fin)
 	elseif poder == "Caldero" then
 		caldero(mulita)
+	elseif poder == "Vacio" and fin ~= nil then
+		vacio(piloto, mulita, lista, fin)
+	elseif poder == "Doom" and fin ~= nil then
+		doomUsado = true
+		doom(piloto, lista, fin)
 	end
 return true
 end
@@ -1476,6 +1889,19 @@ end
 
 local function mostrarCaja(caja: Caja, visible: boolean)
 	caja.pieza.Transparency = if visible then Cajas.Transparencia else 1
+end
+
+-- El Doom sale de las cajas solo si no salió ninguno en esta carrera y nadie
+-- lo lleva guardado (si quien lo llevaba se fue, sus casillas ya no están).
+local function doomExcluido(): { [string]: boolean }?
+	local todas: { ReglasPoderes.Casillas } = {}
+	for _, c in casillasDe do
+		table.insert(todas, c)
+	end
+	if ReglasPoderes.doomDisponible(doomUsado, todas) then
+		return nil
+	end
+	return { Doom = true }
 end
 
 local function revisarCajas()
@@ -1514,7 +1940,8 @@ local function revisarCajas()
 						aleatorio,
 						ReglasPoderes.llevado(c),
 						ConfiguracionPoderes.Fuertes,
-						ConfiguracionPoderes.Equilibrio.FactorFuertesConUno
+						ConfiguracionPoderes.Equilibrio.FactorFuertesConUno,
+						doomExcluido()
 					)
 					darPoder(piloto, mulita, poder)
 				end
@@ -1542,8 +1969,14 @@ local function alCambiarFase()
 			mulita:SetAttribute("ProtegidaHasta", nil)
 			mulita:SetAttribute("ProteccionGolpeHasta", nil)
 			mulita:SetAttribute("Caldero", nil)
+			mulita:SetAttribute("DoomFija", nil)
+			mulita:SetAttribute("DoomCae", nil)
+			mulita:SetAttribute("DoomLateral", nil)
 		end
 	end
+	-- Un Doom por carrera: la que viene empieza sin ninguno.
+	doomUsado = false
+	doomCayendo = false
 	table.clear(casillasDe)
 	table.clear(ultimaCargaDe)
 	table.clear(amenazas)

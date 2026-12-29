@@ -466,4 +466,71 @@ do
 	prueba.comprobar(J.Velocidad >= 130 and J.VentajaVelocidad >= 40, "Johnatan siempre alcanza")
 end
 
+-- ── Doom ──
+do
+	local D = ConfiguracionPoderes.Doom
+	local ancho = ConfiguracionPista.Ancho
+	-- Un solo Doom por carrera.
+	local vacias = { { activo = nil, reserva = nil }, { activo = "Penon", reserva = nil } }
+	prueba.comprobar(ReglasPoderes.doomDisponible(false, vacias :: any), "sin Doom en juego: puede salir")
+	prueba.comprobar(not ReglasPoderes.doomDisponible(true, vacias :: any), "ya se usó uno: no sale otro")
+	prueba.comprobar(not ReglasPoderes.doomDisponible(false, { { activo = "Gorra", reserva = "Doom" } } :: any), "alguien lo lleva de reserva: no sale")
+	prueba.comprobar(not ReglasPoderes.doomDisponible(false, { { activo = "Doom" } } :: any), "alguien lo lleva activo: no sale")
+	-- Con Doom excluido, las cajas nunca lo dan (ni al último, que es quien
+	-- más chances tiene).
+	local salioDoom = false
+	for _ = 1, 3000 do
+		if ReglasPoderes.elegir(8, 8, Lista, Pesos, aleatorio, nil, nil, nil, { Doom = true }) == "Doom" then
+			salioDoom = true
+		end
+	end
+	prueba.comprobar(not salioDoom, "con Doom excluido, ninguna caja lo da")
+	prueba.igual(Pesos.Adelante.Doom, 0, "el primero nunca recibe Doom")
+
+	-- Carril fijado contra carril al caer: se compara la distancia de costado
+	-- a la línea central, no la posición en el mundo.
+	local RutaPista = require("../src/shared/RutaPista")
+	local xs = { 0, 200, 200, 0 }
+	local zs = { 0, 0, 200, 200 }
+	local function pega(fx: number, fz: number, cx: number, cz: number): boolean
+		local _, fijado = RutaPista.proyectar(xs, zs, fx, fz)
+		local fijo = ReglasPoderes.doomFijar(fijado, ancho, D.Radio, D.Salida)
+		local _, alCaer = RutaPista.proyectar(xs, zs, cx, cz)
+		return ReglasPoderes.doomPega(alCaer, fijo, D.Radio, D.MargenLag)
+	end
+	-- Recta (hacia +X; la izquierda es -Z): siguió derecho → le pega.
+	prueba.comprobar(pega(50, -3, 90, -3), "recta: siguió en su carril y le pega")
+	prueba.comprobar(not pega(50, -3, 90, 6), "recta: se corrió 9 studs y lo esquiva")
+	-- Curva: se fija en el primer tramo y cae en el segundo (hacia +Z, la
+	-- izquierda es +X). Mismo carril (3 a la izquierda) → le pega aunque en
+	-- el mundo esté en otro lado.
+	prueba.comprobar(pega(190, -3, 203, 30), "curva: mismo carril después de doblar, le pega")
+	prueba.comprobar(not pega(190, -3, 192, 30), "curva: cambió de carril al doblar, lo esquiva")
+	-- Duda por lag: justo en el borde del radio, no le pega.
+	prueba.comprobar(not ReglasPoderes.doomPega(D.Radio - 0.1, 0, D.Radio, D.MargenLag), "en el borde (lag): la duda favorece al que esquiva")
+	prueba.comprobar(ReglasPoderes.doomPega(D.Radio - D.MargenLag - 0.5, 0, D.Radio, D.MargenLag), "claramente adentro: le pega")
+	-- Borde de la pista: pegado al muro, el círculo se corre hacia adentro y
+	-- queda salida (entre el borde del círculo y el muro).
+	local pegado = ancho / 2 - 1.5
+	local fijo = ReglasPoderes.doomFijar(pegado, ancho, D.Radio, D.Salida)
+	prueba.comprobar(fijo < pegado, "pegado al muro: el círculo se corre hacia adentro")
+	prueba.comprobar(ancho / 2 - (fijo + D.Radio) >= D.Salida - 1e-9, "queda salida entre el círculo y el muro")
+	prueba.comprobar(ReglasPoderes.doomFijar(-pegado, ancho, D.Radio, D.Salida) == -fijo, "igual del otro lado")
+	prueba.igual(ReglasPoderes.doomFijar(2, ancho, D.Radio, D.Salida), 2, "en el medio, el círculo queda donde estaba")
+	-- La mula pegada al muro (centro a medio ancho de él) queda justo fuera.
+	local mulaAlMuro = ancho / 2 - ConfiguracionMulita.Apariencia.Tamano.X / 2
+	prueba.comprobar(not ReglasPoderes.doomPega(mulaAlMuro, ReglasPoderes.doomFijar(mulaAlMuro, ancho, D.Radio, D.Salida), D.Radio, D.MargenLag), "pegada al muro, apenas fuera")
+	prueba.comprobar(ReglasPoderes.doomPega(mulaAlMuro - 3, ReglasPoderes.doomFijar(mulaAlMuro - 3, ancho, D.Radio, D.Salida), D.Radio, D.MargenLag), "a 3 del muro, adentro: tiene que moverse")
+	-- Más suave que Johnatan.
+	prueba.comprobar(D.Arriba < ConfiguracionPoderes.Johnatan.Arriba and D.SinControl < ConfiguracionPoderes.Johnatan.SinControl, "el Doom pega más suave que Johnatan")
+end
+
+-- ── Vacío ──
+do
+	local V = ConfiguracionPoderes.Vacio
+	prueba.comprobar(V.Tamano < ConfiguracionPista.Ancho / 2, "el Vacío se esquiva cambiando de lado")
+	prueba.comprobar(V.Arriba <= 25, "el Vacío hace flotar, no volar")
+	prueba.comprobar(table.find(ConfiguracionPoderes.Fuertes, "Vacio") ~= nil and table.find(ConfiguracionPoderes.Fuertes, "Doom") ~= nil, "Vacío y Doom son fuertes")
+end
+
 prueba.terminar()

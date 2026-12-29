@@ -209,7 +209,8 @@ AvisoEfecto.OnClientEvent:Connect(function(tipo: any, mulita: any, poder: any)
 	if tipo == "Poder" and typeof(poder) == "string" then
 		local datos = ConfiguracionSonido.Poderes[poder]
 		if datos ~= nil then
-			sonar(poderes[poder], datos.Volumen, factor)
+			-- La sirena del Doom les cae a todos: se oye entera en todas partes.
+			sonar(poderes[poder], datos.Volumen, if poder == "Doom" then 1 else factor)
 		end
 		-- Tu MaxSpeed: la voz, justo al destapar la lata.
 		if poder == "MaxSpeed" and mia and vozMaxSpeed ~= nil then

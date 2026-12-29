@@ -5,7 +5,7 @@
 --     rayo): un círculo amarillo en el piso que las sigue y el número de la
 --     cuenta (3, 2, 1) flotando sobre ellas.
 --   - En TU pantalla, si te marcaron a ti: el número grande en letras
---     recortadas y el cartel "¡JOHNATAN TE ENCONTRÓ! ¡GALOPA!".
+--     recortadas y el cartel J.TextoMarcado ("¡JOHNATAN TE ENCONTRÓ!…").
 --   - El rayo (aviso JohnatanRayo con el lugar): tramos en zigzag, blanco
 --     por dentro y amarillo por fuera, que bajan en 0,08 s y se apagan en
 --     0,3 s, con una luz solo alrededor y una mancha oscura en el piso.
@@ -22,6 +22,7 @@ local ConfiguracionInterfaz = require(ReplicatedStorage.Compartido.Configuracion
 local ConfiguracionPoderes = require(ReplicatedStorage.Compartido.ConfiguracionPoderes)
 local Mulitas = require(ReplicatedStorage.Compartido.Mulitas)
 local Reloj = require(ReplicatedStorage.Compartido.Reloj)
+local NombresPoderes = require(ReplicatedStorage.Compartido.NombresPoderes)
 local EscalaInterfaz = require(script.Parent.EscalaInterfaz)
 local PreferenciasEfectos = require(script.Parent.PreferenciasEfectos)
 local TituloRecortado = require(script.Parent.TituloRecortado)
@@ -172,7 +173,7 @@ local function actualizar()
 					numeroGrande = mostrarTitulo(tostring(numero), J.AltoNumero, J.AlturaNumero)
 				end
 				if cartel == nil then
-					cartel = mostrarTitulo(J.TextoMarcado, J.AltoTextoMarcado, J.AlturaTextoMarcado)
+					cartel = mostrarTitulo(NombresPoderes.rellenar(J.TextoMarcado, "Johnatan"), J.AltoTextoMarcado, J.AlturaTextoMarcado)
 				end
 			end
 		end

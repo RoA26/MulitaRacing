@@ -7,7 +7,8 @@
 -- demás (nunca se confía en lo que dice el cliente).
 -- En los textos, {b} es el botón del poder, {q} el de cambiar de poder y {f}
 -- cómo se responden las flechas, según con qué juegues (teclado, mando o
--- celular).
+-- celular). {nombre} es el nombre del poder, tal como está en
+-- ConfiguracionPoderes (ver NombresPoderes): así se cambia en un solo lugar.
 
 -- Una ayuda por poder (el nombre del poder, como en ConfiguracionPoderes),
 -- por tipo de duelo y por evento de la carrera (meteorito y rebufo).
@@ -19,12 +20,14 @@ local TEXTOS: { [string]: string } = {
 	Bostezo = "Bostezo: {b} y los de alrededor se duermen",
 	Gorra = "La gorra del difunto Pupi: {b} y ningún poder te toca por 5 s",
 	Batazo = "Batazo: {b} y un bate volador persigue al de adelante",
-	MaxSpeed = "MaxSpeed: {b} y te tomas un turbo de 3 segundos",
+	MaxSpeed = "{nombre}: {b} y te tomas un turbo de 3 segundos",
 	Varilla = "Varilla: 3 cargas; cada {b} deja una detrás. ¡No la choques tú!",
-	Vive200 = "Vive200: {b} y galopa al ritmo: cada perfecto seguido va más rápido",
-	Johnatan = "Johnatan: {b} y el mazo marca al de adelante: si no galopa, le cae un rayo",
+	Vive200 = "{nombre}: {b} y galopa al ritmo: cada perfecto seguido va más rápido",
+	Johnatan = "{nombre}: {b} y el mazo marca al de adelante: si no galopa, le cae un rayo",
 	Tapa = "Tapa de olla: {b} y rebota en los muros y en hasta 3 rivales",
 	Caldero = "Caldero: {b} y te salva de un golpe",
+	Vacio = "{nombre}: {b} y un hueco avanza por tu carril y borra lo que toca",
+	Doom = "{nombre}: {b} y caen láseres sobre todos: ¡sal del círculo verde!",
 	-- La primera vez que llevas dos poderes.
 	DosPoderes = "Llevas dos poderes: {q} los cambia de lugar",
 	DueloEvento = "Duelo de todos: {f} hacia donde apunta cada flecha",

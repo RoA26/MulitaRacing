@@ -33,6 +33,7 @@ local Workspace = game:GetService("Workspace")
 local ConfiguracionInterfaz = require(ReplicatedStorage.Compartido.ConfiguracionInterfaz)
 local ConfiguracionMulita = require(ReplicatedStorage.Compartido.ConfiguracionMulita)
 local ConfiguracionPoderes = require(ReplicatedStorage.Compartido.ConfiguracionPoderes)
+local NombresPoderes = require(ReplicatedStorage.Compartido.NombresPoderes)
 local ConfiguracionRecortes = require(ReplicatedStorage.Compartido.ConfiguracionRecortes)
 local Reloj = require(ReplicatedStorage.Compartido.Reloj)
 local ControlesTactiles = require(script.Parent.ControlesTactiles)
@@ -309,13 +310,8 @@ teclaReserva.Size = UDim2.fromScale(0.22, 0.84)
 pantalla.Parent = Players.LocalPlayer:WaitForChild("PlayerGui")
 
 -- Nombre visible de un poder ("Rebuzno" → "Rebuzno sónico").
-local function nombreVisible(poder: string): string
-	local datos = (ConfiguracionPoderes :: any)[poder]
-	if typeof(datos) == "table" and typeof(datos.Nombre) == "string" then
-		return datos.Nombre
-	end
-	return poder
-end
+-- El nombre que se ve sale de ConfiguracionPoderes (ver NombresPoderes).
+local nombreVisible = NombresPoderes.nombre
 
 -- ── Cambiar de estilo ──
 -- Lo último que se pintó: cada cuadro solo se repinta lo que cambió.
