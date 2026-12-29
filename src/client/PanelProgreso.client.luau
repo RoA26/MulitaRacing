@@ -1,6 +1,6 @@
 --!strict
 -- PanelProgreso
--- En el lobby, el botón "Misiones" abre un panel con:
+-- Desde el menú (MISIONES) se abre un panel con:
 --   - las misiones de hoy y cómo va cada una;
 --   - la tabla de mejores tiempos de cada pista (botones para elegir la pista)
 --     y tu récord en esa pista.
@@ -63,11 +63,6 @@ local function leerJSON(texto: any): any
 	end)
 	return if ok then tabla else nil
 end
-
--- ── Botón (debajo del de la tienda) ──────────────────────────────────────────
-local abrir = boton("AbrirProgreso", "Misiones", UDim2.fromOffset(Estilo.AnchoMonedas, Estilo.AltoMonedas), pantalla)
-abrir.AnchorPoint = Vector2.new(1, 0)
-abrir.Position = UDim2.new(1, -20, 0, Estilo.ArribaMonedas + 2 * (Estilo.AltoMonedas + 6))
 
 -- ── Panel ────────────────────────────────────────────────────────────────────
 local panel = Instance.new("Frame")
@@ -185,13 +180,6 @@ local function cerrarPanel()
 	pantalla.DisplayOrder = ConfiguracionInterfaz.Capas.Poder
 end
 cerrar.Activated:Connect(cerrarPanel)
-abrir.Activated:Connect(function()
-	if panel.Visible then
-		cerrarPanel()
-	else
-		panel.Visible = true
-	end
-end)
 MiLugar.registrarPanel("Misiones", {
 	abrir = function()
 		pantalla.DisplayOrder = ConfiguracionInterfaz.Capas.SobreMenu
@@ -258,10 +246,8 @@ jugador:GetAttributeChangedSignal("Records"):Connect(actualizar)
 EstadoPartida:GetAttributeChangedSignal("MejoresTiempos"):Connect(actualizar)
 actualizar()
 
--- Como la tienda: el botón en el corral, el panel también desde el menú;
--- corriendo se cierra solo.
+-- Como la tienda: se abre desde el menú; corriendo se cierra solo.
 local function alCambiarLugar()
-	abrir.Visible = MiLugar.enLobby()
 	if MiLugar.corriendo() then
 		cerrarPanel()
 	end

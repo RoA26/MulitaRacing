@@ -1384,3 +1384,37 @@ y cambiarla si no convence.
     derecha, también en carrera. Consecuencia aceptada: el volumen ya no se
     cambia en plena carrera ni en la pantalla de resultados (solo desde el
     menú); la vista sigue con T, R1 o el botón VISTA.
+
+148. **La sala de recortes** (tanda 28, paso 3):
+    - Reemplaza al panel gris de SalaEspera y a la columna de mulitas de la
+      izquierda (SelectorMulita se borró: la mulita se elige en MENÚ → MI
+      MULA). Los botones "Tienda" y "Misiones" del corral también se
+      quitaron: están en el menú (queda el contador de monedas).
+    - **Tocar una pista también te apunta** si todavía no respondiste:
+      votar sin apuntarse no cuenta en el servidor, y si no, alguien vota y
+      no entiende por qué no pasa nada. Si dijiste ESTA NO, votar no te
+      apunta.
+    - El título con la cuenta es "ARRANCA EN" + un número aparte (las letras
+      recortadas se arman una vez; el número cambia cada segundo). En la
+      copa dice "LA COPA SIGUE EN".
+    - La lista muestra a quien está en el corral (y "CORRIENDO" a quien
+      corre); quien está en el menú no aparece.
+    - **VER LA CARRERA** (MirarCarrera): la cámara ya no se va sola a la
+      carrera; mirando, la sala se esconde salvo el título, VOLVER AL CORRAL
+      y los botones grandes (te puedes apuntar mirando). Los resultados se
+      muestran a quien corrió o miró; la revancha, solo a quien corrió.
+    - **Atajos**: teclado F (apuntarse / salirse), G (ESTA NO), 1 a 6
+      (votar), C (modo), H (ocultar), V (ver la carrera); mando: cruz arriba
+      y abajo, cruz derecha (siguiente pista), cruz izquierda (modo), R3 y
+      L3. La cruz en el corral también gira la mula (el manejo lee el mando
+      directamente): se aceptó porque en el corral no importa.
+    - Medidas pensadas para la escala del celular (0,6): botones de 74
+      puntos de diseño ≈ 44 reales.
+    - **Celular**: en el corral la votación tapa las flechas táctiles de
+      manejo (las dos ocupan el costado izquierdo de abajo). Para manejar
+      mientras esperas se toca OCULTAR. Se eligió así porque votar es lo
+      que más importa en el corral y no hay otro lugar donde entren las 6
+      pistas.
+    - En el menú principal se esconde VOLVER (IR A LA PISTA hace lo mismo) y
+      las opciones pueden bajar hasta 44 puntos: en un iPhone 7 apaisado no
+      entraban MISIONES ni OPCIONES.

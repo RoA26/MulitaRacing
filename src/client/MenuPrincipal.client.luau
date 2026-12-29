@@ -47,6 +47,7 @@ local Workspace = game:GetService("Workspace")
 local ConfiguracionInterfaz = require(ReplicatedStorage.Compartido.ConfiguracionInterfaz)
 local ConfiguracionMulitas = require(ReplicatedStorage.Compartido.ConfiguracionMulitas)
 local ConfiguracionRecortes = require(ReplicatedStorage.Compartido.ConfiguracionRecortes)
+local Formato = require(ReplicatedStorage.Compartido.Formato)
 local EstiloRecortes = require(script.Parent.EstiloRecortes)
 local FilasOpciones = require(script.Parent.FilasOpciones)
 local MiLugar = require(script.Parent.MiLugar)
@@ -71,16 +72,7 @@ type Item = {
 	alTocar: () -> (),
 }
 
--- string.upper solo cambia las letras sin tilde ("Música" → "MúSICA"):
--- las de tilde y la ñ se cambian aparte.
-local TILDES: { [string]: string } = { ["á"] = "Á", ["é"] = "É", ["í"] = "Í", ["ó"] = "Ó", ["ú"] = "Ú", ["ñ"] = "Ñ", ["ü"] = "Ü" }
-local function mayusculas(texto: string): string
-	local resultado = string.upper(texto)
-	for chica, grande in TILDES do
-		resultado = string.gsub(resultado, chica, grande)
-	end
-	return resultado
-end
+local mayusculas = Formato.mayusculas
 
 local mulita: BasePart? = nil
 MiMulita.alAparecer(function(nueva: BasePart)
@@ -564,17 +556,34 @@ end
 -- En el menú principal, además, que entren todas sin desplazar.
 local function altoDeFila(): (number, number)
 	local alto = tamanoPantalla().Y
-	local fraccion = if enPantalla == "principal" then Estilo.AltoOpcion else Estilo.AltoFila
+	local principal = enPantalla == "principal"
+	local fraccion = if principal then Estilo.AltoOpcion else Estilo.AltoFila
 	local fila = math.floor(alto * fraccion)
-	if enPantalla == "principal" and #items > 0 and lista.AbsoluteSize.Y > 100 then
-		fila = math.min(fila, math.floor((lista.AbsoluteSize.Y - 16) / (#items * 1.2)))
+	if not principal or #items == 0 or lista.AbsoluteSize.Y <= 100 then
+		fila = math.max(Estilo.AltoMinimo, fila)
+		return fila, math.floor(fila * 0.2)
 	end
-	fila = math.max(Estilo.AltoMinimo, fila)
-	return fila, math.floor(fila * 0.2)
+	-- En el principal tienen que entrar todas sin desplazar: primero se
+	-- achican las filas (hasta 44, un dedo), después la separación.
+	local espacio = lista.AbsoluteSize.Y - 16
+	fila = math.min(fila, math.floor(espacio / (#items * 1.2)))
+	fila = math.max(Estilo.AltoMinimoBajo, fila)
+	local separacion = math.floor(fila * 0.2)
+	if #items * (fila + separacion) > espacio then
+		separacion = math.max(Estilo.SeparacionMinima, math.floor(espacio / #items) - fila)
+	end
+	return fila, separacion
 end
 
 -- Ubica las filas visibles una debajo de otra y ajusta el desplazamiento.
 local function disponer()
+	-- En el principal VOLVER sobra (IR A LA PISTA hace lo mismo): se esconde
+	-- y la lista usa ese lugar, que en un celular apaisado hace falta.
+	local principal = enPantalla == "principal"
+	volver.Visible = not principal
+	lista.Size = if principal
+		then UDim2.new(Estilo.AnchoMancha - 0.08, 0, 0.76, -12)
+		else UDim2.fromScale(Estilo.AnchoMancha - 0.08, 0.62)
 	local alto, separacion = altoDeFila()
 	-- En las listas largas (filas más anchas que altas) se tuercen menos: si
 	-- no, las puntas de una fila pisan la de al lado.
@@ -686,6 +695,11 @@ function ajustarTitulo()
 	escala.Scale = math.min(1, tamano.X * (Estilo.AnchoMancha - 0.08) / t.ancho, tamano.Y * 0.12 / t.alto)
 end
 
+-- Cuenta las entradas: si la pantalla cambia de tamaño a mitad de una (al
+-- entrar al juego pasa), las filas que todavía no salieron ya no deben ir a
+-- las posiciones viejas.
+local entrada = 0
+
 -- Muestra una lista (con su título) y la hace entrar escalonada.
 local function mostrar(nuevos: { Item }, textoTitulo: string)
 	items = nuevos
@@ -710,6 +724,8 @@ local function mostrar(nuevos: { Item }, textoTitulo: string)
 	pintarElegida(false)
 	nuevoTitulo.caer()
 	-- La lista entra desde la izquierda, una fila detrás de otra.
+	entrada += 1
+	local estaEntrada = entrada
 	if not EstiloRecortes.reducidos() then
 		for i, f in filas do
 			if items[i] == nil then
@@ -718,6 +734,9 @@ local function mostrar(nuevos: { Item }, textoTitulo: string)
 			local final = f.boton.Position
 			f.boton.Position = final - UDim2.fromOffset(400, 0)
 			task.delay((i - 1) * R.Titulo.EntreLetras, function()
+				if entrada ~= estaEntrada then
+					return
+				end
 				EstiloRecortes.animar(f.boton, R.EntradaNormal, { Position = final })
 			end)
 		end
@@ -1032,7 +1051,15 @@ end)
 -- Si cambia el tamaño de la pantalla (girar el celular), se vuelve a medir.
 local function alCambiarTamano()
 	if abierto then
+		-- Corta la entrada a medias: las filas van directo al lugar nuevo
+		-- (una animación nueva sobre Position reemplaza a la que iba).
+		entrada += 1
 		disponer()
+		for i, f in filas do
+			if items[i] ~= nil then
+				EstiloRecortes.animar(f.boton, R.EntradaRapida, { Position = f.boton.Position })
+			end
+		end
 		pintarElegida(false)
 		ajustarTitulo()
 	end

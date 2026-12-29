@@ -15,6 +15,7 @@ local Formato = require(ReplicatedStorage.Compartido.Formato)
 local Nombres = require(ReplicatedStorage.Compartido.Nombres)
 local TiposCarrera = require(ReplicatedStorage.Compartido.TiposCarrera)
 local EscalaInterfaz = require(script.Parent.EscalaInterfaz)
+local MirarCarrera = require(script.Parent.MirarCarrera)
 
 local Estilo = ConfiguracionInterfaz.PantallaFinal
 local EstadoPartida = ReplicatedStorage:WaitForChild("EstadoPartida")
@@ -281,7 +282,17 @@ local function textoCopa(): string
 	return string.format(" · Copa: carrera %d de %d", copa.Hechas, copa.Total)
 end
 
+-- Los resultados son para quien corrió o miró la carrera (VER LA CARRERA):
+-- a quien estaba en el corral o en el menú haciendo otra cosa no se le
+-- tapa la pantalla.
+local function leToca(): boolean
+	return Players.LocalPlayer:GetAttribute("Corriendo") == true or MirarCarrera.vioLaCarrera()
+end
+
 ResultadosCarrera.OnClientEvent:Connect(function(datos: any)
+	if not leToca() then
+		return
+	end
 	-- Se espera un momento: el servidor suma los puntos de la copa justo
 	-- después de mandar los resultados.
 	task.wait(0.2)
@@ -291,13 +302,15 @@ ResultadosCarrera.OnClientEvent:Connect(function(datos: any)
 	end
 	local pista = EstadoPartida:GetAttribute("Pista")
 	local copa = textoCopa()
-	mostrar("Resultados", (if typeof(pista) == "string" then "Pista: " .. pista else "") .. copa, filas, nil, copa == "")
+	-- La revancha es para quien corrió (quien solo miró se apunta en la sala).
+	local corrio = Players.LocalPlayer:GetAttribute("Corriendo") == true
+	mostrar("Resultados", (if typeof(pista) == "string" then "Pista: " .. pista else "") .. copa, filas, nil, copa == "" and corrio)
 end)
 
 -- El final de la copa: la tabla con los puntos y los premios. Igual que con
 -- los resultados, cada fila se revisa antes de usarla.
 ResultadosCopa.OnClientEvent:Connect(function(datos: any)
-	if typeof(datos) ~= "table" then
+	if typeof(datos) ~= "table" or not leToca() then
 		return
 	end
 	local filas: { Fila } = {}

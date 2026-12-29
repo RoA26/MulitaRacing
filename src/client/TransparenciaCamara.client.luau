@@ -21,6 +21,7 @@ local Workspace = game:GetService("Workspace")
 local ConfiguracionMulita = require(ReplicatedStorage.Compartido.ConfiguracionMulita)
 local Mulitas = require(ReplicatedStorage.Compartido.Mulitas)
 local Nombres = require(ReplicatedStorage.Compartido.Nombres)
+local MirarCarrera = require(script.Parent.MirarCarrera)
 local PreferenciasVista = require(script.Parent.PreferenciasVista)
 
 local Cercano = ConfiguracionMulita.Camara.TransparenciaCercano
@@ -136,13 +137,12 @@ local function aclaradasDe(mulita: BasePart): { BasePart }
 	return lista
 end
 
--- La mulita que sigue la cámara: la tuya, o la que va primera si miras una
--- carrera sin correr (como en CamaraMulita).
+-- La mulita que sigue la cámara: la tuya, o la que va primera si pediste
+-- VER LA CARRERA (MirarCarrera; igual que en CamaraMulita).
 local function mulitaSeguida(): BasePart?
 	local fase = EstadoPartida:GetAttribute("Fase")
 	local hayCarrera = fase == Nombres.Fases.CuentaRegresiva or fase == Nombres.Fases.Carrera
-	-- (Quien practica en el corral sigue viendo su mulita.)
-	if hayCarrera and jugador:GetAttribute("Corriendo") ~= true and jugador:GetAttribute("EnPractica") ~= true then
+	if hayCarrera and MirarCarrera.activo() then
 		local primero = EstadoPartida:GetAttribute("Primero")
 		local otra = if typeof(primero) == "string" then carpetaMulitas:FindFirstChild(primero) else nil
 		if otra ~= nil and otra:IsA("BasePart") then

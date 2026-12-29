@@ -22,4 +22,15 @@ function Formato.ordinal(numero: number): string
 	return tostring(numero) .. "º"
 end
 
+-- string.upper solo cambia las letras sin tilde ("Cañón" → "CAñóN"): las de
+-- tilde y la ñ se cambian aparte.
+local TILDES: { [string]: string } = { ["á"] = "Á", ["é"] = "É", ["í"] = "Í", ["ó"] = "Ó", ["ú"] = "Ú", ["ñ"] = "Ñ", ["ü"] = "Ü" }
+function Formato.mayusculas(texto: string): string
+	local resultado = string.upper(texto)
+	for chica, grande in TILDES do
+		resultado = string.gsub(resultado, chica, grande)
+	end
+	return resultado
+end
+
 return Formato

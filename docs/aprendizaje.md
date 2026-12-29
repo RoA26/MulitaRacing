@@ -1342,3 +1342,13 @@ muros chocan, así que los rayos sí las ven.
 - **DisplayOrder**: el número que decide qué ScreenGui se dibuja encima. Se
   puede cambiar en vivo: la tienda sube encima del menú cuando se abre desde
   él y vuelve a bajar al cerrarse.
+- **ZIndex entre hermanos**: dos botones en el mismo marco se dibujan según
+  su `ZIndex`. La tarjeta de la pista que gana crece y pisaría a la de al
+  lado, así que se le sube el ZIndex para que quede encima.
+- **Una animación nueva reemplaza a la vieja**: si se anima la misma
+  propiedad (por ejemplo `Position`) de un objeto que ya se está animando,
+  TweenService corta la primera. Sirve para que una entrada a medias no
+  termine en un lugar viejo cuando cambia el tamaño de la pantalla.
+- **StudioTestService**: desde Studio, `ExecuteMultiplayerTestAsync(2)` abre
+  una prueba con un servidor y dos jugadores (Player1 y Player2), cada uno
+  en su ventana. `EndTest` la cierra.

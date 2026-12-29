@@ -2046,3 +2046,25 @@ muestra el contador chico arriba a la derecha, que sigue en carrera
 (captura `docs/capturas/32/carrera-contador-primera-persona.jpg`); en
 carrera la T cambia a primera persona y vuelve; la M no abre el menú
 corriendo. "Práctica: repetir" desde el menú no se probó a mano.
+
+**Paso 3, la sala del corral en recortes** — decisiones (148). Capturas en
+`docs/capturas/32/` (sala-*, dos-jugadores-pensando, carrera-en-curso-ver,
+mirando-la-carrera, resultados-corredor, copa-cancelada, movil-*). Probado en
+Studio:
+- Apuntarse con F: "ARRANCA EN 17", ¡VAS! / ME SALGO, "+ 7 MULITAS IA".
+  Votar Glaciar con la tecla 3: la cuenta baja a 3 s y la tarjeta sale roja,
+  con la foto y "GANA · TU VOTO". La carrera se corrió, los resultados se
+  vieron con revancha, y de vuelta en el corral no arrancó otra sola.
+- Con 2 jugadores (StudioTestService): Player2 sin práctica hecha la empezó
+  recién al llegar al corral; Player1 tocó la tarjeta CIELO y quedó votando
+  y apuntado; Player2 PENSANDO dejó la cuenta en 20 s. Con la carrera de
+  Player1 en curso, Player2 vio "CARRERA EN CURSO" y VER LA CARRERA (la
+  cámara no se fue sola), lo apretó, siguió al primero y volvió con V.
+  Mirando se apuntó a la próxima.
+- Copa: entre carreras se mantuvieron las respuestas; Player1 se fue al menú
+  y Player2 dijo ESTA NO, y la copa se canceló, sin cuenta y con las
+  tarjetas de nuevo. ESTA NO + menú + volver dejó a Player2 PENSANDO.
+- iPhone 7 apaisado: todos los botones de 44 px o más; el menú no mostraba
+  MISIONES ni OPCIONES (arreglado). Tocar ¡ME APUNTO! y OCULTAR funciona.
+- Sin probar: mando (solo el código), la tabla de la copa a la vista (la
+  cuenta entre carreras dura 3 s), efectos reducidos.

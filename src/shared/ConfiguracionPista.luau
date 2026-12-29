@@ -1120,7 +1120,7 @@ local ConfiguracionPista = {
 		ColorPostes = Color3.fromRGB(110, 75, 45),
 		-- Cartel con el título, del lado al que miran las mulitas al aparecer.
 		Titulo = "Mulita Racing",
-		Subtitulo = "Elige tu mulita y espera la largada",
+		Subtitulo = "Apúntate, vota la pista y a correr",
 		AnchoCartel = 44,
 		AltoCartel = 10,
 		AltoPatasCartel = 6,

@@ -11,7 +11,6 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local Workspace = game:GetService("Workspace")
-local Players = game:GetService("Players")
 
 local ConfiguracionMulita = require(ReplicatedStorage.Compartido.ConfiguracionMulita)
 local ConfiguracionSensacion = require(ReplicatedStorage.Compartido.ConfiguracionSensacion)
@@ -19,13 +18,13 @@ local ReglasSensacion = require(ReplicatedStorage.Compartido.ReglasSensacion)
 local MiMulita = require(script.Parent.MiMulita)
 local Mulitas = require(ReplicatedStorage.Compartido.Mulitas)
 local PreferenciasEfectos = require(script.Parent.PreferenciasEfectos)
+local MirarCarrera = require(script.Parent.MirarCarrera)
 local PreferenciasVista = require(script.Parent.PreferenciasVista)
 local SacudidaCamara = require(script.Parent.SacudidaCamara)
 local Reloj = require(ReplicatedStorage.Compartido.Reloj)
 local Nombres = require(ReplicatedStorage.Compartido.Nombres)
 
 local EstadoPartida = ReplicatedStorage:WaitForChild("EstadoPartida")
-local jugador = Players.LocalPlayer
 
 local Camara = ConfiguracionMulita.Camara
 local Primera = Camara.PrimeraPersona
@@ -74,14 +73,14 @@ MiMulita.alAparecer(function(nueva: BasePart)
 end)
 
 -- La mulita que sigue la cámara. Normalmente la tuya; pero si hay una
--- carrera y no corrés en ella (llegaste tarde o no había lugar), la que va
--- primera: así mirás la carrera mientras esperás la siguiente.
+-- carrera ajena y pediste VER LA CARRERA (MirarCarrera), la que va primera.
+-- (Antes la cámara se iba sola a la carrera: ahora te quedas en el corral
+-- hasta que lo pidas.)
 local siguiendo: BasePart? = nil
 local function mulitaSeguida(): BasePart?
 	local fase = EstadoPartida:GetAttribute("Fase")
 	local hayCarrera = fase == Nombres.Fases.CuentaRegresiva or fase == Nombres.Fases.Carrera
-	-- (Quien practica en el corral sigue viendo su mulita.)
-	if hayCarrera and jugador:GetAttribute("Corriendo") ~= true and jugador:GetAttribute("EnPractica") ~= true then
+	if hayCarrera and MirarCarrera.activo() then
 		local primero = EstadoPartida:GetAttribute("Primero")
 		local carpeta = Workspace:FindFirstChild(Mulitas.NombreCarpeta)
 		local otra = if typeof(primero) == "string" and carpeta ~= nil then carpeta:FindFirstChild(primero) else nil

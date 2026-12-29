@@ -3,7 +3,7 @@
 -- Las monedas y la tienda de skins, en la pantalla del jugador:
 --   - arriba a la derecha, cuántas monedas tienes (y un aviso si esta vez no se
 --     pueden guardar);
---   - en el lobby, el botón "Tienda" abre la lista de skins para comprar o poner.
+--   - desde el menú (TIENDA), la lista de skins para comprar o poner.
 -- Aquí no se decide nada: se piden las compras al servidor (ComprarSkin,
 -- EquiparSkin) y se muestra lo que él publica en los atributos del jugador.
 
@@ -58,9 +58,6 @@ textoMonedas.Size = UDim2.fromOffset(Estilo.AnchoMonedas, Estilo.AltoMonedas)
 textoMonedas.TextXAlignment = Enum.TextXAlignment.Right
 textoMonedas.TextColor3 = Estilo.ColorMonedas
 
-local botonTienda = boton("AbrirTienda", "Tienda", UDim2.fromOffset(Estilo.AnchoMonedas, Estilo.AltoMonedas), Estilo.ColorBoton, pantalla)
-botonTienda.AnchorPoint = Vector2.new(1, 0)
-botonTienda.Position = UDim2.new(1, -20, 0, Estilo.ArribaMonedas + Estilo.AltoMonedas + 6)
 
 -- ── Panel ────────────────────────────────────────────────────────────────────
 local panel = Instance.new("Frame")
@@ -195,13 +192,6 @@ local function cerrarPanel()
 	pantalla.DisplayOrder = ConfiguracionInterfaz.Capas.Poder
 end
 cerrar.Activated:Connect(cerrarPanel)
-botonTienda.Activated:Connect(function()
-	if panel.Visible then
-		cerrarPanel()
-	else
-		panel.Visible = true
-	end
-end)
 MiLugar.registrarPanel("Tienda", {
 	abrir = function()
 		pantalla.DisplayOrder = ConfiguracionInterfaz.Capas.SobreMenu
@@ -253,10 +243,9 @@ for _, atributo in { "Monedas", "Skins", "SkinEquipada", "DatosGuardables" } do
 end
 actualizar()
 
--- El botón está en el corral; la tienda se puede abrir también desde el
--- menú. Corriendo se cierra sola (una carrera ajena no la cierra).
+-- La tienda se abre desde el menú (TIENDA). Corriendo se cierra sola (una
+-- carrera ajena no la cierra).
 local function alCambiarLugar()
-	botonTienda.Visible = MiLugar.enLobby()
 	if MiLugar.corriendo() then
 		cerrarPanel()
 	end

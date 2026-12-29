@@ -254,6 +254,11 @@ local ConfiguracionInterfaz = {
 		-- menos de AltoMinimo puntos, para el dedo) y sus giros, uno por fila.
 		AltoOpcion = 0.115,
 		AltoMinimo = 52,
+		-- En pantallas bajas (celular apaisado) el menú principal puede bajar
+		-- hasta este alto para que entren todas: 44 es el mínimo para un dedo.
+		AltoMinimoBajo = 44,
+		-- Separación mínima entre opciones cuando no entran.
+		SeparacionMinima = 4,
 		Giros = table.freeze({ -4, 3, -2, 5, -3, 2, -5, 4, -1, 3 }),
 		-- La opción elegida crece así.
 		EscalaElegida = 1.15,
@@ -424,54 +429,60 @@ local ConfiguracionInterfaz = {
 		ColorAviso = Color3.fromRGB(255, 240, 150),
 	}),
 
-	-- Selector de mulita, en el lobby: una columna de botones a la izquierda.
-	Selector = table.freeze({
-		Margen = 20,
-		-- Ancho para que "Mulita tordilla" entre entera con la muestra al lado.
-		AnchoBoton = 230,
-		AltoBoton = 44,
-		Separacion = 8,
-		TamanoTexto = 20,
-		TamanoTitulo = 20,
-		-- Cuadradito con el color de la mulita (y una franja del color de su
-		-- manta), a la izquierda del nombre, a esta distancia del borde.
-		TamanoMuestra = 28,
-		MargenMuestra = 8,
-		ColorBoton = Color3.fromRGB(20, 20, 20),
-		TransparenciaBoton = 0.4,
-		-- La elegida se marca con un borde de este color.
-		ColorElegida = Color3.fromRGB(255, 220, 80),
-		GrosorBorde = 3,
-	}),
-
-	-- Sala de espera, en el lobby, abajo a la derecha: quién corre, "Listo",
-	-- invitar, votación de pista y de modo (carrera o copa) o, con una copa en
-	-- curso, la tabla de puntos.
+	-- La sala de espera en el corral (SalaEspera), con el estilo de recortes.
+	-- Medidas en puntos de diseño: la pantalla se achica entera en el
+	-- celular (EscalaInterfaz, hasta 0,6), así que un botón de 74 queda en
+	-- unos 44 puntos reales, lo mínimo para el dedo.
+	-- Nada tapa el centro: el título arriba, las pistas a la izquierda, los
+	-- corredores y los botones grandes a la derecha.
 	Sala = table.freeze({
-		Margen = 20,
-		Ancho = 320,
-		AltoBoton = 40,
-		AltoBotonPista = 34,
-		AltoFila = 24,
-		AltoNombre = 22,
-		TamanoNombres = 18,
-		ColorListo = Color3.fromRGB(140, 230, 140),
-		ColorBotonListo = Color3.fromRGB(40, 140, 70),
-		ColorBotonInvitar = Color3.fromRGB(60, 90, 170),
-		Separacion = 6,
-		TamanoTitulo = 20,
-		TamanoTexto = 20,
-		-- Filas que entran en la tabla (con más, se ven las primeras).
-		MaximoFilas = 8,
-		ColorFondo = Color3.fromRGB(20, 20, 20),
-		TransparenciaFondo = 0.35,
-		ColorBoton = Color3.fromRGB(45, 50, 70),
-		ColorElegido = Color3.fromRGB(255, 220, 80),
-		ColorPuntosNuevos = Color3.fromRGB(140, 230, 140),
-		ColorAusente = Color3.fromRGB(150, 150, 150),
-		-- Tu fila se marca con este color de fondo.
-		ColorFilaMia = Color3.fromRGB(255, 215, 90),
-		TransparenciaFilaMia = 0.65,
+		Margen = 16,
+		-- Título según el momento ("¿QUIÉN SE APUNTA?", "ARRANCA EN 12"…).
+		AltoTitulo = 60,
+		-- Lo más ancho que puede ser el título (fracción de la pantalla).
+		AnchoMaximoTitulo = 0.42,
+		-- Columna de las pistas: tarjetas en 2 columnas.
+		ArribaColumnas = 120,
+		AnchoIzquierda = 380,
+		AltoEncabezado = 74,
+		AltoTarjeta = 100,
+		EntreTarjetas = 10,
+		-- Fotos de quienes votaron cada pista (las que entran; el resto, "+N").
+		FotosPorTarjeta = 4,
+		LadoFoto = 30,
+		-- La que va ganando crece un poco.
+		EscalaLider = 1.06,
+		-- Modo CARRERA / COPA: más chico que las pistas.
+		AltoModo = 74,
+		-- Columna de la derecha: quién corre y los botones grandes. Empieza
+		-- debajo del contador de monedas.
+		ArribaDerecha = 150,
+		AnchoDerecha = 340,
+		AltoFilaCorredor = 36,
+		MaximoCorredores = 8,
+		AltoInvitar = 74,
+		AltoBotonGrande = 92,
+		-- El botón para ver la carrera de otros (y volver).
+		AnchoVer = 260,
+		AltoVer = 74,
+		-- Tabla de la copa (en lugar de las pistas).
+		AltoFilaCopa = 40,
+		-- Atajos de teclado y de mando (los nombres de Enum.KeyCode).
+		Teclas = table.freeze({
+			Apuntarse = "F",
+			NoVa = "G",
+			Modo = "C",
+			Ocultar = "H",
+			Ver = "V",
+		}),
+		Mando = table.freeze({
+			Apuntarse = "DPadUp",
+			NoVa = "DPadDown",
+			Pista = "DPadRight",
+			Modo = "DPadLeft",
+			Ocultar = "ButtonR3",
+			Ver = "ButtonL3",
+		}),
 	}),
 
 	-- Monedas (arriba a la derecha, debajo del botón de efectos) y tienda.
